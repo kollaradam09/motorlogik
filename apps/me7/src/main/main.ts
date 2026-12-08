@@ -1,0 +1,114 @@
+// ME7 AI desktop app: main process.
+// The page (build/renderer/index.html) is the same one published as a Claude artifact.
+// It talks to the computer through a small "desktop" API (files, programs, folders),
+// which preload.ts exposes and this file implements over IPC.
+import { app, BrowserWindow, ipcMain, nativeImage, shell, IpcMainInvokeEvent } from "electron";
+import { ChildProcess, exec, spawn } from "node:child_process";
+import { promises as fs } from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+
+const PROTOCOL = "me7ai";
+let win: BrowserWindow | null = null;
+const procs = new Map<string, ChildProcess>();
+
+/** Expands a leading ~ to the home folder, as the page writes "~/Documents/ME7 AI". */
+function expand(p: unknown): string {
+  if (typeof p !== "string" || !p) throw new Error("A file path is required.");
+  return p === "~" || p.startsWith("~/") || p.startsWith("~\\") ? path.join(os.homedir(), p.slice(1)) : p;
+}
+
+function createWindow(): void {
+  win = new BrowserWindow({
+    width: 1440,
+    height: 920,
+    minWidth: 900,
+    minHeight: 600,
+    title: "ME7 AI",
+    backgroundColor: "#0a0a0b",
+    icon: path.join(__dirname, "../renderer/icon.png"),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: false,
+    },
+  });
+  win.loadFile(path.join(__dirname, "../renderer/index.html"));
+
+  // Links open in the user's browser; the app window never leaves the page.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("https://")) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  win.webContents.on("will-navigate", (e, url) => {
+    if (url.startsWith("file:")) return;
+    e.preventDefault();
+    if (url.startsWith("https://")) shell.openExternal(url);
+  });
+  win.on("closed", () => {
+    win = null;
+    for (const p of procs.values()) p.kill();
+    procs.clear();
+  });
+}
+
+/* ---------- files ---------- */
+ipcMain.handle("fs:readFile", async (_e, p: string, enc?: string) => {
+  const buf = await fs.readFile(expand(p));
+  return enc ? buf.toString(enc as BufferEncoding) : new Uint8Array(buf);
+});
+ipcMain.handle("fs:writeFile", async (_e, p: string, data: string | Uint8Array, enc?: string) => {
+  await fs.writeFile(expand(p), typeof data === "string" ? Buffer.from(data, (enc || "utf8") as BufferEncoding) : Buffer.from(data));
+});
+ipcMain.handle("fs:mkdir", async (_e, p: string, opts?: { recursive?: boolean }) => {
+  await fs.mkdir(expand(p), { recursive: !!opts?.recursive });
+});
+ipcMain.handle("fs:exists", async (_e, p: string) => fs.access(expand(p)).then(() => true, () => false));
+ipcMain.handle("fs:realpath", async (_e, p: string) => fs.realpath(expand(p)));
+ipcMain.handle("shell:showItemInFolder", async (_e, p: string) => shell.showItemInFolder(path.resolve(expand(p))));
+
+/* ---------- programs (me7logger, ME7Sum) ---------- */
+ipcMain.handle("cp:exec", (_e, cmd: string, opts?: { timeout?: number; cwd?: string }) =>
+  new Promise(resolve => {
+    exec(cmd, { timeout: opts?.timeout ?? 60000, cwd: opts?.cwd ? expand(opts.cwd) : undefined, windowsHide: true, maxBuffer: 16 << 20 }, (err, stdout, stderr) => {
+      const code = err ? (typeof (err as { code?: unknown }).code === "number" ? (err as { code: number }).code : 1) : 0;
+      resolve({ code, stdout: String(stdout), stderr: String(stderr) || (err && !stderr ? err.message : "") });
+    });
+  }));
+
+ipcMain.handle("cp:spawn", (e: IpcMainInvokeEvent, id: string, cmd: string, args: string[], opts?: { cwd?: string }) => {
+  const send = (type: string, data?: unknown) => { if (!e.sender.isDestroyed()) e.sender.send("cp:event", { id, type, data }); };
+  const p = spawn(expand(cmd), Array.isArray(args) ? args.map(String) : [], { cwd: opts?.cwd ? expand(opts.cwd) : undefined, windowsHide: true });
+  procs.set(id, p);
+  p.stdout?.on("data", d => send("stdout", d.toString("utf8")));
+  p.stderr?.on("data", d => send("stderr", d.toString("utf8")));
+  p.on("error", err => { procs.delete(id); send("error", { message: err.message }); });
+  p.on("exit", code => { procs.delete(id); send("exit", code); });
+  return { pid: p.pid ?? null };
+});
+ipcMain.handle("cp:kill", (_e, id: string) => { procs.get(id)?.kill(); });
+
+/* ---------- window ---------- */
+ipcMain.handle("app:setIcon", (_e, dataUrl: string) => { win?.setIcon(nativeImage.createFromDataURL(dataUrl)); });
+ipcMain.handle("app:info", () => ({ version: app.getVersion(), platform: process.platform }));
+
+/* ---------- start ---------- */
+// One window only; a second launch (or a me7ai:// link, used later for Kado sign-in) focuses it.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  if (process.defaultApp) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1] || ".")]);
+  else app.setAsDefaultProtocolClient(PROTOCOL);
+  app.on("second-instance", (_e, argv) => {
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+    const link = argv.find(a => a.startsWith(`${PROTOCOL}://`));
+    if (link) win.webContents.send("app:link", link);
+  });
+  app.whenReady().then(createWindow);
+  app.on("window-all-closed", () => app.quit());
+}

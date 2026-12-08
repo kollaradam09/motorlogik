@@ -1,0 +1,10 @@
+node_modules/
+build/
+dist-web/
+*.log
+
+# Tune files, WinOLS projects and drive logs stay private: never commit them.
+*.bin
+*.ols
+*.ecu
+logs/

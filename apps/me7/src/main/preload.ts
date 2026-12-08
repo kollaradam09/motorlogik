@@ -1,0 +1,58 @@
+// ME7 AI desktop app: preload.
+// Gives the page the same `claude.use("desktop")` API it gets when installed through
+// the Claude desktop app, so one page runs in both places. Everything goes through IPC
+// to main.ts; the page itself has no Node access.
+import { contextBridge, ipcRenderer } from "electron";
+
+type Fn = (data: unknown) => void;
+const listeners = new Map<string, Record<string, Fn[]>>();
+let seq = 0;
+
+ipcRenderer.on("cp:event", (_e, m: { id: string; type: string; data: unknown }) => {
+  const h = listeners.get(m.id);
+  if (!h) return;
+  for (const f of h[m.type] || []) f(m.data);
+  if (m.type === "exit" || m.type === "error") listeners.delete(m.id);
+});
+
+const desktop = {
+  host: "me7ai-app",
+  fs: {
+    readFile: (p: string, enc?: string) => ipcRenderer.invoke("fs:readFile", p, enc),
+    writeFile: (p: string, data: string | Uint8Array, enc?: string) => ipcRenderer.invoke("fs:writeFile", p, data, enc),
+    mkdir: (p: string, opts?: { recursive?: boolean }) => ipcRenderer.invoke("fs:mkdir", p, opts),
+    exists: (p: string) => ipcRenderer.invoke("fs:exists", p),
+    realpath: (p: string) => ipcRenderer.invoke("fs:realpath", p),
+  },
+  shell: {
+    showItemInFolder: (p: string) => ipcRenderer.invoke("shell:showItemInFolder", p),
+  },
+  childProcess: {
+    exec: (cmd: string, opts?: { timeout?: number; cwd?: string }) => ipcRenderer.invoke("cp:exec", cmd, opts),
+    spawn: (cmd: string, args?: string[], opts?: { cwd?: string }) => {
+      const id = `p${++seq}`;
+      const h: Record<string, Fn[]> = { stdout: [], stderr: [], exit: [], error: [] };
+      listeners.set(id, h);
+      ipcRenderer.invoke("cp:spawn", id, cmd, args || [], opts || {}).catch((err: Error) => {
+        for (const f of h.error) f({ message: err.message });
+        listeners.delete(id);
+      });
+      const on = (key: string) => (ev: string, f: Fn) => { if (ev === "data") (h[key] ||= []).push(f); };
+      return {
+        stdout: { on: on("stdout") },
+        stderr: { on: on("stderr") },
+        on: (ev: string, f: Fn) => { (h[ev] ||= []).push(f); },
+        kill: () => ipcRenderer.invoke("cp:kill", id),
+      };
+    },
+  },
+  app: {
+    dock: { setIcon: (dataUrl: string) => ipcRenderer.invoke("app:setIcon", dataUrl) },
+    info: () => ipcRenderer.invoke("app:info"),
+    onLink: (f: (url: string) => void) => { ipcRenderer.on("app:link", (_e, url: string) => f(url)); },
+  },
+};
+
+contextBridge.exposeInMainWorld("claude", {
+  use: async (name: string) => (name === "desktop" ? desktop : null),
+});
