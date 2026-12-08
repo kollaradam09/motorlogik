@@ -26,13 +26,18 @@
 
  <section class="card">
   <h2><span class="ms" aria-hidden="true">cable</span>ECU</h2>
-  <p class="soon"><span class="ms" aria-hidden="true">construction</span>Reading and writing start working once the cable connection is built. Until then, flash with NefMoto.</p>
-  <div class="steps">
-   <div class="step"><span class="num">1</span><h3>Connect</h3><p class="muted">Pick the cable, switch the ignition on, and ME7 AI wakes the ECU.</p><button class="btn out" disabled>Connect</button></div>
-   <div class="step"><span class="num">2</span><h3>Identify</h3><p class="muted">Reads the part number and software version. Changes nothing.</p><button class="btn out" disabled>Identify</button></div>
-   <div class="step"><span class="num">3</span><h3>Read</h3><p class="muted">Saves the whole 1 MB flash to the reads list, before anything else.</p><button class="btn out" disabled>Read ECU</button></div>
-   <div class="step"><span class="num">4</span><h3>Write</h3><p class="muted">Checks the file's checksums and battery voltage first, writes, then reads back and verifies.</p><button class="btn out" disabled>Write ECU</button></div>
+  <div class="conn">
+   <label class="sl">Connect through<select id="flPort" class="sel"></select></label>
+   <label class="sl">Line speed<select id="flBaud" class="sel">
+    <option value="124800">124,800 baud (fastest)</option><option value="52800">52,800 baud</option><option value="38400">38,400 baud</option><option value="10400">10,400 baud (slowest, most robust)</option>
+   </select></label>
+   <button class="btn fill" id="flRead"><span class="ms" aria-hidden="true">download</span>Read ECU</button>
+   <button class="btn out" id="flCancel" hidden><span class="ms" aria-hidden="true">close</span>Cancel</button>
+   <button class="btn out" disabled title="Writing comes after reading is proven on a bench ECU"><span class="ms" aria-hidden="true">upload</span>Write ECU</button>
   </div>
+  <div class="prog" id="flProgW" hidden><div class="pbar"><i id="flBar"></i></div><span id="flProg"></span></div>
+  <p class="muted" id="flEcuMsg">Reading copies the whole 1 MB flash into the reads list and changes nothing in the ECU. Ignition on, engine off. If the ECU refuses, it may need its ignition cycled; a few wrong logins lock it out for about 10 minutes.</p>
+  <p class="muted" id="flSimMsg" hidden></p>
  </section>
 
  <div class="card">

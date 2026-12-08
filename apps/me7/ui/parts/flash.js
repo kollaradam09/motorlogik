@@ -93,3 +93,40 @@ $("#sec-flash").addEventListener("click", async e => {
   showSec("tune");
  } catch (err) { snack(err.message); }
 });
+
+/* ---------- Reading the ECU ---------- */
+function flashSimMsg() {
+ const sim = $("#flPort").value === "sim";
+ $("#flSimMsg").hidden = !sim;
+ if (sim) $("#flSimMsg").textContent = st.A.full ? `The simulated ECU holds ${st.A.name}, the tune open in Tune, so a read should give back exactly that file.` : "The simulated ECU holds a made-up image. Open a full tune in Tune first to have it hold that instead.";
+}
+async function flashEcuInit() { if (await ecuSetup()) flashSimMsg(); }
+function flashProgress(p) {
+ $("#flProgW").hidden = false;
+ $("#flBar").style.width = (p.total ? (p.done / p.total) * 100 : 0) + "%";
+ const left = p.bytesPerSec > 0 ? (p.total - p.done) / p.bytesPerSec : 0;
+ $("#flProg").textContent = `${p.phase} · ${Math.floor(p.done / 1024)} of ${Math.floor(p.total / 1024)} KB` + (p.bytesPerSec > 0 && p.done < p.total ? ` · ${(p.bytesPerSec / 1024).toFixed(1)} KB/s · about ${Math.ceil(left / 60)} min left` : "");
+}
+$("#flPort").addEventListener("change", () => { $("#ecuPort").value = $("#flPort").value; flashSimMsg(); });
+$("#flPort").addEventListener("focus", () => { if (!ecuSt.connected && DSK && DSK.ecu) refreshPorts(); });
+$("#flRead").addEventListener("click", async () => {
+ if (!ecuSt.connected && !(await ecuConnect($("#flPort").value))) return;
+ const btn = $("#flRead");
+ btn.disabled = true; $("#flCancel").hidden = false;
+ ecuSt.busy = true; ecuUi("Reading the flash…");
+ flashProgress({phase: "Starting", done: 0, total: 1, bytesPerSec: 0});
+ try {
+  const r = await DSK.ecu.readFlash({dir: paths.reads || READS_DEFAULT, baud: Number($("#flBaud").value)});
+  const mins = Math.floor(r.seconds / 60), secs = Math.round(r.seconds % 60);
+  $("#flEcuMsg").innerHTML = `Read ${esc(r.partNumber)} · ${esc(r.software)} in ${mins ? mins + " min " : ""}${secs} s, saved as <code>${esc(r.path)}</code>.${r.matchesEcu ? "" : " <b>The part number or software in the image doesn't match what the ECU reported:</b> read it again before trusting it."} Switch the ignition off for 10 seconds before starting the engine.`;
+  snack("Read saved to the reads list.");
+  renderReads();
+ } catch (e) {
+  const m = ipcMsg(e);
+  $("#flEcuMsg").textContent = /cancel/i.test(m) ? "Read cancelled. Nothing was saved. Switch the ignition off for 10 seconds before trying again." : `The read failed: ${m} Nothing was saved. Switch the ignition off for 10 seconds, then try again, at a slower line speed if it keeps failing.`;
+ } finally {
+  btn.disabled = false; $("#flCancel").hidden = true;
+  ecuSt.busy = false; ecuSt.connected = false; ecuUi("Not connected");
+ }
+});
+$("#flCancel").addEventListener("click", () => DSK.ecu.abort());

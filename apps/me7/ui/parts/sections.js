@@ -10,7 +10,7 @@ function showSec(s, init) {
  const want = s === "tune" ? st.cur.replace(/_/g, "-") : s;
  if (location.hash.slice(1) !== want) { try { history.replaceState(null, "", "#" + want); } catch (e) {} }
  if (s === "log") dashRender();
- else if (s === "flash") renderFlash();
+ else if (s === "flash") { renderFlash(); flashEcuInit(); }
  else if (s === "diag") diagInit();
  else if (s === "tune" && !init) refresh();
 }

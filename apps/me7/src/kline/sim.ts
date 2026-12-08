@@ -1,10 +1,13 @@
 // A simulated ME7.5 on a simulated K-line, for building and testing without a car or a cable.
 // It answers at byte level, like the real ECU: 5-baud wake-up, key bytes, echo of the tester's
 // own bytes, KWP2000 frames with checksums, P2 reply delay, and a session that drops after 5 s
-// without requests. Flash reads come from a real 1 MB image when one is given.
+// without requests. Flash reads come from a real 1 MB image when one is given, otherwise
+// from a made-up image. Reading behaves like an ME7.5: the development session opens only
+// after a login, refuses uploads, and the programming session serves them after a second
+// login. Three wrong keys lock logins out for a while, as on the real ECU.
 
 import { Transport, hex, sleep } from "./transport.js";
-import { frame, ECU_ADDR, TESTER_ADDR } from "./kwp.js";
+import { frame, me7Key, baudFromByte, ECU_ADDR, TESTER_ADDR } from "./kwp.js";
 
 export interface SimOptions {
   /** A 1 MB flash image; the ECU's identity and its readMemory answers come from it. */
@@ -16,6 +19,15 @@ export interface SimOptions {
 }
 
 const FLASH_BASE = 0x800000;
+const SPEEDS = [0x87, 0x61, 0x50, 0x14]; // 124800, 52800, 38400, 10400 baud
+
+/** A made-up 1 MB image with an identity in it, for when no real one is given. */
+export function syntheticImage(pn = "8N0906018J", sw = "1037360314"): Uint8Array {
+  const img = new Uint8Array(0x100000);
+  for (let i = 0; i < img.length; i++) img[i] = (i * 31 + (i >> 8) + (i >> 16) * 7) & 0xff;
+  img.set(Buffer.from(`${pn}  ${sw}`, "latin1"), 0x1a000);
+  return img;
+}
 
 /** Finds the VAG part number (e.g. 8N0906018J) and Bosch software number (103736xxxx) in an image. */
 export function findIdentity(img: Uint8Array): { pn: string; sw: string } {
@@ -36,11 +48,23 @@ export class SimEcu {
   sw = "1037360314";
   component = "1.8L R4/5VT";
   dtcs: { code: string; status: number }[];
-  private flash?: Uint8Array;
+  readonly flash: Uint8Array;
   private t0 = Date.now();
+  session: "default" | "development" | "programming" = "default";
+  loggedIn = false;
+  lockoutMs = 10000; // real ECUs: about 10 minutes
+  private seed = 0;
+  private badKeys = 0;
+  private lockedUntil = 0;
+  private upload: { pos: number; end: number } | null = null;
+  /** Set when a reply asks the line to change speed; the transport applies it after sending. */
+  pendingBaud: number | null = null;
+
+  /** Back to how the ECU is right after a wake-up. */
+  reset() { this.session = "default"; this.loggedIn = false; this.upload = null; this.pendingBaud = null; }
 
   constructor(opts: SimOptions = {}) {
-    this.flash = opts.flash;
+    this.flash = opts.flash ?? syntheticImage(this.pn, this.sw);
     if (opts.flash) { const id = findIdentity(opts.flash); if (id.pn) this.pn = id.pn; if (id.sw) this.sw = id.sw; }
     this.dtcs = (opts.dtcs ?? ["P1555", "P0301"]).map(code => ({ code, status: 0x60 }));
   }
@@ -75,7 +99,54 @@ export class SimEcu {
     const sid = req[0];
     const neg = (code: number) => [0x7f, sid, code];
     switch (sid) {
-      case 0x10: return [0x50, req[1]];
+      case 0x10: {
+        const mode = req[1];
+        if (mode === 0x86 && this.session === "default" && !this.loggedIn) return neg(0x33);
+        if (mode === 0x85 && this.session === "default") return neg(0x22);
+        if (req.length >= 3 && !SPEEDS.includes(req[2])) return neg(0x12);
+        this.session = mode === 0x86 ? "development" : mode === 0x85 ? "programming" : "default";
+        this.loggedIn = false; // a new session needs a new login
+        this.upload = null;
+        this.pendingBaud = req.length >= 3 ? baudFromByte(req[2]) : 10400;
+        return req.length >= 3 ? [0x50, mode, req[2]] : [0x50, mode];
+      }
+      case 0x27: {
+        if (Date.now() < this.lockedUntil) return neg(0x37);
+        if (req[1] === 0x01) {
+          this.seed = (0x10000000 + Math.floor(Math.random() * 0xe0000000)) >>> 0;
+          return [0x67, 0x01, this.seed >>> 24, (this.seed >>> 16) & 0xff, (this.seed >>> 8) & 0xff, this.seed & 0xff];
+        }
+        if (req[1] === 0x02 && req.length >= 6) {
+          const key = ((req[2] << 24) | (req[3] << 16) | (req[4] << 8) | req[5]) >>> 0;
+          if (this.seed && key === me7Key(this.seed)) { this.loggedIn = true; this.badKeys = 0; this.seed = 0; return [0x67, 0x02, 0x34]; }
+          this.seed = 0;
+          if (++this.badKeys >= 3) { this.badKeys = 0; this.lockedUntil = Date.now() + this.lockoutMs; return neg(0x36); }
+          return neg(0x35);
+        }
+        return neg(0x12);
+      }
+      case 0x83: {
+        if (req[1] === 0x00) return [0xc3, 0x00, 0x00, 0x14, 0x02, 0x14, 0x00]; // P2 0–500 ms, P3 1–5000 ms, P4 0
+        if (req[1] === 0x03) return [0xc3, 0x03];
+        return neg(0x12);
+      }
+      case 0x35: {
+        if (this.session !== "programming") return neg(0x11);
+        if (!this.loggedIn) return neg(0x33);
+        const addr = (req[1] << 16) | (req[2] << 8) | req[3], size = (req[5] << 16) | (req[6] << 8) | req[7];
+        if (addr < FLASH_BASE || addr + size > FLASH_BASE + this.flash.length || size === 0) return neg(0x31);
+        this.upload = { pos: addr - FLASH_BASE, end: addr - FLASH_BASE + size };
+        return [0x75, 0xfe];
+      }
+      case 0x36: {
+        const u = this.upload;
+        if (!u || u.pos >= u.end) return neg(0x24);
+        const n = Math.min(254, u.end - u.pos);
+        const out = [0x76, ...this.flash.subarray(u.pos, u.pos + n)];
+        u.pos += n;
+        return out;
+      }
+      case 0x37: this.upload = null; return [0x77];
       case 0x3e: return [0x7e];
       case 0x82: return [0xc2];
       case 0x1a: {
@@ -94,7 +165,6 @@ export class SimEcu {
       case 0x23: {
         const addr = (req[1] << 16) | (req[2] << 8) | req[3], len = req[4];
         if (addr >= FLASH_BASE && addr + len <= FLASH_BASE + 0x100000) {
-          if (!this.flash) return neg(0x22);
           return [0x63, ...this.flash.subarray(addr - FLASH_BASE, addr - FLASH_BASE + len)];
         }
         if (addr >= 0x380000 && addr + len <= 0x390000) return [0x63, ...new Uint8Array(len)];
@@ -114,19 +184,23 @@ export class SimTransport implements Transport {
   private rx: number[] = [];
   private lastReq = 0;
   private p2: number;
+  private testerBaud = 10400;
+  private ecuBaud = 10400;
   log: string[] = [];
 
   constructor(readonly ecu = new SimEcu(), opts: { p2?: number } = {}) { this.p2 = opts.p2 ?? 30; }
 
   onData(cb: (c: Uint8Array) => void) { this.cb = cb; }
-  async open() { this.state = "idle"; }
+  async open(baud: number) { this.state = "idle"; this.testerBaud = baud; }
   async close() { this.state = "closed"; }
-  async setBaud() {}
+  async setBaud(baud: number) { this.testerBaud = baud; }
 
   async slowInit(address: number) {
     if (this.state === "closed") throw new Error("Line not open.");
     await sleep(40); // a real init takes 2 s; the simulator skips the wait
     if (address !== 0x01) return; // nobody answers at other addresses
+    this.ecu.reset();
+    this.ecuBaud = 10400;
     this.state = "keybytes";
     setTimeout(() => this.send([0x55, 0xef, 0x8f]), 60);
   }
@@ -134,10 +208,15 @@ export class SimTransport implements Transport {
   async write(bytes: Uint8Array) {
     if (this.state === "closed") throw new Error("Line not open.");
     setImmediate(() => this.cb(Uint8Array.from(bytes))); // a K-line echoes everything sent
+    if (this.testerBaud !== this.ecuBaud) { this.log.push("bytes at the wrong speed"); return; } // the ECU hears noise
     for (const b of bytes) this.ecuReceive(b);
   }
 
-  private send(bytes: number[]) { if (this.state !== "closed") this.cb(Uint8Array.from(bytes)); }
+  private send(bytes: number[]) {
+    if (this.state === "closed") return;
+    // At mismatched speeds the tester receives garbage, which fails the checksum.
+    this.cb(Uint8Array.from(this.testerBaud === this.ecuBaud ? bytes : bytes.map(b => b ^ 0x5a)));
+  }
 
   private ecuReceive(b: number) {
     if (this.state === "keybytes") {
@@ -145,7 +224,7 @@ export class SimTransport implements Transport {
       return;
     }
     if (this.state !== "session") return;
-    if (Date.now() - this.lastReq > 5000) { this.state = "idle"; this.rx = []; this.log.push("session timed out"); return; } // P3 max
+    if (Date.now() - this.lastReq > 5000) { this.state = "idle"; this.rx = []; this.ecu.reset(); this.ecuBaud = 10400; this.log.push("session timed out"); return; } // P3 max
     this.rx.push(b);
     const fmt = this.rx[0];
     let len = fmt & 0x3f, head = 3;
@@ -159,6 +238,11 @@ export class SimTransport implements Transport {
     const reply = this.ecu.handle(Uint8Array.from(f.slice(head, head + len)));
     if (!reply) return;
     if (f[head] === 0x82) setTimeout(() => { this.state = "idle"; }, this.p2 + 5);
-    setTimeout(() => this.send(Array.from(frame(Uint8Array.from(reply), TESTER_ADDR, ECU_ADDR))), this.p2);
+    const nb = this.ecu.pendingBaud;
+    this.ecu.pendingBaud = null;
+    setTimeout(() => {
+      this.send(Array.from(frame(Uint8Array.from(reply), TESTER_ADDR, ECU_ADDR)));
+      if (nb) this.ecuBaud = nb; // the ECU switches speed once its reply is out
+    }, this.p2);
   }
 }

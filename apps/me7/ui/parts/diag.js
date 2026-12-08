@@ -3,12 +3,13 @@ const ecuSt = {ready: false, connected: false, busy: false, live: null, trace: [
 const GROUP_LIST = [[1, "Idle and warm-up"], [2, "Load and injection"], [3, "Air and timing"], [20, "Knock retard"], [31, "Lambda"], [32, "Fuel trims"], [60, "Throttle adaptation"], [91, "Camshaft adjustment"], [115, "Boost"]];
 $("#mvGroup").innerHTML = GROUP_LIST.map(([n, t]) => `<option value="${n}">${String(n).padStart(3, "0")} · ${t}</option>`).join("");
 
-async function diagInit() {
+/** Sets up the shared ECU connection once; Diagnose and Flash both call it. False without the desktop app. */
+async function ecuSetup() {
  const E = DSK && DSK.ecu;
  if (!E) {
-  $("#ecuPort").innerHTML = `<option>Needs the ME7 AI desktop app</option>`;
-  $("#ecuGo").disabled = true;
-  return;
+  for (const id of ["#ecuPort", "#flPort"]) $(id).innerHTML = `<option>Needs the ME7 AI desktop app</option>`;
+  $("#ecuGo").disabled = true; $("#flRead").disabled = true;
+  return false;
  }
  if (!ecuSt.ready) {
   ecuSt.ready = true;
@@ -20,18 +21,23 @@ async function diagInit() {
    if (pre.closest("details").open) { pre.textContent = ecuSt.trace.join("\n"); pre.scrollTop = pre.scrollHeight; }
   });
   E.onState(s => { if (!s.connected) { ecuSt.connected = false; stopMvLive(); ecuUi(s.error ? "Connection lost: " + s.error : "Not connected"); } });
+  E.onProgress(p => flashProgress(p));
   $("#ecuTrace").closest("details").addEventListener("toggle", e => { if (e.target.open) $("#ecuTrace").textContent = ecuSt.trace.join("\n"); });
  }
  await refreshPorts();
+ return true;
 }
+async function diagInit() { await ecuSetup(); }
 async function refreshPorts() {
- const sel = $("#ecuPort"), keep = sel.value;
  let ports = [];
  try { ports = await DSK.ecu.ports(); } catch (e) { /* no serial driver: the simulator still works */ }
- sel.innerHTML = ports.map(p => `<option value="serial:${esc(p.path)}">${esc(p.label)}</option>`).join("")
-  + `<option value="sim">Simulated ECU (no car needed)</option>`;
  const ftdi = ports.find(p => p.ftdi);
- sel.value = [...sel.options].some(o => o.value === keep) ? keep : ftdi ? "serial:" + ftdi.path : "sim";
+ for (const id of ["#ecuPort", "#flPort"]) {
+  const sel = $(id), keep = sel.value;
+  sel.innerHTML = ports.map(p => `<option value="serial:${esc(p.path)}">${esc(p.label)}</option>`).join("")
+   + `<option value="sim">Simulated ECU (no car needed)</option>`;
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : ftdi ? "serial:" + ftdi.path : "sim";
+ }
  $("#ecuHint").textContent = ports.length ? "Switch the ignition on (engine off is fine), then connect." : "No cable found. Plug the KKL cable in and come back to this tab; the simulated ECU works without one.";
 }
 function ecuUi(state) {
@@ -39,7 +45,7 @@ function ecuUi(state) {
  $("#ecuState").textContent = state;
  $("#ecuState").classList.toggle("on", c);
  $("#ecuGo").hidden = c; $("#ecuStop").hidden = !c;
- $("#ecuGo").disabled = b; $("#ecuPort").disabled = c || b;
+ $("#ecuGo").disabled = b; $("#ecuPort").disabled = c || b; $("#flPort").disabled = c || b;
  for (const id of ["#dtcRead", "#dtcClear", "#mvRead", "#mvLive"]) $(id).disabled = !c || (b && id !== "#mvLive");
 }
 async function ecuDo(label, fn) {
@@ -50,17 +56,20 @@ async function ecuDo(label, fn) {
 }
 const ipcMsg = e => String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
 
-$("#ecuGo").addEventListener("click", async () => {
- const v = $("#ecuPort").value;
- const o = v === "sim" ? {kind: "sim"} : {kind: "serial", path: v.slice(7)};
+/** Connects through `v` (a port value from the pickers). The simulated ECU holds the tune open in Tune when it's a full image. */
+async function ecuConnect(v) {
+ const o = v === "sim" ? {kind: "sim", flash: st.A.full ? st.A.bytes : undefined} : {kind: "serial", path: v.slice(7)};
  ecuSt.busy = true; ecuUi("Waking the ECU…");
  try {
   const r = await DSK.ecu.connect(o);
   ecuSt.connected = true; ecuSt.to = v === "sim" ? "the simulated ECU" : r.to;
   ecuSt.busy = false; ecuUi("Connected to " + ecuSt.to);
-  await readId();
-  await readDtcs();
- } catch (e) { ecuSt.busy = false; ecuUi("Couldn't connect"); snack(ipcMsg(e)); }
+  return true;
+ } catch (e) { ecuSt.busy = false; ecuUi("Couldn't connect"); snack(ipcMsg(e)); return false; }
+}
+$("#ecuGo").addEventListener("click", async () => {
+ $("#flPort").value = $("#ecuPort").value;
+ if (await ecuConnect($("#ecuPort").value)) { await readId(); await readDtcs(); }
 });
 $("#ecuStop").addEventListener("click", async () => {
  stopMvLive();

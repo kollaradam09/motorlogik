@@ -50,7 +50,10 @@ const desktop = {
   // ME7 AI only: the ECU connection. Absent when the page runs inside Claude.
   ecu: {
     ports: () => ipcRenderer.invoke("ecu:ports"),
-    connect: (o: { kind: "sim" | "serial"; path?: string; flashPath?: string }) => ipcRenderer.invoke("ecu:connect", o),
+    connect: (o: { kind: "sim" | "serial"; path?: string; flashPath?: string; flash?: Uint8Array }) => ipcRenderer.invoke("ecu:connect", o),
+    readFlash: (o: { dir: string; baud?: number }) => ipcRenderer.invoke("ecu:readFlash", o),
+    abort: () => ipcRenderer.invoke("ecu:abort"),
+    onProgress: (f: Fn) => { ipcRenderer.on("ecu:progress", (_e, m) => f(m)); },
     disconnect: () => ipcRenderer.invoke("ecu:disconnect"),
     identify: () => ipcRenderer.invoke("ecu:identify"),
     readDtcs: () => ipcRenderer.invoke("ecu:readDtcs"),

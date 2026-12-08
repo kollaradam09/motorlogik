@@ -1,13 +1,16 @@
 // One connection to the ECU at a time: runs requests one after another, keeps the session
 // alive with tester-present while idle, and reports traffic for the connection log.
 
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import * as path from "node:path";
 import { Kwp, TraceKind } from "./kwp.js";
-import { SimEcu, SimTransport } from "./sim.js";
+import { SimEcu, SimTransport, findIdentity } from "./sim.js";
+import { readFlash, ReadProgress } from "./flashread.js";
 import { SerialTransport, listPorts } from "./serial.js";
 import { decodeDtcs, decodeGroup, identify, GROUPS } from "./diag.js";
 
-export interface ConnectOptions { kind: "sim" | "serial"; path?: string; flashPath?: string }
+export interface ConnectOptions { kind: "sim" | "serial"; path?: string; flashPath?: string; flash?: Uint8Array }
+export interface ReadResult { path: string; partNumber: string; software: string; seconds: number; matchesEcu: boolean }
 export type TraceEvent = { t: number; kind: TraceKind; text: string };
 
 export class EcuSession {
@@ -15,6 +18,8 @@ export class EcuSession {
   private chain: Promise<unknown> = Promise.resolve();
   private keepAlive: NodeJS.Timeout | null = null;
   private lastUse = 0;
+  private busy = false;
+  private abortRead = false;
   connectedTo = "";
 
   constructor(private onTrace: (e: TraceEvent) => void, private onState: (s: { connected: boolean; to: string; error?: string }) => void) {}
@@ -25,8 +30,9 @@ export class EcuSession {
   private run<T>(job: (k: Kwp) => Promise<T>): Promise<T> {
     const next = this.chain.then(async () => {
       if (!this.k) throw new Error("Not connected to an ECU.");
+      this.busy = true;
       try { return await job(this.k); }
-      finally { this.lastUse = Date.now(); }
+      finally { this.busy = false; this.lastUse = Date.now(); }
     });
     this.chain = next.catch(() => {});
     return next;
@@ -38,7 +44,7 @@ export class EcuSession {
     await this.disconnect();
     let t;
     if (o.kind === "sim") {
-      const flash = o.flashPath ? new Uint8Array(await readFile(o.flashPath)) : undefined;
+      const flash = o.flash?.length ? new Uint8Array(o.flash) : o.flashPath ? new Uint8Array(await readFile(o.flashPath)) : undefined;
       t = new SimTransport(new SimEcu({ flash }));
     } else {
       if (!o.path) throw new Error("Pick the cable's port first.");
@@ -58,7 +64,7 @@ export class EcuSession {
     this.lastUse = Date.now();
     // P3 max is 5 s: ping after 2 s idle so the ECU keeps the session.
     this.keepAlive = setInterval(() => {
-      if (Date.now() - this.lastUse < 2000) return;
+      if (this.busy || Date.now() - this.lastUse < 2000) return;
       this.run(k => k.testerPresent()).catch(e => this.lost(e as Error));
     }, 500);
     this.onState({ connected: true, to: this.connectedTo });
@@ -81,6 +87,33 @@ export class EcuSession {
     this.trace("info", "Disconnected.");
     this.onState({ connected: false, to: "", error });
   }
+
+  /**
+   * Reads the whole flash and saves it in `dir`. The ECU is left in the programming session
+   * at a high line speed, so the connection is closed afterwards either way.
+   */
+  async readFlash(dir: string, baud: number, onProgress: (p: ReadProgress) => void): Promise<ReadResult> {
+    this.abortRead = false;
+    const t0 = Date.now();
+    try {
+      const { id, data } = await this.run(async k => {
+        const id = await identify(k).catch(() => null);
+        const data = await readFlash(k, { baud, onProgress, aborted: () => this.abortRead });
+        return { id, data };
+      });
+      const inImage = findIdentity(data);
+      const pn = inImage.pn || id?.partNumber || "unknown", sw = inImage.sw || id?.software || "unknown";
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 13);
+      await mkdir(dir, { recursive: true });
+      const file = path.join(dir, `${pn}-${sw}-${stamp}.bin`);
+      await writeFile(file, data);
+      this.trace("info", `Saved ${file}`);
+      return { path: file, partNumber: pn, software: sw, seconds: (Date.now() - t0) / 1000, matchesEcu: !!id && (!id.partNumber || id.partNumber === inImage.pn) && (!id.software || id.software === inImage.sw) };
+    } finally {
+      await this.disconnect();
+    }
+  }
+  abort() { this.abortRead = true; }
 
   identify() { return this.run(k => identify(k)); }
   readDtcs() { return this.run(async k => decodeDtcs(await k.readDtcs())); }

@@ -114,13 +114,16 @@ const ecu = new EcuSession(
 );
 const plain = <T>(p: Promise<T>) => p.catch((e: Error) => { throw new Error(e.message); });
 ipcMain.handle("ecu:ports", () => plain(ecu.ports()));
-ipcMain.handle("ecu:connect", (_e, o: { kind: "sim" | "serial"; path?: string; flashPath?: string }) =>
+ipcMain.handle("ecu:connect", (_e, o: { kind: "sim" | "serial"; path?: string; flashPath?: string; flash?: Uint8Array }) =>
   plain(ecu.connect({ ...o, flashPath: o.flashPath ? expand(o.flashPath) : undefined })));
 ipcMain.handle("ecu:disconnect", () => plain(ecu.disconnect()));
 ipcMain.handle("ecu:identify", () => plain(ecu.identify()));
 ipcMain.handle("ecu:readDtcs", () => plain(ecu.readDtcs()));
 ipcMain.handle("ecu:clearDtcs", () => plain(ecu.clearDtcs()));
 ipcMain.handle("ecu:readGroup", (_e, n: number) => plain(ecu.readGroup(Number(n))));
+ipcMain.handle("ecu:readFlash", (_e, o: { dir: string; baud?: number }) =>
+  plain(ecu.readFlash(expand(o.dir), Number(o.baud) || 124800, p => win?.webContents.send("ecu:progress", p))));
+ipcMain.handle("ecu:abort", () => ecu.abort());
 app.on("before-quit", () => { void ecu.disconnect(); });
 
 /* ---------- start ---------- */
