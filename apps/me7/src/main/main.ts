@@ -7,6 +7,7 @@ import { ChildProcess, exec, spawn } from "node:child_process";
 import { promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { EcuSession } from "../kline/session.js";
 
 const PROTOCOL = "me7ai";
 let win: BrowserWindow | null = null;
@@ -104,6 +105,23 @@ ipcMain.handle("cp:kill", (_e, id: string) => { procs.get(id)?.kill(); });
 /* ---------- window ---------- */
 ipcMain.handle("app:setIcon", (_e, dataUrl: string) => { win?.setIcon(nativeImage.createFromDataURL(dataUrl)); });
 ipcMain.handle("app:info", () => ({ version: app.getVersion(), platform: process.platform }));
+
+/* ---------- ECU over the K-line ---------- */
+// Errors cross IPC as plain messages so the page can show them as they are.
+const ecu = new EcuSession(
+  e => win?.webContents.send("ecu:trace", e),
+  s => win?.webContents.send("ecu:state", s),
+);
+const plain = <T>(p: Promise<T>) => p.catch((e: Error) => { throw new Error(e.message); });
+ipcMain.handle("ecu:ports", () => plain(ecu.ports()));
+ipcMain.handle("ecu:connect", (_e, o: { kind: "sim" | "serial"; path?: string; flashPath?: string }) =>
+  plain(ecu.connect({ ...o, flashPath: o.flashPath ? expand(o.flashPath) : undefined })));
+ipcMain.handle("ecu:disconnect", () => plain(ecu.disconnect()));
+ipcMain.handle("ecu:identify", () => plain(ecu.identify()));
+ipcMain.handle("ecu:readDtcs", () => plain(ecu.readDtcs()));
+ipcMain.handle("ecu:clearDtcs", () => plain(ecu.clearDtcs()));
+ipcMain.handle("ecu:readGroup", (_e, n: number) => plain(ecu.readGroup(Number(n))));
+app.on("before-quit", () => { void ecu.disconnect(); });
 
 /* ---------- start ---------- */
 // One window only; a second launch (or a me7ai:// link, used later for Kado sign-in) focuses it.

@@ -47,6 +47,18 @@ const desktop = {
       };
     },
   },
+  // ME7 AI only: the ECU connection. Absent when the page runs inside Claude.
+  ecu: {
+    ports: () => ipcRenderer.invoke("ecu:ports"),
+    connect: (o: { kind: "sim" | "serial"; path?: string; flashPath?: string }) => ipcRenderer.invoke("ecu:connect", o),
+    disconnect: () => ipcRenderer.invoke("ecu:disconnect"),
+    identify: () => ipcRenderer.invoke("ecu:identify"),
+    readDtcs: () => ipcRenderer.invoke("ecu:readDtcs"),
+    clearDtcs: () => ipcRenderer.invoke("ecu:clearDtcs"),
+    readGroup: (n: number) => ipcRenderer.invoke("ecu:readGroup", n),
+    onTrace: (f: Fn) => { ipcRenderer.on("ecu:trace", (_e, m) => f(m)); },
+    onState: (f: Fn) => { ipcRenderer.on("ecu:state", (_e, m) => f(m)); },
+  },
   app: {
     dock: { setIcon: (dataUrl: string) => ipcRenderer.invoke("app:setIcon", dataUrl) },
     info: () => ipcRenderer.invoke("app:info"),

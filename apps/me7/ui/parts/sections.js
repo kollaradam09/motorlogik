@@ -11,6 +11,7 @@ function showSec(s, init) {
  if (location.hash.slice(1) !== want) { try { history.replaceState(null, "", "#" + want); } catch (e) {} }
  if (s === "log") dashRender();
  else if (s === "flash") renderFlash();
+ else if (s === "diag") diagInit();
  else if (s === "tune" && !init) refresh();
 }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-sec]"); if (b) showSec(b.dataset.sec); });
@@ -375,3 +376,4 @@ $("#gauges").addEventListener("click", e => { const b = e.target.closest("[data-
 addEventListener("resize", () => { if (st.sec === "log") drawChart(); });
 /*#include mods.js*/
 /*#include flash.js*/
+/*#include diag.js*/

@@ -13,6 +13,7 @@
     "ui": "node scripts/assemble.mjs",
     "build": "node scripts/assemble.mjs && tsc -p tsconfig.json",
     "start": "pnpm build && electron .",
+    "test": "tsc -p tsconfig.json && node --test \"test/*.test.mjs\"",
     "dist": "pnpm build && electron-builder --win"
   },
   "build": {
@@ -25,6 +26,7 @@
     },
     "files": [
       "build/main/**",
+      "build/kline/**",
       "build/renderer/**",
       "package.json",
       "LICENSE"
@@ -68,5 +70,8 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "serialport": "^13"
   }
 }

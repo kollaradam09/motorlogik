@@ -143,3 +143,29 @@
 .dgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
 .dgroups .card ul{margin:6px 0 0;padding-left:20px;display:grid;gap:4px;color:var(--ink2);font-size:14px}
 .dgroups .card ul b{color:var(--ink)}
+/* ECU connection */
+.conn{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:8px}
+.conn .sl{display:grid;gap:4px;min-width:280px}
+.sel{background:var(--bg);color:var(--ink);border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px;font:inherit}
+.sel.num{width:110px}
+.cstate{font-weight:600;color:var(--ink2);padding:10px 0}
+.cstate.on{color:#3ddc84}
+.cstate.on::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc84;margin-right:8px}
+.dgroups .card.planned{opacity:.6}
+.dgroups .card.planned h2::after{content:"Planned";font:600 11px/1 "Roboto Flex",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:4px 8px;margin-left:auto}
+.dgroups .card h2{display:flex;align-items:center;gap:8px}
+.mvcard{grid-column:span 2}
+.dtcs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dtcs li{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:baseline;background:var(--bg);border-radius:12px;padding:10px 12px}
+.dtcs .vag{color:var(--ink2);font-variant-numeric:tabular-nums}
+.dtcs small{color:var(--ink2)}
+.okmsg{display:flex;align-items:center;gap:8px;color:#3ddc84;margin:0}
+.mvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mv{background:var(--bg);border-radius:14px;padding:10px 12px;display:grid;gap:2px}
+.mv span{color:var(--ink2);font-size:13px}
+.mv b{font:600 24px/1.1 "Roboto Flex",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.mv b small{font-size:13px;color:var(--ink2);font-weight:500}
+.mv.unk b{color:var(--ink2)}
+.trace summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600}
+.trace pre{max-height:320px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--ink2);margin:10px 0 0;white-space:pre-wrap}
+@media (max-width:760px){.mvcard{grid-column:auto}}
