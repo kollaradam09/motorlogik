@@ -169,3 +169,5 @@
 .trace summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600}
 .trace pre{max-height:320px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--ink2);margin:10px 0 0;white-space:pre-wrap}
 @media (max-width:760px){.mvcard{grid-column:auto}}
+.warnmsg{color:var(--pri);margin:6px 0 0;font-weight:600}
+.hwgrid .sl>.sel{width:100%}

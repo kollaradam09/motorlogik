@@ -3,7 +3,7 @@
 // "patch" mods need code ported to the software version, so they stay off until then.
 const MODS = [
  {id: "inj", name: "Injectors and engine size", type: "wizard", icon: "water_drop",
-  what: "Works out the injector constant KRKTE from engine size and injector flow, the way ME7 defines it, then writes it. Do this whenever injectors or displacement change.",
+  what: "Works out the injector constant KRKTE from engine size, injector flow and the fuel you run, the way ME7 defines it, then writes it. Do this whenever injectors, displacement or fuel change.",
   maps: ["TVUB"], note: "Dead times (TVUB) come from the injector's data sheet: open the map and enter them by battery voltage."},
  {id: "mapsensor", name: "MAP sensor upgrade", type: "soon", icon: "speed",
   what: "Pick the sensor you fitted by its Bosch part number, and ME7 AI sets the sensor scaling (DSLGRAD and DSLOFS) and lifts the limits that would cap boost.",
@@ -91,45 +91,81 @@ $("#modlist").addEventListener("change", e => {
 });
 $("#modlist").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) { showSub("maps"); go(b.dataset.open); scrollTo(0, 0); } });
 
-/* Injectors and engine size: KRKTE = air in a full cylinder at λ 1, per % of load, over injector flow. */
+/* Injectors and engine size: KRKTE = fuel for a full cylinder at λ 1, per % of load, over injector flow. */
 const HW_KEY = "me7ai-hw";
-let hw = {disp: 1.781, cyl: 4, cc: 630, rated: 3, fp: 3, dens: 0.71};
+let hw = {disp: 1.781, cyl: 4, cc: 630, rated: 3, fp: 3, dens: 0.71, fuel: "petrol", eth: 0, ron: 98};
 try { Object.assign(hw, JSON.parse(localStorage.getItem(HW_KEY) || "{}")); } catch (e) {}
 const AIR = 1.2929; // g/l, air at 0 °C and 1013 hPa, as ME7 relative load is defined
+// Stoichiometric air-fuel ratios and densities (g/cc) of petrol and ethanol.
+const AFR_P = 14.7, AFR_E = 9.0, RHO_P = 0.745, RHO_E = 0.789;
+/** Blend of petrol with `eth` % ethanol by volume: its stoichiometric AFR and how much denser it is than petrol. */
+function blend(eth) {
+ const x = Math.min(100, Math.max(0, eth)) / 100, mp = (1 - x) * RHO_P, me = x * RHO_E;
+ return {afr: (mp * AFR_P + me * AFR_E) / (mp + me), dens: (mp + me) / RHO_P};
+}
 function krkteFor(h) {
- const flow = h.cc * Math.sqrt(h.fp / h.rated);       // cc/min at the system's fuel pressure
- const fuelPerPct = (AIR * (h.disp / h.cyl)) / 14.7 / 100; // g of fuel per 1 % load at λ 1
- return {flow, k: fuelPerPct / ((flow * h.dens) / 60000)};
+ const flow = h.cc * Math.sqrt(h.fp / h.rated);  // cc/min at the system's fuel pressure
+ const b = blend(h.fuel === "lpg" ? 0 : h.eth);  // on LPG the ECU still meters petrol
+ const fuelPerPct = (AIR * (h.disp / h.cyl)) / b.afr / 100; // g of fuel per 1 % load at λ 1
+ return {flow, b, k: fuelPerPct / ((flow * h.dens * b.dens) / 60000)};
+}
+/** The most load the injectors can feed at 85 % duty and full-load λ 0.82, at the rev limit and wherever the load limit asks for more. */
+function injHeadroom(k) {
+ const L = BY.LDRXN, NM = BY.NMAX;
+ const nmax = NM ? phys(NM, rawAt(st.A.bytes, NM, 0)) : 6800;
+ const cap = n => (0.85 * (120000 / n) * 0.82) / k;
+ let over = null;
+ if (L && L.x) {
+  const rl = vals(st.A.bytes, L), rpm = axis(st.A.bytes, L, "x").v;
+  rpm.forEach((n, i) => { if (n > 0 && n <= nmax && rl[i] > cap(n) && !over) over = {rpm: n, ask: rl[i], cap: cap(n)}; });
+ }
+ return {nmax, atMax: cap(nmax), over};
 }
 function injWizard() {
  const m = BY.KRKTE;
  if (!m) return "";
  const f = (k, lab, unit, step) => `<label class="sl">${lab}<span class="mvin"><input data-hw="${k}" value="${hw[k]}" inputmode="decimal" step="${step}"><i>${unit}</i></span></label>`;
+ const sel = (k, lab, opts) => `<label class="sl">${lab}<select class="sel" data-hw="${k}">${opts.map(([v, t]) => `<option value="${v}"${String(hw[k]) === String(v) ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
  return `<div class="hwgrid">
   ${f("disp", "Engine size", "litres", 0.001)}${f("cyl", "Cylinders", "", 1)}
   ${f("cc", "Injector flow", "cc/min", 1)}${f("rated", "Flow rated at", "bar", 0.1)}
-  ${f("fp", "Fuel pressure over manifold", "bar", 0.1)}${f("dens", "Fuel density", "g/cc", 0.01)}
+  ${f("fp", "Fuel pressure over manifold", "bar", 0.1)}${f("dens", "Petrol density (as rated)", "g/cc", 0.01)}
+  ${sel("fuel", "Runs on", [["petrol", "Petrol"], ["lpg", "Petrol and LPG (gas conversion)"]])}
+  ${f("eth", "Ethanol in the fuel", "% (E10 = 10)", 1)}
+  ${sel("ron", "Octane you fill with", [[95, "RON 95"], [98, "RON 98"], [100, "RON 100 / 102"], [105, "E85 (about RON 105)"]])}
  </div><div class="hwout" id="hwout">${hwOut()}</div>
  <div class="row"><button class="btn fill" id="hwapply"><span class="ms" aria-hidden="true">done</span>Write KRKTE</button></div>`;
 }
 function hwOut() {
  const m = BY.KRKTE, cur = phys(m, rawAt(st.A.bytes, m, 0)), stock = phys(m, rawAt(STOCK, m, 0));
- const {flow, k} = krkteFor(hw);
+ const {flow, b, k} = krkteFor(hw);
  if (!Number.isFinite(k) || k <= 0) return `<p class="muted">Fill in every field with a positive number.</p>`;
  const newv = phys(m, toRaw(m, k)), d = ((newv - cur) / cur) * 100;
- // What flow the file's current KRKTE implies for this engine size: a sanity check against the tuner's choice.
- const implied = (hw.cc * k) / cur;
+ const implied = (hw.cc * k) / cur; // what injector size the file's current KRKTE implies, for this setup
+ const more = ((AFR_P / b.afr) / b.dens - 1) * 100; // fuel volume vs pure petrol
+ const hr = injHeadroom(k);
+ const eth = hw.fuel === "lpg" ? 0 : hw.eth;
+ const notes = [];
+ if (hw.fuel === "lpg") notes.push(`<b>LPG:</b> set KRKTE for petrol as usual. ME7 doesn't know when it's on gas: the LPG controller reads the petrol injection times and works out the gas from them, so the gas side is calibrated in the LPG controller's software until fuel trims stay near zero on both fuels. Ignition stays on the petrol maps, so any timing change for gas is done by the LPG system's timing advancer, if it has one.`);
+ if (eth >= 20) notes.push(`<b>Ethanol ${fx(eth, 0)} %:</b> KRKTE covers fuelling once the engine is warm. Cold starts and warm-up need more enrichment as well, in maps ME7 AI hasn't decoded yet. ME7 has no ethanol sensor, so this works for one fixed blend: the fuel trims only stretch about 25 %, not between petrol and E85.`);
+ else if (eth > 0) notes.push(`Pump fuel with up to 10 % ethanol is what ME7 is built for; the fuel trims absorb the difference, so writing it here is optional.`);
+ notes.push(`<b>Octane</b> doesn't change fuelling. It sets how much ignition advance the engine tolerates: on lower octane ME7's knock control pulls timing and power drops. Write the timing maps (KFZW) for the lowest octane you'll fill with${hw.ron >= 105 ? ". E85's extra power comes from advancing timing, which it tolerates, and from its cooling" : ""}.`);
  return `<div class="hwrow"><span>Injector flow at your fuel pressure</span><b>${fx(flow, 0)} cc/min</b></div>
+  ${eth > 0 ? `<div class="hwrow"><span>Stoichiometric AFR of the blend</span><b>${fx(b.afr, 2)} <small>(petrol 14.7)</small></b></div><div class="hwrow"><span>Fuel volume needed</span><b>${more >= 0 ? "+" : ""}${fx(more, 1)} % <small>vs petrol</small></b></div>` : ""}
   <div class="hwrow"><span>KRKTE for this setup</span><b>${fx(newv, 5)} ms/%</b></div>
   <div class="hwrow"><span>KRKTE in this file now</span><b>${fx(cur, 5)} ms/% <small>(stock ${fx(stock, 5)})</small></b></div>
   <div class="hwrow ${Math.abs(d) > 5 ? "big" : ""}"><span>Change</span><b>${d > 0 ? "+" : ""}${fx(d, 1)} %</b></div>
-  <p class="muted">The current value matches about ${fx(implied, 0)} cc/min injectors on a ${fx(hw.disp, 3)} litre engine. Fuelling changes by the same percentage as KRKTE, so check λ in a log after writing it.</p>`;
+  <div class="hwrow"><span>Most load the injectors can feed at the rev limit</span><b>${Math.floor(hr.atMax)} % <small>at ${fx(hr.nmax, 0)} rpm</small></b></div>
+  ${hr.over ? `<p class="muted">The load limit (LDRXN) allows more from ${fx(hr.over.rpm, 0)} rpm (${fx(hr.over.ask, 0)} % against ${Math.floor(hr.over.cap)} %). That only matters if the turbo actually gets there, so check the highest load (rl_w) in a full-throttle log; if it does, the injectors need more size or pressure, or the load limit comes down at those rpm.</p>` : ""}
+  <p class="muted">The current value matches about ${fx(implied, 0)} cc/min injectors with this engine and fuel. Fuelling changes by the same percentage as KRKTE, so check λ in a log after writing it. Injector headroom assumes 85 % duty and λ 0.82 at full load, and leaves out the injectors' dead time, so the real figure is a little lower.</p>
+  ${notes.map(n => `<p class="muted">${n}</p>`).join("")}`;
 }
 $("#modlist").addEventListener("input", e => {
  const i = e.target.closest("[data-hw]");
  if (!i) return;
- const x = parseFloat(String(i.value).replace(",", "."));
- if (Number.isFinite(x)) { hw[i.dataset.hw] = x; try { localStorage.setItem(HW_KEY, JSON.stringify(hw)); } catch (err) {} }
+ if (i.tagName === "SELECT") hw[i.dataset.hw] = isNaN(Number(i.value)) ? i.value : Number(i.value);
+ else { const x = parseFloat(String(i.value).replace(",", ".")); if (Number.isFinite(x)) hw[i.dataset.hw] = x; }
+ try { localStorage.setItem(HW_KEY, JSON.stringify(hw)); } catch (err) {}
  $("#hwout").innerHTML = hwOut();
 });
 $("#modlist").addEventListener("click", e => {
