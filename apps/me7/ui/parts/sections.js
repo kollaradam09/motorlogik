@@ -10,6 +10,7 @@ function showSec(s, init) {
  const want = s === "tune" ? st.cur.replace(/_/g, "-") : s;
  if (location.hash.slice(1) !== want) { try { history.replaceState(null, "", "#" + want); } catch (e) {} }
  if (s === "log") dashRender();
+ else if (s === "flash") renderFlash();
  else if (s === "tune" && !init) refresh();
 }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-sec]"); if (b) showSec(b.dataset.sec); });
@@ -372,3 +373,5 @@ $("#srcbar").addEventListener("change", e => { if (e.target.id === "dspeed") st.
 $("#addch").addEventListener("change", e => { const v = e.target.value; if (v && !st.extra.includes(v)) { st.extra.push(v); dashRender(); } });
 $("#gauges").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) { st.extra = st.extra.filter(x => x !== b.dataset.rm); dashRender(); } });
 addEventListener("resize", () => { if (st.sec === "log") drawChart(); });
+/*#include mods.js*/
+/*#include flash.js*/

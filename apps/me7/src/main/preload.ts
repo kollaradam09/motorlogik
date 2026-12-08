@@ -23,6 +23,7 @@ const desktop = {
     mkdir: (p: string, opts?: { recursive?: boolean }) => ipcRenderer.invoke("fs:mkdir", p, opts),
     exists: (p: string) => ipcRenderer.invoke("fs:exists", p),
     realpath: (p: string) => ipcRenderer.invoke("fs:realpath", p),
+    list: (p: string) => ipcRenderer.invoke("fs:list", p),
   },
   shell: {
     showItemInFolder: (p: string) => ipcRenderer.invoke("shell:showItemInFolder", p),

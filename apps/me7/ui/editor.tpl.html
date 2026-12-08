@@ -155,28 +155,17 @@ input[type=file]{display:none}
  <div class="topin">
   <div class="brand">
    <svg class="logo" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#d10a0a"/><path d="M9 38 L21 14 H29 L17 38Z M23 38 L35 14 H43 L31 38Z" fill="#fff"/></svg>
-   <div><h1>ME7 <em>AI</em></h1>
-    <div class="files">
-     <span class="fchip"><span class="ms" aria-hidden="true">memory</span><b>Tune</b><span id="fa">Stock 8N0906018BH (built in)</span></span>
-     <span class="fchip"><span class="ms" aria-hidden="true">compare_arrows</span><b>Compare</b><span id="fb">Stock 8N0906018BH (built in)</span></span>
-     <span class="fchip" id="flc" hidden><span class="ms" aria-hidden="true">monitoring</span><b>Log</b><span id="fl"></span></span>
-    </div>
-   </div>
-  </div>
-  <div class="acts">
-   <button class="btn fill" id="openA" data-in="tune"><span class="ms" aria-hidden="true">folder_open</span>Open tune</button>
-   <button class="btn tonal" id="openB" data-in="tune"><span class="ms" aria-hidden="true">compare_arrows</span>Compare with</button>
-   <button class="btn tonal" id="openL" data-in="tune log"><span class="ms" aria-hidden="true">monitoring</span>Open log</button>
-   <button class="btn wht" id="exp" data-in="tune"><span class="ms" aria-hidden="true">download</span>Export bin</button>
+   <h1>ME7 <em>AI</em></h1>
   </div>
  </div>
- <p class="note" id="banner" data-in="tune">Showing the stock 8N0906018BH maps that are built into this page. Open your tune (.bin or .ori, 1 MB, software 1037362999 or 1037360314) to edit and export it. Files never leave this computer.</p>
  <!--#include tabs.html-->
  <div class="stripe"></div>
  <input type="file" id="fA" accept=".bin,.ori,application/octet-stream"><input type="file" id="fB" accept=".bin,.ori,application/octet-stream"><input type="file" id="fL" accept=".csv,.txt,text/csv">
 </header>
 
-<main class="app" id="sec-tune">
+<div id="sec-tune">
+<!--#include tunefiles.html-->
+<main class="app">
  <nav class="rail" aria-label="Maps">
   <label class="search"><span class="ms" aria-hidden="true">search</span><input id="q" type="search" placeholder="Search maps" aria-label="Search maps"></label>
   <div class="chips" id="filt"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="chg" aria-pressed="false">Differs from compare</button><button class="chip" data-f="edt" aria-pressed="false">Edited here</button></div>
@@ -236,6 +225,8 @@ input[type=file]{display:none}
   </div>
  </aside>
 </main>
+<!--#include mods.html-->
+</div>
 <!--#include log.html-->
 <!--#include flash.html-->
 <!--#include diag.html-->
@@ -259,7 +250,7 @@ const st = {
  A: {name: "Stock 8N0906018BH (built in)", bytes: STOCK.slice(), orig: STOCK.slice(), full: false, sw: "1037362999"},
  B: {name: "Stock 8N0906018BH (built in)", bytes: STOCK, builtin: true},
  cur: "LDRXN", sel: new Set(), anchor: null, drag: false, view: "grid", mode: "val", undo: [], redo: [],
- log: null, filt: false, flt: "all", q: "", ov: {x: "", y: "", v: ""}, yaw: -0.7, pitch: 0.55, live: {mode: null, speed: 2}, sec: "tune", pos: -1, extra: []
+ log: null, filt: false, flt: "all", q: "", ov: {x: "", y: "", v: ""}, yaw: -0.7, pitch: 0.55, live: {mode: null, speed: 2}, sec: "tune", sub: "maps", pos: -1, extra: []
 };
 let DL = null;
 (async () => { try { DL = await window.claude?.use?.("downloads"); } catch (e) { DL = null; } })();
@@ -545,6 +536,7 @@ function refresh() {
  if (noLog && (st.mode === "hits" || st.mode === "mean")) setMode("val");
  renderHead(m); renderGrid(); renderSel(); insights(m); renderChanges(); renderLog(); renderList(); pills();
  if (st.sec === "log") dashRender();
+ if (st.sub === "mods") renderMods();
  $("#exp").disabled = false;
  if (st.view === "3d") draw3d();
 }
@@ -745,7 +737,6 @@ async function loadFile(inp, which) {
   if (which === "L") {
    stopLive(true);
    st.log = parseLog(await f.text(), f.name);
-   $("#fl").textContent = f.name; $("#flc").hidden = false;
    setMode("hits"); refresh(); snack(`Log loaded: ${st.log.rows} samples.`); return;
   }
   const {u, sw, pn} = readImage(await f.arrayBuffer(), f.name);
@@ -754,7 +745,7 @@ async function loadFile(inp, which) {
    st.A = {name: f.name, bytes: u, orig: u.slice(), full: true, sw, pn};
    st.undo = []; st.redo = [];
    $("#fa").textContent = `${f.name} · ${pn} · ${sw}`;
-   $("#banner").textContent = `Editing ${f.name}. Pink rings show cells that differ from ${st.B.name}. Export when done, then fix checksums before flashing.`;
+   $("#banner").textContent = `Editing ${f.name}. Pink rings show cells that differ from ${st.B.name}. Save when done; Flash checks the checksums before writing.`;
   } else {
    st.B = {name: f.name, bytes: u, full: true};
    $("#fb").textContent = `${f.name} · ${pn} · ${sw}`;
@@ -764,7 +755,6 @@ async function loadFile(inp, which) {
 }
 $("#openA").addEventListener("click", () => $("#fA").click());
 $("#openB").addEventListener("click", () => $("#fB").click());
-$("#openL").addEventListener("click", () => $("#fL").click());
 $("#fA").addEventListener("change", e => loadFile(e.target, "A"));
 $("#fB").addEventListener("change", e => loadFile(e.target, "B"));
 $("#fL").addEventListener("change", e => loadFile(e.target, "L"));
@@ -874,7 +864,6 @@ function stopLive(quiet) {
  if (follow) { clearInterval(follow); follow = null; }
  if (proc) { const p = proc; proc = null; p.kill().catch(() => {}); }
  if (st.log) { st.log.rows = st.log.total; st.log.follow = true; }
- $("#flc").classList.remove("live");
  const was = st.live.mode;
  st.live.mode = null;
  if (!quiet && was) refresh();
@@ -898,7 +887,6 @@ function startReplay() {
 function useStream(L, label) {
  stopLive(true);
  st.log = L; st.ov = {x: "", y: "", v: ""};
- $("#fl").textContent = label; $("#flc").hidden = false; $("#flc").classList.add("live");
 }
 function startProc() {
  if (!paths.exe || !paths.cfg) { snack("Set the me7logger.exe and .cfg paths first."); return; }

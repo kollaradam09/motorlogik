@@ -68,6 +68,16 @@ ipcMain.handle("fs:mkdir", async (_e, p: string, opts?: { recursive?: boolean })
 });
 ipcMain.handle("fs:exists", async (_e, p: string) => fs.access(expand(p)).then(() => true, () => false));
 ipcMain.handle("fs:realpath", async (_e, p: string) => fs.realpath(expand(p)));
+ipcMain.handle("fs:list", async (_e, p: string) => {
+  const dir = expand(p);
+  const names = await fs.readdir(dir).catch(() => [] as string[]);
+  const out = [];
+  for (const name of names) {
+    const st = await fs.stat(path.join(dir, name)).catch(() => null);
+    if (st) out.push({ name, path: path.join(dir, name), size: st.size, mtime: st.mtimeMs, dir: st.isDirectory() });
+  }
+  return out;
+});
 ipcMain.handle("shell:showItemInFolder", async (_e, p: string) => shell.showItemInFolder(path.resolve(expand(p))));
 
 /* ---------- programs (me7logger, ME7Sum) ---------- */

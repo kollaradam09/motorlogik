@@ -1,16 +1,40 @@
 <main class="page" id="sec-flash" hidden>
  <div class="card hero">
   <h2 class="mname">Flash</h2>
-  <p class="mtitle">Read and write the ECU over the K-line, through an FTDI KKL cable.</p>
-  <p class="soon"><span class="ms" aria-hidden="true">construction</span>In development. This screen starts working once the cable connection is built. Until then, flash with NefMoto.</p>
+  <p class="mtitle">Prepare the file to write, keep your reads, and read or write the ECU over the K-line with an FTDI KKL cable.</p>
  </div>
- <div class="steps">
-  <div class="card step"><span class="num">1</span><h3>Connect</h3><p class="muted">Pick the cable, switch the ignition on, and ME7 AI wakes the ECU.</p></div>
-  <div class="card step"><span class="num">2</span><h3>Identify</h3><p class="muted">Reads the part number and software version, and checks ME7 AI knows this ECU. Changes nothing.</p></div>
-  <div class="card step"><span class="num">3</span><h3>Read</h3><p class="muted">Saves the whole 1 MB flash as a backup, before anything else.</p></div>
-  <div class="card step"><span class="num">4</span><h3>Compare</h3><p class="muted">Checks the read against your file byte for byte, so you know the connection is trustworthy.</p></div>
-  <div class="card step"><span class="num">5</span><h3>Write</h3><p class="muted">Checks checksums and battery voltage first, writes, then reads back and verifies.</p></div>
+
+ <div class="flgrid">
+  <section class="card">
+   <h2><span class="ms" aria-hidden="true">upload_file</span>File to write</h2>
+   <div class="row">
+    <button class="btn fill" id="flOpen"><span class="ms" aria-hidden="true">folder_open</span>Open file</button>
+    <button class="btn tonal" id="flFromTune"><span class="ms" aria-hidden="true">tune</span>Use the tune being edited</button>
+   </div>
+   <div id="flFile" class="flfile"></div>
+   <div class="row" id="flActs"></div>
+   <p class="muted" id="flMsg"></p>
+   <input type="file" id="fF" accept=".bin,.ori,application/octet-stream" hidden>
+  </section>
+
+  <section class="card">
+   <h2><span class="ms" aria-hidden="true">inventory_2</span>Reads from the ECU</h2>
+   <p class="muted">Every read is saved here first, before anything is written. Keep a copy of the first one off this laptop too.</p>
+   <div id="flReads"></div>
+  </section>
  </div>
+
+ <section class="card">
+  <h2><span class="ms" aria-hidden="true">cable</span>ECU</h2>
+  <p class="soon"><span class="ms" aria-hidden="true">construction</span>Reading and writing start working once the cable connection is built. Until then, flash with NefMoto.</p>
+  <div class="steps">
+   <div class="step"><span class="num">1</span><h3>Connect</h3><p class="muted">Pick the cable, switch the ignition on, and ME7 AI wakes the ECU.</p><button class="btn out" disabled>Connect</button></div>
+   <div class="step"><span class="num">2</span><h3>Identify</h3><p class="muted">Reads the part number and software version. Changes nothing.</p><button class="btn out" disabled>Identify</button></div>
+   <div class="step"><span class="num">3</span><h3>Read</h3><p class="muted">Saves the whole 1 MB flash to the reads list, before anything else.</p><button class="btn out" disabled>Read ECU</button></div>
+   <div class="step"><span class="num">4</span><h3>Write</h3><p class="muted">Checks the file's checksums and battery voltage first, writes, then reads back and verifies.</p><button class="btn out" disabled>Write ECU</button></div>
+  </div>
+ </section>
+
  <div class="card">
   <h2><span class="ms" aria-hidden="true">checklist</span>Before writing</h2>
   <ul class="ticks">

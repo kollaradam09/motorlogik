@@ -1,13 +1,29 @@
 <main class="page" id="sec-diag" hidden>
  <div class="card hero">
   <h2 class="mname">Diagnose</h2>
-  <p class="mtitle">Fault codes and live values from the engine ECU, over the same K-line cable.</p>
-  <p class="soon"><span class="ms" aria-hidden="true">construction</span>In development. This screen starts working once the cable connection is built.</p>
+  <p class="mtitle">Everything the engine ECU (address 01) answers over the K-line, in plain language.</p>
+  <p class="soon"><span class="ms" aria-hidden="true">construction</span>In development. This screen starts working once the cable connection is built. Fault codes come first.</p>
  </div>
- <div class="steps">
-  <div class="card step"><span class="ms big" aria-hidden="true">error</span><h3>Read fault codes</h3><p class="muted">Each code with its meaning, whether it's active or stored, and how often it happened.</p></div>
-  <div class="card step"><span class="ms big" aria-hidden="true">delete_sweep</span><h3>Clear fault codes</h3><p class="muted">Clears stored codes after a repair, then reads again to show what comes back.</p></div>
-  <div class="card step"><span class="ms big" aria-hidden="true">table_rows</span><h3>Measuring values</h3><p class="muted">The ECU's own value groups (rpm, load, timing, λ, knock), like VCDS.</p></div>
-  <div class="card step"><span class="ms big" aria-hidden="true">settings_backup_restore</span><h3>Throttle adaptation</h3><p class="muted">Re-learns the throttle body after cleaning or replacing it.</p></div>
+ <div class="dgroups">
+  <section class="card"><h2><span class="ms" aria-hidden="true">badge</span>Identification</h2>
+   <p class="muted">Who the ECU is: part number, software version, coding and workshop code. Checked before anything else.</p></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">error</span>Fault codes</h2>
+   <p class="muted">Each code with its meaning, whether it's active now or stored, how often it happened, and the conditions when it was set. Clear them after a repair, then read again to see what comes back.</p></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">table_rows</span>Measuring values</h2>
+   <p class="muted">The ECU's own value groups, the same ones VCDS shows. The useful ones on a 1.8T:</p>
+   <ul><li><b>001–003</b> idle, load, injection time, air mass, throttle, timing</li><li><b>020</b> knock retard, cylinders 1–4</li><li><b>031–032</b> lambda actual and target, fuel trims</li><li><b>060</b> throttle adaptation status</li><li><b>091</b> camshaft adjustment</li><li><b>115</b> boost requested and actual</li></ul></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">play_circle</span>Output tests</h2>
+   <p class="muted">The ECU clicks each actuator in turn, so you can hear or measure that it works: injectors, wastegate valve (N75), diverter valve (N249), EVAP valve (N80), cam adjuster (N205) and the rest it supports. Engine off, ignition on.</p></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">settings_backup_restore</span>Basic settings</h2>
+   <p class="muted">Guided procedures the ECU runs itself:</p>
+   <ul><li><b>060</b> throttle body adaptation, after cleaning or replacing it</li><li><b>077</b> secondary air system test</li></ul></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">restart_alt</span>Learned values</h2>
+   <p class="muted">Reset what the ECU has learned (fuel trims, throttle and knock adaptation) after a tune change or new parts, so it relearns from clean.</p></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">pin</span>Coding</h2>
+   <p class="muted">The ECU's coding: gearbox, traction control and other options it's told about the car. Shown with what each part means before you change it.</p></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">fact_check</span>Readiness</h2>
+   <p class="muted">Which emissions self-tests have finished (catalyst, O2 sensors and heaters, EVAP, secondary air), and how to run the missing ones.</p></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">key</span>Immobiliser</h2>
+   <p class="muted">On the A3 8L the immobiliser lives in the instrument cluster. Matching an ECU or keys is done there, with the car's PIN; ME7 AI will show the ECU's immobiliser status.</p></section>
  </div>
 </main>
