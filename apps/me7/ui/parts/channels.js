@@ -1,0 +1,56 @@
+/* ---------- ME7 logging variables: plain names and what they mean ---------- */
+// Keys are ME7Logger / me7logger variable names, lower case. Used for the Log screen's
+// tiles, its "add a channel" list and chart tooltips. Unknown names show as their code.
+const CHDESC = {
+ nmot_w: ["Engine speed", "Crankshaft speed in rpm."],
+ nmot: ["Engine speed", "Crankshaft speed in rpm (8-bit, coarse)."],
+ rl_w: ["Engine load", "Air charge per stroke, as % of a full cylinder at sea level. Over 100 % means boost."],
+ rlsol_w: ["Requested load", "The load the torque model asks for. Actual load should track it."],
+ rlmax_w: ["Load limit", "Highest load allowed right now (LDRXN and protections)."],
+ wped_w: ["Pedal", "Accelerator pedal position, 0–100 %."],
+ wped: ["Pedal", "Accelerator pedal position, 0–100 %."],
+ wdkba: ["Throttle", "Throttle plate opening, 0–100 %."],
+ pvdks_w: ["Boost pressure", "Measured pressure before the throttle, absolute (about 1013 hPa = no boost)."],
+ pvds_w: ["Boost pressure", "Measured pressure before the throttle, absolute."],
+ pssol_w: ["Requested boost", "Boost pressure the ECU is aiming for, absolute hPa."],
+ plsol_w: ["Requested boost (limited)", "Requested boost after the limiters, absolute hPa."],
+ ps_w: ["Manifold pressure", "Pressure after the throttle, in the intake manifold, absolute hPa."],
+ pu_w: ["Ambient pressure", "Barometric pressure; boost is shown relative to this."],
+ pus_w: ["Ambient pressure", "Barometric pressure; boost is shown relative to this."],
+ ldtvm: ["Wastegate duty", "N75 valve duty cycle. More duty holds the wastegate shut: more boost."],
+ ldrlts_w: ["Boost PID: I part", "Integral term of the boost controller."],
+ lamsoni_w: ["Lambda", "Measured by the front O2 sensor. 1.00 is stoichiometric; below 1 is rich."],
+ lamsbg_w: ["Lambda target", "The lambda the ECU is aiming for. Under boost it goes rich (around 0.78–0.82)."],
+ lamsbg: ["Lambda target", "The lambda the ECU is aiming for."],
+ fr_w: ["Fuel trim (short term)", "Lambda control factor. 1.00 = no correction; above 1 adds fuel."],
+ fra_w: ["Fuel trim (long term, ×)", "Learned multiplicative correction, mostly affects high load."],
+ rka_w: ["Fuel trim (long term, +)", "Learned additive correction, mostly affects idle."],
+ ti_b1: ["Injection time", "Injector opening time per stroke, in ms. Injector duty is worked out from it and rpm."],
+ ti_bl: ["Injection time", "Injector opening time per stroke, in ms."],
+ te_w: ["Injection time (effective)", "Effective injection time, in ms."],
+ zwout: ["Ignition timing", "Spark advance actually used, degrees before top dead centre."],
+ zwist: ["Ignition timing", "Spark advance actually used, degrees before top dead centre."],
+ zwbas: ["Base timing", "Timing from the main map before corrections."],
+ dwkrz_0: ["Knock retard cyl 1", "Timing pulled from cylinder 1 because knock was heard."],
+ dwkrz_1: ["Knock retard cyl 2", "Timing pulled from cylinder 2 because knock was heard."],
+ dwkrz_2: ["Knock retard cyl 3", "Timing pulled from cylinder 3 because knock was heard."],
+ dwkrz_3: ["Knock retard cyl 4", "Timing pulled from cylinder 4 because knock was heard."],
+ tans: ["Intake air temp", "Air temperature in the intake, after the intercooler."],
+ tmot: ["Coolant temp", "Engine coolant temperature."],
+ tabgm_w: ["Exhaust temp (model)", "Exhaust gas temperature the ECU calculates; it has no EGT sensor."],
+ tikatm_w: ["Catalyst temp (model)", "Catalytic converter temperature the ECU calculates."],
+ mshfm_w: ["Air mass (MAF)", "Air flow measured by the MAF sensor, kg/h."],
+ ml_w: ["Air mass", "Air flow used by the ECU, kg/h."],
+ uhfm_w: ["MAF voltage", "Raw MAF sensor voltage."],
+ ub: ["Battery voltage", "Supply voltage at the ECU."],
+ vfzg: ["Vehicle speed", "Road speed, km/h."],
+ gangi: ["Gear", "Gear the ECU thinks is engaged."],
+ mibas: ["Base torque", "Torque the engine makes at optimum timing, % of maximum."],
+ mi_w: ["Torque", "Indicated torque, % of maximum."],
+ misol_w: ["Requested torque", "Torque requested from the pedal and other users, %."],
+};
+/** [plain name, explanation] for a log column, or the code itself when unknown. */
+function chInfo(name) {
+ const d = CHDESC[String(name).toLowerCase()];
+ return d || [String(name), "An ME7 variable without a description yet."];
+}

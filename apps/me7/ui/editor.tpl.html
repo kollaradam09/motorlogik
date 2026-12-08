@@ -147,6 +147,7 @@ input[type=file]{display:none}
 @media(max-width:1180px){.app{grid-template-columns:270px minmax(0,1fr)}.side{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.rail{display:none}.picker{display:flex}.side{display:flex}.card{padding:16px;border-radius:24px}.btn{padding:0 16px}.logo{width:40px;height:40px}.pill{padding:2px 8px}.pill b{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/*#include sections.css*/
 </style>
 </head>
 <body>
@@ -163,18 +164,19 @@ input[type=file]{display:none}
    </div>
   </div>
   <div class="acts">
-   <button class="btn fill" id="openA"><span class="ms" aria-hidden="true">folder_open</span>Open tune</button>
-   <button class="btn tonal" id="openB"><span class="ms" aria-hidden="true">compare_arrows</span>Compare with</button>
-   <button class="btn tonal" id="openL"><span class="ms" aria-hidden="true">monitoring</span>Open log</button>
-   <button class="btn wht" id="exp"><span class="ms" aria-hidden="true">download</span>Export bin</button>
+   <button class="btn fill" id="openA" data-in="tune"><span class="ms" aria-hidden="true">folder_open</span>Open tune</button>
+   <button class="btn tonal" id="openB" data-in="tune"><span class="ms" aria-hidden="true">compare_arrows</span>Compare with</button>
+   <button class="btn tonal" id="openL" data-in="tune log"><span class="ms" aria-hidden="true">monitoring</span>Open log</button>
+   <button class="btn wht" id="exp" data-in="tune"><span class="ms" aria-hidden="true">download</span>Export bin</button>
   </div>
  </div>
- <p class="note" id="banner">Showing the stock 8N0906018BH maps that are built into this page. Open your tune (.bin or .ori, 1 MB, software 1037362999 or 1037360314) to edit and export it. Files never leave this computer.</p>
+ <p class="note" id="banner" data-in="tune">Showing the stock 8N0906018BH maps that are built into this page. Open your tune (.bin or .ori, 1 MB, software 1037362999 or 1037360314) to edit and export it. Files never leave this computer.</p>
+ <!--#include tabs.html-->
  <div class="stripe"></div>
  <input type="file" id="fA" accept=".bin,.ori,application/octet-stream"><input type="file" id="fB" accept=".bin,.ori,application/octet-stream"><input type="file" id="fL" accept=".csv,.txt,text/csv">
 </header>
 
-<main class="app">
+<main class="app" id="sec-tune">
  <nav class="rail" aria-label="Maps">
   <label class="search"><span class="ms" aria-hidden="true">search</span><input id="q" type="search" placeholder="Search maps" aria-label="Search maps"></label>
   <div class="chips" id="filt"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="chg" aria-pressed="false">Differs from compare</button><button class="chip" data-f="edt" aria-pressed="false">Edited here</button></div>
@@ -234,6 +236,9 @@ input[type=file]{display:none}
   </div>
  </aside>
 </main>
+<!--#include log.html-->
+<!--#include flash.html-->
+<!--#include diag.html-->
 <div class="snack" id="snack" role="status"></div>
 <dialog id="dlg"><h2 style="margin:0 0 10px;font-size:20px" id="dlgt">Copy this text</h2><textarea id="dlgx" readonly></textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn fill" id="dlgc">Close</button></div></dialog>
 
@@ -254,7 +259,7 @@ const st = {
  A: {name: "Stock 8N0906018BH (built in)", bytes: STOCK.slice(), orig: STOCK.slice(), full: false, sw: "1037362999"},
  B: {name: "Stock 8N0906018BH (built in)", bytes: STOCK, builtin: true},
  cur: "LDRXN", sel: new Set(), anchor: null, drag: false, view: "grid", mode: "val", undo: [], redo: [],
- log: null, filt: false, flt: "all", q: "", ov: {x: "", y: "", v: ""}, yaw: -0.7, pitch: 0.55, live: {mode: null, speed: 2}
+ log: null, filt: false, flt: "all", q: "", ov: {x: "", y: "", v: ""}, yaw: -0.7, pitch: 0.55, live: {mode: null, speed: 2}, sec: "tune", pos: -1, extra: []
 };
 let DL = null;
 (async () => { try { DL = await window.claude?.use?.("downloads"); } catch (e) { DL = null; } })();
@@ -539,6 +544,7 @@ function refresh() {
  document.querySelectorAll('[data-m="hits"],[data-m="mean"]').forEach(b => (b.disabled = noLog));
  if (noLog && (st.mode === "hits" || st.mode === "mean")) setMode("val");
  renderHead(m); renderGrid(); renderSel(); insights(m); renderChanges(); renderLog(); renderList(); pills();
+ if (st.sec === "log") dashRender();
  $("#exp").disabled = false;
  if (st.view === "3d") draw3d();
 }
@@ -546,7 +552,7 @@ function go(n) {
  if (!BY[n]) return;
  st.cur = n; st.sel.clear(); st.anchor = null; st.ov = {x: "", y: "", v: ""};
  const hn = n.replace(/_/g, "-");
- if (location.hash.slice(1) !== hn) { try { history.replaceState(null, "", "#" + hn); } catch (e) { location.hash = hn; } }
+ if (st.sec === "tune" && location.hash.slice(1) !== hn) { try { history.replaceState(null, "", "#" + hn); } catch (e) { location.hash = hn; } }
  refresh();
  const it = document.querySelector(`.item[data-n="${n}"]`);
  if (it) it.scrollIntoView({block: "nearest"});
@@ -860,7 +866,7 @@ function pills() {
 function liveDraw() {
  if (drawQ) return;
  drawQ = true;
- setTimeout(() => { drawQ = false; renderGrid(); pills(); if (st.view === "3d") draw3d(); }, 120);
+ setTimeout(() => { drawQ = false; if (st.sec === "log") { dashDraw(); return; } renderGrid(); pills(); if (st.view === "3d") draw3d(); }, 120);
 }
 function liveMode() { setMode(cols(BY[st.cur]).v ? "mean" : "hits"); }
 function stopLive(quiet) {
@@ -1030,9 +1036,16 @@ $("#logbox").addEventListener("click", e => {
  if (e.target.closest("#openL2")) $("#fL").click();
  if (e.target.closest("#rplay")) { if (st.live.mode === "replay") stopLive(); else startReplay(); }
 });
-addEventListener("hashchange", () => { const n = location.hash.slice(1).replace(/-/g, "_"); if (BY[n] && n !== st.cur) go(n); });
-const h0 = location.hash.slice(1).replace(/-/g, "_");
-go(BY[h0] ? h0 : "LDRXN");
+/*#include sections.js*/
+addEventListener("hashchange", () => {
+ const h = location.hash.slice(1);
+ if (SECS.includes(h)) { if (h !== st.sec) showSec(h); return; }
+ const n = h.replace(/-/g, "_");
+ if (BY[n]) { if (st.sec !== "tune") showSec("tune"); if (n !== st.cur) go(n); }
+});
+const h0 = location.hash.slice(1), n0 = h0.replace(/-/g, "_");
+go(BY[n0] ? n0 : "LDRXN");
+showSec(SECS.includes(h0) ? h0 : "tune", true);
 window.ME7 = {aiText: () => aiText(BY[st.cur]), state: st};
 }
 </script>

@@ -1,0 +1,23 @@
+<main class="page" id="sec-flash" hidden>
+ <div class="card hero">
+  <h2 class="mname">Flash</h2>
+  <p class="mtitle">Read and write the ECU over the K-line, through an FTDI KKL cable.</p>
+  <p class="soon"><span class="ms" aria-hidden="true">construction</span>In development. This screen starts working once the cable connection is built. Until then, flash with NefMoto.</p>
+ </div>
+ <div class="steps">
+  <div class="card step"><span class="num">1</span><h3>Connect</h3><p class="muted">Pick the cable, switch the ignition on, and ME7 AI wakes the ECU.</p></div>
+  <div class="card step"><span class="num">2</span><h3>Identify</h3><p class="muted">Reads the part number and software version, and checks ME7 AI knows this ECU. Changes nothing.</p></div>
+  <div class="card step"><span class="num">3</span><h3>Read</h3><p class="muted">Saves the whole 1 MB flash as a backup, before anything else.</p></div>
+  <div class="card step"><span class="num">4</span><h3>Compare</h3><p class="muted">Checks the read against your file byte for byte, so you know the connection is trustworthy.</p></div>
+  <div class="card step"><span class="num">5</span><h3>Write</h3><p class="muted">Checks checksums and battery voltage first, writes, then reads back and verifies.</p></div>
+ </div>
+ <div class="card">
+  <h2><span class="ms" aria-hidden="true">checklist</span>Before writing</h2>
+  <ul class="ticks">
+   <li>Practise on a bench ECU before the car.</li>
+   <li>Keep a battery charger on the car: a voltage dip mid-write leaves an ECU that won't start.</li>
+   <li>Keep the original read somewhere safe, off this laptop too.</li>
+   <li>Laptop on mains power, sleep off.</li>
+  </ul>
+ </div>
+</main>

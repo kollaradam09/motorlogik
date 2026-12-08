@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const tpl = readFileSync(join(root, "ui/editor.tpl.html"), "utf8");
+// <!--#include x.html--> and /*#include x.js*/ pull in ui/parts/x; parts can include parts.
+const include = s => s.replace(/<!--#include ([\w.-]+)-->|\/\*#include ([\w.-]+)\*\//g, (_, a, b) =>
+  include(readFileSync(join(root, "ui/parts", a || b), "utf8").replace(/\s+$/, "")));
+const tpl = include(readFileSync(join(root, "ui/editor.tpl.html"), "utf8"));
 const defs = readFileSync(join(root, "ui/editor_defs.json"), "utf8").trim().replaceAll("<", "\\u003c");
 if (!tpl.includes("/*DEFS*/null")) throw new Error("ui/editor.tpl.html has no /*DEFS*/null marker");
 const web = tpl.replace("/*DEFS*/null", () => defs);

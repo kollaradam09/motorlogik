@@ -1,0 +1,23 @@
+<main class="page" id="sec-log" hidden>
+ <div class="srcbar" id="srcbar">
+  <span class="flag" id="dflag">NO LOG</span>
+  <span class="srcname" id="dname">Open a log, replay one, or start logging from the car.</span>
+  <span class="grow"></span>
+  <span class="row" id="dbtns"></span>
+ </div>
+ <div class="scrub" id="scrubw" hidden>
+  <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Position in the log">
+  <span class="muted" id="scrubt"></span>
+ </div>
+ <p class="muted" id="dstat2" hidden></p>
+ <section class="gauges" id="gauges" aria-label="Live values"></section>
+ <div class="addch" id="addw" hidden>
+  <label class="sl">Add a channel from this log<select id="addch"></select></label>
+  <span class="muted" id="missing"></span>
+ </div>
+ <section class="card charts" aria-label="Charts">
+  <div class="charthead"><h2><span class="ms" aria-hidden="true">show_chart</span>Charts</h2><span class="muted" id="chwin"></span></div>
+  <div class="chartbox" id="chartbox"><canvas id="chart" aria-label="Logged channels over time"></canvas><div class="ctip" id="ctip" hidden></div></div>
+  <p class="muted" id="chempty">The charts fill in when a log is open.</p>
+ </section>
+</main>
