@@ -1,7 +1,7 @@
 {
   "name": "me7-ai",
   "productName": "ME7 AI",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Map editor, live logger and flasher for Bosch ME7.5 engine computers",
   "license": "GPL-3.0-only",
   "author": "Pedro Branco",
@@ -19,7 +19,7 @@
   "build": {
     "appId": "app.me7ai",
     "productName": "ME7 AI",
-    "copyright": "GPL-3.0-only",
+    "copyright": "Copyright © 2026 Pedro Branco. Licensed under GPL-3.0-only.",
     "directories": {
       "buildResources": "resources",
       "output": "D:/tk-build/me7-ai"
@@ -41,6 +41,13 @@
       {
         "from": "resources/bin",
         "to": "bin"
+      },
+      {
+        "from": "resources/installer",
+        "to": "installer",
+        "filter": [
+          "user-path.ps1"
+        ]
       }
     ],
     "protocols": [
@@ -65,9 +72,16 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
+      "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
       "license": "LICENSE",
+      "include": "resources/installer/installer.nsh",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
       "shortcutName": "ME7 AI",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "uninstallDisplayName": "ME7 AI ${version}",
       "artifactName": "ME7-AI-Setup-${version}.${ext}"
     }
   },
