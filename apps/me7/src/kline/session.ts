@@ -1,11 +1,14 @@
 // One connection to the ECU at a time: runs requests one after another, keeps the session
 // alive with tester-present while idle, and reports traffic for the connection log.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 import { Kwp, TraceKind } from "./kwp.js";
 import { SimEcu, SimTransport, findIdentity } from "./sim.js";
 import { readFlash, ReadProgress } from "./flashread.js";
+import { parseEcu } from "./ecufile.js";
+import { runLogger, csvHead, csvRow, pickVars } from "./logger.js";
+import { SIM_ECU } from "./simengine.js";
 import { SerialTransport, listPorts } from "./serial.js";
 import { decodeDtcs, decodeGroup, identify, GROUPS } from "./diag.js";
 
@@ -20,6 +23,8 @@ export class EcuSession {
   private lastUse = 0;
   private busy = false;
   private abortRead = false;
+  private stopLogFlag = true;
+  private simulated = false;
   connectedTo = "";
 
   constructor(private onTrace: (e: TraceEvent) => void, private onState: (s: { connected: boolean; to: string; error?: string }) => void) {}
@@ -46,8 +51,10 @@ export class EcuSession {
     if (o.kind === "sim") {
       const flash = o.flash?.length ? new Uint8Array(o.flash) : o.flashPath ? new Uint8Array(await readFile(o.flashPath)) : undefined;
       t = new SimTransport(new SimEcu({ flash }), { p2: 10 });
+      this.simulated = true;
     } else {
       if (!o.path) throw new Error("Pick the cable's port first.");
+      this.simulated = false;
       t = new SerialTransport(o.path);
     }
     const k = new Kwp(t, this.trace);
@@ -77,6 +84,7 @@ export class EcuSession {
   }
 
   async disconnect(error?: string): Promise<void> {
+    this.stopLogFlag = true;
     if (this.keepAlive) clearInterval(this.keepAlive);
     this.keepAlive = null;
     const k = this.k;
@@ -118,6 +126,49 @@ export class EcuSession {
     }
   }
   abort() { this.abortRead = true; }
+
+  /**
+   * Logs until stopLog(). `ecuText` is an ME7Logger .ecu file for the ECU's software; the
+   * simulated ECU uses its own when none is given. CSV goes to `onChunk` and to a file in `dir`.
+   */
+  async startLog(o: { ecuText?: string; names?: string[]; sps?: number; dir: string }, onChunk: (text: string) => void, onEnd: (error?: string) => void) {
+    if (!this.k) throw new Error("Not connected to an ECU.");
+    if (!this.stopLogFlag) throw new Error("Already logging.");
+    const text = o.ecuText || (this.simulated ? SIM_ECU : "");
+    if (!text) throw new Error("Choose the .ecu file for this ECU's software first.");
+    const def = parseEcu(text);
+    const { use, missing } = pickVars(def.measurements, o.names);
+    if (!use.length) throw new Error("None of the logged variables are in this .ecu file.");
+    const d = new Date(), two = (n: number) => String(n).padStart(2, "0");
+    await mkdir(o.dir, { recursive: true });
+    const file = path.join(o.dir, `me7ai-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.csv`);
+    const head = csvHead(use);
+    await writeFile(file, head);
+    onChunk(head);
+    this.stopLogFlag = false;
+    let pending = "", flushing = false;
+    const flush = async () => {
+      if (flushing || !pending) return;
+      flushing = true;
+      const chunk = pending; pending = "";
+      await appendFile(file, chunk).catch(e => this.trace("error", `Couldn't write the log file: ${(e as Error).message}`));
+      flushing = false;
+    };
+    const timer = setInterval(flush, 1000);
+    this.trace("info", `Logging ${use.length} variables to ${file}`);
+    this.run(k => runLogger(k, use, {
+      sps: o.sps ?? 10,
+      stopped: () => this.stopLogFlag,
+      onRow: (t, vals) => { const row = csvRow(t, vals); pending += row; onChunk(row); },
+    })).then(() => onEnd(), e => onEnd((e as Error).message)).finally(async () => {
+      this.stopLogFlag = true;
+      clearInterval(timer);
+      await flush();
+      this.trace("info", "Logging stopped.");
+    });
+    return { file, names: use.map(m => m.name), missing, software: def.id.SWNumber ?? "", partNumber: (def.id.PartNumber ?? "").trim() };
+  }
+  stopLog() { this.stopLogFlag = true; }
 
   identify() { return this.run(k => identify(k)); }
   readDtcs() { return this.run(async k => decodeDtcs(await k.readDtcs())); }

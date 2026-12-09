@@ -7,7 +7,7 @@ $("#mvGroup").innerHTML = GROUP_LIST.map(([n, t]) => `<option value="${n}">${Str
 async function ecuSetup() {
  const E = DSK && DSK.ecu;
  if (!E) {
-  for (const id of ["#ecuPort", "#flPort"]) $(id).innerHTML = `<option>Needs the ME7 AI desktop app</option>`;
+  for (const id of ["#ecuPort", "#flPort", "#lgPort"]) $(id).innerHTML = `<option>Needs the ME7 AI desktop app</option>`;
   $("#ecuGo").disabled = true; $("#flRead").disabled = true;
   return false;
  }
@@ -22,6 +22,8 @@ async function ecuSetup() {
   });
   E.onState(s => { if (!s.connected) { ecuSt.connected = false; stopMvLive(); ecuUi(s.error ? "Connection lost: " + s.error : "Not connected"); } });
   E.onProgress(p => flashProgress(p));
+  E.onLog(t => lgFeed(t));
+  E.onLogEnd(x => lgEnded(x));
   $("#ecuTrace").closest("details").addEventListener("toggle", e => { if (e.target.open) $("#ecuTrace").textContent = ecuSt.trace.join("\n"); });
  }
  await refreshPorts();
@@ -32,7 +34,7 @@ async function refreshPorts() {
  let ports = [];
  try { ports = await DSK.ecu.ports(); } catch (e) { /* no serial driver: the simulator still works */ }
  const ftdi = ports.find(p => p.ftdi);
- for (const id of ["#ecuPort", "#flPort"]) {
+ for (const id of ["#ecuPort", "#flPort", "#lgPort"]) {
   const sel = $(id), keep = sel.value;
   sel.innerHTML = ports.map(p => `<option value="serial:${esc(p.path)}">${esc(p.label)}</option>`).join("")
    + `<option value="sim">Simulated ECU (no car needed)</option>`;
@@ -45,7 +47,7 @@ function ecuUi(state) {
  $("#ecuState").textContent = state;
  $("#ecuState").classList.toggle("on", c);
  $("#ecuGo").hidden = c; $("#ecuStop").hidden = !c;
- $("#ecuGo").disabled = b; $("#ecuPort").disabled = c || b; $("#flPort").disabled = c || b;
+ $("#ecuGo").disabled = b; for (const id of ["#ecuPort", "#flPort", "#lgPort"]) $(id).disabled = c || b;
  for (const id of ["#dtcRead", "#dtcClear", "#mvRead", "#mvLive"]) $(id).disabled = !c || (b && id !== "#mvLive");
 }
 async function ecuDo(label, fn) {

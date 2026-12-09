@@ -127,6 +127,11 @@ ipcMain.handle("ecu:readGroup", (_e, n: number) => explained("diag", ecu.readGro
 ipcMain.handle("ecu:readFlash", (_e, o: { dir: string; baud?: number }) =>
   explained("read", ecu.readFlash(expand(o.dir), Number(o.baud) || 124800, p => win?.webContents.send("ecu:progress", p))));
 ipcMain.handle("ecu:abort", () => ecu.abort());
+ipcMain.handle("ecu:startLog", (_e, o: { ecuText?: string; names?: string[]; sps?: number; dir: string }) =>
+  explained("diag", ecu.startLog({ ...o, dir: expand(o.dir) },
+    text => win?.webContents.send("ecu:log", text),
+    error => win?.webContents.send("ecu:logEnd", error ? JSON.parse(explainedError(new Error(error), "diag").message.slice(6)) : null))));
+ipcMain.handle("ecu:stopLog", () => ecu.stopLog());
 app.on("before-quit", () => { void ecu.disconnect(); });
 
 /* ---------- start ---------- */

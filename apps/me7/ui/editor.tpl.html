@@ -873,6 +873,7 @@ function stopLive(quiet) {
  clearInterval(liveT); liveT = null;
  if (follow) { clearInterval(follow); follow = null; }
  if (proc) { const p = proc; proc = null; p.kill().catch(() => {}); }
+ if (st.live.mode === "ecu" && DSK && DSK.ecu) DSK.ecu.stopLog().catch(() => {});
  if (st.log) { st.log.rows = st.log.total; st.log.follow = true; }
  const was = st.live.mode;
  st.live.mode = null;

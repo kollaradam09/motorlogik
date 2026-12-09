@@ -189,3 +189,5 @@
 .result.warn{background:rgba(255,183,77,.1);border-color:#ffb74d}.result.warn>.ms{color:#ffb74d}
 .result.bad{background:rgba(255,82,82,.1);border-color:#ff5252}.result.bad>.ms{color:#ff5252}
 .result.info{background:var(--bg);border-color:var(--ink2)}.result.info>.ms{color:var(--ink2)}
+.lgsetup{display:grid;gap:10px;margin-bottom:16px}
+.lgsetup h2{display:flex;align-items:center;gap:8px;margin:0}

@@ -78,7 +78,7 @@ function tAt(r) {
  }
  return tc.t[r];
 }
-const isLive = () => st.live.mode === "proc" || st.live.mode === "file";
+const isLive = () => st.live.mode === "proc" || st.live.mode === "file" || st.live.mode === "ecu";
 const visRows = () => (st.log ? (st.live.mode ? st.log.rows : st.log.total) : 0);
 function curRow() {
  const L = st.log;
@@ -209,7 +209,11 @@ function dashDraw() {
   sc.max = String(Math.max(0, L.total - 1));
   sc.value = String(Math.max(0, r));
   $("#scrubt").textContent = `${fmtT(tAt(Math.max(0, r)))} / ${fmtT(tAt(Math.max(0, L.total - 1)))}`;
-  if (isLive()) $("#dstat2").textContent = ($("#dstat") && $("#dstat").textContent) || "";
+  if (isLive()) {
+   $("#dstat2").textContent = ($("#dstat") && $("#dstat").textContent) || "";
+   const L = st.log;
+   if (L) $("#dname").textContent = `${L.name} · ${L.total} samples · ${fmtT(L.dur)} · about ${fx(L.rate, 1)} per second`;
+  }
  }
  drawChart();
 }
@@ -364,7 +368,7 @@ $("#srcbar").addEventListener("click", e => {
  const d = b.dataset.do;
  if (d === "open") $("#fL").click();
  else if (d === "replay") { if (st.live.mode === "replay") stopLive(); else { st.pos = -1; startReplay(); } }
- else if (d === "live") { if (!paths.exe || !paths.cfg) { snack("Set the me7logger.exe and .cfg paths under Tune → Logs on the maps first."); return; } st.pos = -1; startProc(); }
+ else if (d === "live") lgToggle();
  else if (d === "follow") { st.pos = -1; startFollow(); }
  else if (d === "stop") stopLive();
  else if (d === "explain") { st.explain = !st.explain; try { localStorage.setItem("me7ai-explain", st.explain ? "1" : "0"); } catch (e) {} dashRender(); }
@@ -377,3 +381,4 @@ addEventListener("resize", () => { if (st.sec === "log") drawChart(); });
 /*#include mods.js*/
 /*#include flash.js*/
 /*#include diag.js*/
+/*#include livelog.js*/

@@ -8,6 +8,7 @@
 
 import { Transport, hex, sleep } from "./transport.js";
 import { frame, me7Key, baudFromByte, ECU_ADDR, TESTER_ADDR } from "./kwp.js";
+import { simRam } from "./simengine.js";
 
 export interface SimOptions {
   /** A 1 MB flash image; the ECU's identity and its readMemory answers come from it. */
@@ -178,7 +179,7 @@ export class SimEcu {
         if (addr >= FLASH_BASE && addr + len <= FLASH_BASE + 0x100000) {
           return [0x63, ...this.flash.subarray(addr - FLASH_BASE, addr - FLASH_BASE + len)];
         }
-        if (addr >= 0x380000 && addr + len <= 0x390000) return [0x63, ...new Uint8Array(len)];
+        if (addr >= 0x380000 && addr + len <= 0x390000) return [0x63, ...simRam(addr, len, (Date.now() - this.t0) / 1000)];
         return neg(0x31);
       }
       default: return neg(0x11);

@@ -5,6 +5,19 @@
   <span class="grow"></span>
   <span class="row" id="dbtns"></span>
  </div>
+ <section class="card lgsetup" id="lgSetup" hidden>
+  <h2><span class="ms" aria-hidden="true">sensors</span>Log live from the ECU</h2>
+  <div class="conn">
+   <label class="sl">Connect through<select id="lgPort" class="sel"></select></label>
+   <label class="sl">Samples per second<select id="lgSps" class="sel"><option value="2">2</option><option value="5">5</option><option value="10" selected>As fast as the line allows</option></select></label>
+   <button class="btn tonal" id="lgEcuBtn"><span class="ms" aria-hidden="true">description</span>Choose .ecu file</button>
+   <button class="btn fill" id="lgStart"><span class="ms" aria-hidden="true">play_arrow</span>Start logging</button>
+   <button class="btn out" id="lgProc" hidden><span class="ms" aria-hidden="true">terminal</span>Use ME7Logger.exe instead</button>
+  </div>
+  <p class="muted" id="lgEcuMsg"></p>
+  <p class="muted">ME7 AI reads the variables straight from the ECU's memory, the way ME7Logger does on a stock ECU: about 2 to 5 samples a second at 10,400 baud. Every session is also saved as a CSV log. The <code>.ecu</code> file says where each variable lives for your exact software; ME7Info makes one from your bin.</p>
+  <input type="file" id="fEcu" accept=".ecu,text/plain" hidden>
+ </section>
  <div class="scrub" id="scrubw" hidden>
   <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Position in the log">
   <span class="muted" id="scrubt"></span>
