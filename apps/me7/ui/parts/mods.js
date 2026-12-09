@@ -5,16 +5,15 @@ const MODS = [
  {id: "inj", name: "Injectors and engine size", type: "wizard", icon: "water_drop",
   what: "Works out the injector constant KRKTE from engine size, injector flow and the fuel you run, the way ME7 defines it, then writes it. Do this whenever injectors, displacement or fuel change.",
   maps: ["TVUB"], note: "Dead times (TVUB) come from the injector's data sheet: open the map and enter them by battery voltage."},
- {id: "mapsensor", name: "MAP sensor upgrade", type: "soon", icon: "speed",
-  what: "Pick the sensor you fitted by its Bosch part number, and ME7 AI sets the sensor scaling (DSLGRAD and DSLOFS) and lifts the limits that would cap boost.",
-  note: "Coming: the gain DSLGRAD still has to be located in this software, and each sensor's figures checked against its Bosch data sheet before they go in."},
+ {id: "mapsensor", name: "MAP sensor", type: "wizard", icon: "speed",
+  what: "Pick the boost sensor you fitted by its Bosch part number, or enter its data sheet's end points, and ME7 AI sets how the ECU converts its voltage into pressure (DSLGRAD and DSLOFS)."},
  {id: "revlim", name: "Rev limiter", type: "maps", icon: "speed",
   what: "Where the engine cuts out, and the raised limit for warm engines and low speeds.",
   values: ["NMAX", "NMAXOG", "DNMAXH", "TNMXH", "ITNMXH", "VNMX", "TMOTNMX"]},
  {id: "boost", name: "Boost limits", type: "maps", icon: "air",
   what: "The ceilings on load and boost, and the overboost fault threshold. Raise them together, in small steps, while logging.",
-  values: ["DSLOFS", "PSSOLPGRD", "PSSOLNGRD"], maps: ["LDRXN", "KFLDHBN", "KFDLULS", "KFLDIMX", "KFLDRL"],
-  note: "Over about 2.5 bar absolute you need a 3- or 4-bar MAP sensor and its scaling. ME7 AI knows the offset (DSLOFS) but not yet the gain (DSLGRAD)."},
+  values: ["PSSOLPGRD", "PSSOLNGRD"], maps: ["LDRXN", "KFLDHBN", "KFDLULS", "KFLDIMX", "KFLDRL"],
+  note: "This software can't read boost above 2560 hPa absolute (about 1.55 bar over sea-level air), whatever sensor is fitted. Keep requested boost below that."},
  {id: "mafless", name: "MAF-less (speed-density)", type: "maps", icon: "compress",
   what: "Runs fuelling from manifold pressure instead of the MAF. Your test-2 tune already does this.",
   values: ["KISRM"], maps: ["KFURL", "KFPRG", "MLHFM", "KFKHFM"]},
@@ -48,7 +47,7 @@ function renderMods() {
  $("#modlist").innerHTML = MODS.map(md => {
   const badge = md.type === "patch" ? `<span class="mbadge off">Code patch · not ported yet</span>` : md.type === "soon" ? `<span class="mbadge off">Coming</span>` : md.type === "wizard" ? `<span class="mbadge">Wizard</span>` : md.type === "switch" ? `<span class="mbadge">Setting</span>` : `<span class="mbadge">Maps and values</span>`;
   let body = "";
-  if (md.type === "wizard") body += injWizard();
+  if (md.type === "wizard") body += md.id === "inj" ? injWizard() : sensorWizard();
   if (md.values) body += `<div class="mvals">${md.values.map(scalar).filter(Boolean).map(m => {
    const v = phys(m, rawAt(A, m, 0)), sv = phys(m, rawAt(STOCK, m, 0)), d = Math.max(decs(m.f, Math.max(Math.abs(v), 1)), 0), ed = rawAt(A, m, 0) !== rawAt(st.A.orig, m, 0);
    return `<label class="mval${ed ? " edt" : ""}"><span><b>${esc(m.p)}</b><small>${esc(m.n)} · stock ${fx(sv, d)}${m.u ? " " + esc(m.u) : ""}</small></span><span class="mvin"><input data-scalar="${m.n}" value="${fx(v, d)}" inputmode="decimal" aria-label="${esc(m.p)}"><i>${esc(m.u || "")}</i></span></label>`;
@@ -174,4 +173,90 @@ $("#modlist").addEventListener("click", e => {
  if (!Number.isFinite(k) || k <= 0) { snack("Fill in every field first."); return; }
  commit(m, [0], [rawAt(st.A.bytes, m, 0)], [toRaw(m, k)]);
  renderMods();
+});
+
+/* MAP sensor: the ECU reads boost as DSLGRAD × U + DSLOFS, held in 1/25.6 hPa and clamped at 65535.
+   The routine and the Bosch figures are documented in tools/build_editor.py. */
+const SNS_KEY = "me7ai-sensor";
+let sns = {pick: "", p1: 20, u1: 0.4, p2: 300, u2: 4.65};
+try { Object.assign(sns, JSON.parse(localStorage.getItem(SNS_KEY) || "{}")); } catch (e) {}
+const SNS = DEF.sensors || [], SC = DEF.sensor;
+const snsLinear = (s, u) => s.gain * u + s.offset;
+const snsReads = (s, u) => Math.min(SC.max_hPa, Math.max(0, snsLinear(s, u)));
+function snsNow(b) {
+ const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), rawGain = dv.getUint16(SC.gain, true), rawOffset = dv.getInt16(SC.offset, true);
+ return {gain: rawGain / 64, offset: rawOffset / 25.6, rawGain, rawOffset};
+}
+function snsFor(c) {
+ if (!(c.p2 > c.p1 && c.p1 >= 0)) return {err: "The second pressure must be higher than the first."};
+ if (!(c.u2 > c.u1 && c.u1 >= 0 && c.u2 <= 5)) return {err: "The voltages must rise with pressure and stay within 0 to 5 V."};
+ const gain = ((c.p2 - c.p1) * 10) / (c.u2 - c.u1), offset = c.p1 * 10 - gain * c.u1;
+ const rawGain = Math.round(gain * 64), rawOffset = Math.round(offset * 25.6);
+ if (rawGain < 1 || rawGain > 0xffff) return {err: `That needs a gain of ${fx(gain, 1)} hPa/V; DSLGRAD holds up to 1023.98 hPa/V.`};
+ if (rawOffset < -0x8000 || rawOffset > 0x7fff) return {err: `That needs an offset of ${fx(offset, 1)} hPa; DSLOFS holds −1280 to +1280 hPa.`};
+ return {gain: rawGain / 64, offset: rawOffset / 25.6, rawGain, rawOffset};
+}
+const snsMatch = s => SNS.filter(x => Math.abs(snsLinear(s, x.u1) - x.p1 * 10) <= 10 && Math.abs(snsLinear(s, x.u2) - x.p2 * 10) <= 10);
+/** The built-in stock image is 1037362999; an opened file must have the same conversion routine at the same place. */
+function snsRoutine() {
+ if (!st.A.full) return true;
+ return SC.code.every(([a, hex]) => Array.from(st.A.bytes.subarray(a, a + hex.length / 2), x => x.toString(16).padStart(2, "0")).join("").toUpperCase() === hex);
+}
+function snsCurve() {
+ const x = SNS.find(s => s.pn === sns.pick);
+ return x ? {curve: x, sensor: x} : sns.pick === "other" ? {curve: {p1: sns.p1, u1: sns.u1, p2: sns.p2, u2: sns.u2}, sensor: null} : null;
+}
+function sensorWizard() {
+ if (!SC || !BY.DSLGRAD) return "";
+ if (!snsRoutine()) return `<p class="muted">This file doesn't have the sensor conversion routine ME7 AI checked in software 1037362999 and 1037360314, so DSLGRAD may sit elsewhere in ${esc(st.A.sw || "it")}. Nothing here will change it.</p>`;
+ const opt = (v, t) => `<option value="${esc(v)}"${sns.pick === v ? " selected" : ""}>${esc(t)}</option>`;
+ const num = (k, lab, unit) => `<label class="sl">${lab}<span class="mvin"><input data-sns="${k}" value="${sns[k]}" inputmode="decimal"><i>${unit}</i></span></label>`;
+ return `<div class="hwgrid">
+  <label class="sl slw">Sensor fitted<select class="sel" data-sns="pick">${opt("", "Choose…")}${SNS.map(x => opt(x.pn, `${x.pn} · ${fx(x.p2 / 100, 1)} bar (${x.p1}–${x.p2} kPa)${x.temp ? " · air temp" : ""}`)).join("")}${opt("other", "Another sensor, from its data sheet")}</select></label>
+  ${sns.pick === "other" ? num("p1", "Low pressure", "kPa abs") + num("u1", "Output there", "V") + num("p2", "High pressure", "kPa abs") + num("u2", "Output there", "V") : ""}
+ </div><div class="hwout" id="snsout">${snsOut()}</div>
+ <div class="row"><button class="btn fill" id="snsapply"${snsCurve() ? "" : " disabled"}><span class="ms" aria-hidden="true">done</span>Write DSLGRAD and DSLOFS</button></div>`;
+}
+function snsOut() {
+ const now = snsNow(st.A.bytes), mt = snsMatch(now), pick = snsCurve(), top = SC.max_hPa;
+ const rows = [`<div class="hwrow"><span>This file reads</span><b>${fx(snsReads(now, 0.4), 0)} hPa at 0.40 V, ${fx(snsReads(now, 4.65), 0)} hPa at 4.65 V</b></div>`,
+  `<div class="hwrow"><span>Which is</span><b>${mt.length ? (mt[0].p2 === 250 ? "a 2.5 bar sensor, as stock" : `the ${esc(mt[0].pn)}`) + ` <small>(${mt[0].p1}–${mt[0].p2} kPa)</small>` : "none of the listed sensors"}</b></div>`];
+ const notes = [`<b>Limit:</b> this software can't hold boost above ${fx(top, 0)} hPa absolute (about ${fx((top - 1013) / 1000, 2)} bar over sea-level air), whatever sensor is fitted; higher boost reads as ${fx(top, 0)} hPa. The stock 2.5 bar sensor already reads up to about there, so a bigger sensor only helps once that limit is lifted, which takes a code change ME7 AI doesn't have yet.`];
+ if (pick) {
+  const s = snsFor(pick.curve);
+  if (s.err) rows.push(`<p class="muted">${esc(s.err)}</p>`);
+  else {
+   const capped = pick.curve.p2 * 10 > top;
+   rows.push(`<div class="hwrow"><span>DSLGRAD</span><b>${fx(now.gain, 2)} → ${fx(s.gain, 2)} hPa/V</b></div>`,
+    `<div class="hwrow"><span>DSLOFS</span><b>${fx(now.offset, 2)} → ${fx(s.offset, 2)} hPa</b></div>`,
+    `<div class="hwrow${capped ? " big" : ""}"><span>The ECU will read</span><b>${pick.curve.p1 * 10} to ${fx(Math.min(pick.curve.p2 * 10, top), 0)} hPa${capped ? ` <small>(sensor to ${pick.curve.p2 * 10})</small>` : ""}</b></div>`,
+    `<div class="hwrow"><span>Source</span><b><small>${pick.sensor ? `Bosch catalogue “Pressure sensors”, ${esc(pick.sensor.src)}` : "your data sheet"}</small></b></div>`);
+   if (capped) notes.push(`This sensor reads to ${pick.curve.p2 * 10} hPa, but the ECU stops at ${fx(top, 0)} hPa: keep requested boost below that (LDRXN, KFLDHBN).`);
+   if (pick.curve.p1 > 20) notes.push(`It reads nothing below ${fx(pick.curve.p1 * 10, 0)} hPa absolute: check the place it's fitted never goes lower (an intake manifold at idle does).`);
+   if (pick.sensor && !pick.sensor.temp) notes.push("This sensor has no air temperature element, so intake air temperature needs its own sensor.");
+   if (pick.sensor && pick.sensor.temp) notes.push("Its air temperature element isn't rescaled by this. After fitting it, compare intake air temperature with the outside temperature on a cold engine.");
+   if (!pick.sensor) notes.push("Use the two end points printed on the sensor's data sheet, at a 5 V supply, in kPa absolute.");
+  }
+ }
+ notes.push("On a MAF-less tune the ECU works out airflow from this pressure, so fuelling follows it: log λ after changing the sensor or its scaling.");
+ return rows.join("") + notes.map(n => `<p class="muted">${n}</p>`).join("");
+}
+$("#modlist").addEventListener("input", e => {
+ const i = e.target.closest("[data-sns]");
+ if (!i) return;
+ if (i.tagName === "SELECT") sns.pick = i.value;
+ else { const x = parseFloat(String(i.value).replace(",", ".")); if (Number.isFinite(x)) sns[i.dataset.sns] = x; }
+ try { localStorage.setItem(SNS_KEY, JSON.stringify(sns)); } catch (err) {}
+ if (i.tagName === "SELECT") renderMods(); else $("#snsout").innerHTML = snsOut();
+});
+$("#modlist").addEventListener("click", e => {
+ if (!e.target.closest("#snsapply")) return;
+ const pick = snsCurve(), s = pick && snsFor(pick.curve);
+ if (!s || s.err) { snack(s ? s.err : "Choose the sensor first."); return; }
+ const now = snsNow(st.A.bytes);
+ if (now.rawGain === s.rawGain && now.rawOffset === s.rawOffset) { snack("The file already has this sensor's scaling."); return; }
+ commit(BY.DSLGRAD, [0], [now.rawGain], [s.rawGain]);
+ commit(BY.DSLOFS, [0], [rawAt(st.A.bytes, BY.DSLOFS, 0)], [s.rawOffset]);
+ renderMods();
+ snack(`Sensor scaling written: DSLGRAD ${fx(s.gain, 2)} hPa/V, DSLOFS ${fx(s.offset, 2)} hPa.`);
 });

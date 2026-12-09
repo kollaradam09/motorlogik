@@ -31,7 +31,10 @@ C = {
  "KFDLULS": ("Boost", "How far actual boost may exceed requested boost before the overboost fault (limp mode) sets.",
              "Raise it with big boost increases or PID changes if you get overboost codes. It is a safety net, so don't set it to maximum.", ["pvdks_w", "pvds_w"], RPM, "pvdks_w"),
  "KFVPDKLD": ("Boost", "Maximum pressure ratio across the throttle used by the boost diagnosis.", "Raise only if boost diagnosis faults appear after a boost increase.", ["wdkba", "wdkba_w"], RPM, None),
- "DSLOFS": ("Boost", "Pressure offset used to decide when the boost PID becomes active.", "Usually left stock. Some open-loop setups change it; closed-loop tunes keep it.", None, None, None),
+ "DSLGRAD": ("Boost", "Gain of the boost pressure sensor: hPa per volt of sensor signal. The ECU reads boost as DSLGRAD × voltage + DSLOFS.",
+             "Change it only for a different MAP sensor, with DSLOFS, from that sensor's data: use Mods → MAP sensor. A wrong value misreads boost, and on a MAF-less tune it changes fuelling too.", None, None, None),
+ "DSLOFS": ("Boost", "Offset of the boost pressure sensor: the pressure the ECU would read at 0 V. With DSLGRAD it turns the sensor voltage into boost pressure.",
+            "Change it only with DSLGRAD, for a different MAP sensor (Mods → MAP sensor). Some guides call it a boost-control offset and set it to 0; in this software it is the sensor offset, so that makes every pressure reading higher by the stock offset.", None, None, None),
  "PSSOLPGRD": ("Boost", "Threshold on how fast requested pressure may rise.", "Leave stock unless you are reworking boost transients.", None, None, None),
  "PSSOLNGRD": ("Boost", "Threshold on how fast requested pressure may fall.", "Leave stock.", None, None, None),
  "PSSOLPF": ("Boost", "Threshold on the filtered rising rate of requested pressure.", "Leave stock.", None, None, None),
@@ -109,7 +112,7 @@ PLAIN = {
  "LDRXN": "Max load (power limit)", "LDRXNZK": "Max load when knocking", "KFLDHBN": "Max boost pressure ratio",
  "KFLDIMX": "Boost PID integral limit", "KFLDRL": "Wastegate duty linearisation", "KFLDRXO": "Overboost extra load",
  "TLDOBAN": "Overboost time", "KFDLULS": "Overboost fault threshold", "KFVPDKLD": "Boost diagnosis pressure ratio",
- "DSLOFS": "Boost control start offset", "PSSOLPGRD": "Boost request rise limit", "PSSOLNGRD": "Boost request fall limit",
+ "DSLOFS": "MAP sensor offset", "DSLGRAD": "MAP sensor gain", "PSSOLPGRD": "Boost request rise limit", "PSSOLNGRD": "Boost request fall limit",
  "PSSOLPF": "Boost request rise limit (filtered)", "KRKTE": "Injector size constant", "LAMFA": "Full-throttle lambda target",
  "FKKVS": "Fuel system correction", "TVUB": "Injector dead time", "MLHFM": "MAF sensor curve", "MLOFS": "MAF offset",
  "KFKHFM": "MAF correction", "KFURL": "Speed-density slope (VE)", "KFPRG": "Speed-density offset (residual gas)",
@@ -129,7 +132,8 @@ PLAIN = {
 }
 
 ORDER = ["Boost", "Fuel", "Air model", "Ignition", "Torque", "Protection", "Limits", "Idle", "Diagnostics"]
-TITLES = {"KFPRG": "Residual gas partial pressure (speed density)", "KFURL": "Pressure to load conversion factor (speed density)",
+TITLES = {"DSLOFS": "Boost pressure sensor offset (pressure at 0 V)", "DSLGRAD": "Boost pressure sensor gain",
+          "KFPRG": "Residual gas partial pressure (speed density)", "KFURL": "Pressure to load conversion factor (speed density)",
           "KFDPVL": "Air filter pressure drop for purge", "KMLTESG": "Purge line regeneration constant",
           "DLDUVES": "Diverter valve diagnosis threshold", "DPUPS": "Reference pressure switch difference",
           "MSNPCV": "PCV valve mass flow", "FHOKH": "Minimum altitude factor for catalyst heating",
@@ -139,13 +143,37 @@ TITLES = {"KFPRG": "Residual gas partial pressure (speed density)", "KFURL": "Pr
           "CDLSA": "O2 sensor ageing diagnosis codeword", "CLAHRE": "O2 heater output stage fault class", "CLAHSHE2": "Rear O2 heater stage fault class",
           "CLAHSH2": "Rear O2 heater fault class", "KFMLDMX": "Maximum air mass", "KFPRG ": ""}
 
+# Maps the WinOLS map pack doesn't list, located in the code of this software.
+# DSLGRAD: the routine at 0x617FC reads the sensor's ADC word (10-bit, 0..5 V), shifts it left by 5, multiplies it
+# by the word at 0x14ED8 and keeps bits 14..29 of the product, then adds DSLOFS (0x14EDA) and clamps the sum to
+# 0..65535 (pressure in 1/25.6 hPa). So pressure = word/64 hPa/V × U + DSLOFS. The stock words (34624, -420) give
+# 541.0 hPa/V and -16.4 hPa: 200 hPa at 0.40 V and 2500 hPa at 4.65 V, which is Bosch characteristic curve 1 for a
+# 20...250 kPa sensor. 1037360314 has the same routine and words at the same addresses.
+EXTRA = {"DSLGRAD": {"title": "Boost pressure sensor gain", "unit": "hPa/V", "addr": 0x14ED8, "nx": 1, "ny": 1, "width": 2,
+                     "factor": 0.015625, "offset": 0, "signed": False}}
+# The sensor conversion routine, so a file can be checked for it before the sensor scaling is changed.
+SENSOR_CODE = {"gain": 0x14ED8, "offset": 0x14EDA, "max_hPa": 65535 / 25.6,
+               "code": [[0x617FC, "F2F5D84EF2F2D88D5C521B25"], [0x61820, "F2F4DA4E"]]}
+# Bosch absolute-pressure sensors: measuring range p1...p2 (kPa) and output at p1 and p2 with a 5.0 V supply,
+# from Bosch's "Pressure sensors" catalogue pages (Automotive Electrics, 1021En, pp. 34-42). Only parts whose
+# characteristic curve is legible there are listed.
+SENSORS = [
+ {"pn": "0 261 230 042", "p1": 20, "p2": 250, "u1": 0.40, "u2": 4.65, "temp": True, "src": "p. 34 and 36, curve 1"},
+ {"pn": "0 281 002 205", "p1": 20, "p2": 250, "u1": 0.40, "u2": 4.65, "temp": True, "src": "p. 41 and 42, curve 1"},
+ {"pn": "0 281 002 487", "p1": 20, "p2": 250, "u1": 0.40, "u2": 4.65, "temp": False, "src": "p. 34 and 36, curve 1"},
+ {"pn": "0 281 002 137", "p1": 20, "p2": 250, "u1": 0.40, "u2": 4.65, "temp": False, "src": "p. 41 and 42, curve 1"},
+ {"pn": "0 281 002 437", "p1": 20, "p2": 300, "u1": 0.40, "u2": 4.65, "temp": True, "src": "p. 34 and 36, curve 1"},
+ {"pn": "0 281 002 456", "p1": 50, "p2": 350, "u1": 0.50, "u2": 4.50, "temp": True, "src": "p. 34 and 36, curve 2"},
+ {"pn": "0 281 002 257", "p1": 50, "p2": 400, "u1": 0.50, "u2": 4.50, "temp": False, "src": "p. 38 and 39: UA = UV (p/437.5 kPa - 1/70)"},
+]
+
 chunks = []
 def keep(a, n):
     chunks.append((a, a + n))
 
 out = []
 for name, (cat, what, how, lx, ly, val) in C.items():
-    d = defs[name]
+    d = defs.get(name) or EXTRA[name]
     m = {"n": name, "p": PLAIN[name], "t": (TITLES.get(name) or d["title"]).strip().rstrip("."), "c": cat, "u": d["unit"].strip(),
          "a": d["addr"], "nx": d["nx"], "ny": d["ny"], "w": d["width"], "f": d["factor"], "o": d["offset"] or 0,
          "s": bool(d["signed"]) or name == "DSLOFS", "d": what, "h": how, "v": val}
@@ -170,5 +198,5 @@ for a, b in chunks:
     else:
         merged.append([a, b])
 stock_chunks = [[a, base64.b64encode(stock[a:b]).decode()] for a, b in merged]
-json.dump({"cats": ORDER, "maps": out, "stock": stock_chunks}, open(sys.argv[3], "w"), separators=(",", ":"))
+json.dump({"cats": ORDER, "maps": out, "stock": stock_chunks, "sensor": SENSOR_CODE, "sensors": SENSORS}, open(sys.argv[3], "w"), separators=(",", ":"))
 print(len(out), "maps;", sum(b - a for a, b in merged), "stock bytes in", len(merged), "chunks")

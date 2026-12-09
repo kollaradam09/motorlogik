@@ -14,7 +14,9 @@ export interface MapDef {
   n: string; p: string; t: string; c: string; u: string; a: number; nx: number; ny: number; w: 1 | 2; f: number; o: number; s: boolean;
   d: string; h: string; v: string | null; x?: AxisDef; y?: AxisDef;
 }
-interface Defs { cats: string[]; maps: MapDef[]; stock: [number, string][] }
+export interface SensorCode { gain: number; offset: number; max_hPa: number; code: [number, string][] }
+export interface SensorDef { pn: string; p1: number; p2: number; u1: number; u2: number; temp: boolean; src: string }
+interface Defs { cats: string[]; maps: MapDef[]; stock: [number, string][]; sensor: SensorCode; sensors: SensorDef[] }
 
 let defs: Defs | null = null;
 function load(): Defs {
@@ -23,6 +25,8 @@ function load(): Defs {
 }
 export const categories = () => load().cats;
 export const allMaps = () => load().maps;
+export const sensorCode = () => load().sensor;
+export const sensorDefs = () => load().sensors;
 export function findMap(name: string): MapDef {
   const m = allMaps().find(x => x.n.toLowerCase() === name.toLowerCase());
   if (!m) {

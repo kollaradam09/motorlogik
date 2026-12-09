@@ -19,6 +19,9 @@ Files
         changes: row,col=value ...  (1-based; one index for one-row maps; a bare value for a single value)
                  or --scale 1.05, --add 2, --set 0
         The input file is never changed. Checksums are not fixed: run ME7Sum before flashing.
+  me7ai sensor <file.bin> [<part> | kPa:V,kPa:V] [-o <out.bin>]
+                                           MAP sensor scaling (DSLGRAD, DSLOFS): what the file reads now,
+                                           what a Bosch part or data-sheet end points need, and with -o, write it
   me7ai log <log.csv>                      summary of a log and what to look at
   me7ai ecu-def <file.bin> [-o out.ecu] [--me7info path]
                                            .ecu logging definition, made by me7info (nyetlabs/me7-logger)
@@ -118,6 +121,36 @@ async function main(argv: string[]): Promise<number> {
       out(r, [`${m.n}: ${ch.length} cell${ch.length === 1 ? "" : "s"} changed → ${r.output}`,
         ...ch.slice(0, 20).map(c => `  row ${c.row}, col ${c.col}: ${fmt(c.from, 4)} → ${fmt(c.to, 4)}${c.clamped ? "  (clamped to the map's range)" : ""}`),
         ...(ch.length > 20 ? [`  … and ${ch.length - 20} more`] : []), r.warning].join("\n"));
+      return 0;
+    }
+    case "sensor": {
+      const file = need(rest[0], "the .bin file"), q = rest[1], output = str(flags.o) ?? str(flags.out);
+      const hpa = (x: number) => `${fmt(x, 1)} hPa`;
+      if (output) {
+        const r = ops.setSensor(file, output, need(q, "the sensor: a Bosch part number, or kPa:V,kPa:V"));
+        out(r, [`MAP sensor ${r.sensor} → ${r.output}`,
+          `  DSLGRAD ${fmt(r.changed.DSLGRAD.from, 3)} → ${fmt(r.changed.DSLGRAD.to, 3)} hPa/V`,
+          `  DSLOFS  ${fmt(r.changed.DSLOFS.from, 3)} → ${fmt(r.changed.DSLOFS.to, 3)} hPa`,
+          `  Reads ${hpa(r.range.fromHpa)} to ${hpa(r.range.toHpa)}${r.range.capped ? ` (the sensor goes to ${hpa(r.range.sensorTopHpa)}; the ECU stops there)` : ""}`,
+          ...r.notes.map(n => `  ${n}`), r.warning].join("\n"));
+        return 0;
+      }
+      const r = ops.sensorInfo(file, q), n = r.now;
+      const lines = [`${path.basename(r.file)} (${r.software})`,
+        `  Now     DSLGRAD ${fmt(n.gain, 3)} hPa/V, DSLOFS ${fmt(n.offset, 3)} hPa: reads ${hpa(n.readsAt040V)} at 0.40 V and ${hpa(n.readsAt465V)} at 4.65 V${n.readsAt465V >= r.ecuCeilingHpa ? " (the ECU's limit)" : ""}`,
+        `          ${n.matches.length ? `matches ${n.matches.join(", ")}` : "matches none of the listed sensors"}`];
+      if (r.plan) {
+        const p = r.plan;
+        lines.push(`  ${p.sensor}: ${p.curve.p1} to ${p.curve.p2} kPa at ${p.curve.u1} to ${p.curve.u2} V (${p.source})`,
+          `  Needs   DSLGRAD ${fmt(p.scaling.gain, 3)} hPa/V, DSLOFS ${fmt(p.scaling.offset, 3)} hPa`,
+          `  Reads ${hpa(p.range.fromHpa)} to ${hpa(p.range.toHpa)}${p.range.capped ? ` (the sensor goes to ${hpa(p.range.sensorTopHpa)})` : ""}`,
+          `  Write it with: me7ai sensor <file.bin> "${p.sensor === "from data sheet" ? q : p.sensor}" -o <out.bin>`);
+      } else {
+        lines.push("", "  Bosch sensors ME7 AI knows:");
+        for (const x of r.sensors) lines.push(`    ${x.pn}  ${String(x.p1).padStart(3)} to ${x.p2} kPa, ${x.u1.toFixed(2)} to ${x.u2.toFixed(2)} V${x.temp ? ", with air temperature" : ""}`);
+      }
+      lines.push("", ...r.notes.map(t => `  ${t}`));
+      out(r, lines.join("\n"));
       return 0;
     }
     case "log": {

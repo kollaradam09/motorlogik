@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import * as path from "node:path";
 import { allMaps, binInfo, byteDiff, categories, compare, findMap, mapCells, readBin, readMap, writeCells, CellEdit, KNOWN_SW } from "./maps.js";
 import { readLog, summarize } from "./logs.js";
+import { curveFrom, matching, maxReadable, range, readsAt, routineFound, scalingFor, scalingNow, sensors, writeScaling } from "./sensor.js";
 import { EcuSession } from "../kline/session.js";
 import { listPorts } from "../kline/serial.js";
 import { explain, Op } from "../kline/errors.js";
@@ -56,6 +57,44 @@ export function editFile(input: string, output: string, changes: Change[]) {
     output: path.resolve(output), software: i.software, results, clamped,
     warning: "Checksums are NOT fixed. Run ME7Sum on this file (or let ME7 AI's Flash screen check it) before flashing." + (i.known ? "" : ` Software ${i.software} isn't one the map addresses were checked against.`),
   };
+}
+
+/** MAP sensor scaling: what the file reads now and, for `sensor`, what it would be. Changes nothing. */
+export function sensorInfo(file: string, sensor?: string) {
+  const b = readBin(file), i = binInfo(b);
+  if (!routineFound(b)) throw new Error(`This file doesn't have the sensor routine ME7 AI checked (software ${KNOWN_SW.join(" and ")}), so DSLGRAD may sit elsewhere in ${i.software || "it"}.`);
+  const now = scalingNow(b), m = matching(now);
+  const r = {
+    file: path.resolve(file), software: i.software,
+    now: { ...now, readsAt040V: readsAt(now, 0.4), readsAt465V: readsAt(now, 4.65), matches: m.map(x => x.pn) },
+    ecuCeilingHpa: maxReadable(),
+    plan: null as null | ReturnType<typeof sensorPlan>,
+    sensors: sensors(),
+    notes: sensorNotes(null),
+  };
+  if (sensor) { r.plan = sensorPlan(sensor); r.notes = sensorNotes(r.plan); }
+  return r;
+}
+function sensorPlan(q: string) {
+  const { curve, sensor } = curveFrom(q);
+  return { sensor: sensor?.pn ?? "from data sheet", curve, scaling: scalingFor(curve), range: range(curve), temperature: sensor ? sensor.temp : null, source: sensor ? `Bosch catalogue "Pressure sensors", ${sensor.src}` : "your data sheet" };
+}
+function sensorNotes(plan: ReturnType<typeof sensorPlan> | null) {
+  const n = [`This software can't hold a boost pressure above ${maxReadable().toFixed(0)} hPa absolute, whatever sensor is fitted: higher boost reads as ${maxReadable().toFixed(0)} hPa. A 2.5 bar sensor already reads up to about there, so a bigger sensor only helps once that limit is lifted, which takes a code change ME7 AI doesn't have.`];
+  if (plan?.range.capped) n.push(`This sensor reads to ${plan.range.sensorTopHpa} hPa, but the ECU stops at ${maxReadable().toFixed(0)} hPa. Keep requested boost below that (LDRXN, KFLDHBN).`);
+  if (plan && plan.curve.p1 > 20) n.push(`It reads nothing below ${plan.curve.p1 * 10} hPa absolute: check the place it's fitted never goes lower (an intake manifold at idle does).`);
+  if (plan?.temperature === false) n.push("This sensor has no air temperature element: the ECU's intake air temperature input needs its own sensor.");
+  if (plan?.temperature) n.push("The air temperature element isn't rescaled by this. After fitting it, compare intake air temperature with the outside temperature on a cold engine.");
+  n.push("On a MAF-less tune the ECU works out airflow from this pressure, so fuelling follows it: log lambda after changing the sensor or its scaling.");
+  return n;
+}
+/** Writes the scaling for `sensor` into a copy of `input` at `output`. */
+export function setSensor(input: string, output: string, sensor: string) {
+  if (path.resolve(input).toLowerCase() === path.resolve(output).toLowerCase()) throw new Error("Write the edited image to a new file; the input stays as it is.");
+  const r = sensorInfo(input, sensor), b = readBin(input), changed = writeScaling(b, r.plan!.scaling);
+  writeFileSync(output, b);
+  return { output: path.resolve(output), software: r.software, sensor: r.plan!.sensor, changed, range: r.plan!.range, notes: r.notes,
+    warning: "Checksums are NOT fixed. Run ME7Sum on this file (or let ME7 AI's Flash screen check it) before flashing." };
 }
 
 export function logSummary(file: string) { return { file: path.resolve(file), ...summarize(readLog(file)) }; }

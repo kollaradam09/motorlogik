@@ -40,6 +40,10 @@ const TOOLS: Tool[] = [
       const m = findMap(str(a, "map"));
       return ops.editFile(abs(a, "input"), abs(a, "output"), [{ map: m.n, cells: a.cells as ops.Change["cells"], scale: a.scale as number, add: a.add as number, set: a.set as number }]);
     } },
+  { name: "map_sensor", title: "MAP sensor scaling", description: "The boost (MAP) sensor scaling, DSLGRAD and DSLOFS: what the file reads now and which known sensor that matches, and for a sensor (a Bosch part number from the returned list, or data-sheet end points as \"kPa:V,kPa:V\", e.g. \"20:0.4,300:4.65\") the values it needs. With output, writes them to a NEW file. Never invent sensor figures: use a listed part or the user's data sheet. Tell the user the notes, above all that this software can't read boost above about 2560 hPa absolute with any sensor. Checksums are NOT fixed.",
+    inputSchema: obj({ file: FILE("the .bin"), sensor: S("Bosch part number from the list, or kPa:V,kPa:V from the sensor's data sheet"), output: FILE("Optional: the new .bin to write the scaling to (must differ from file)") }, ["file"]),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    run: async a => a.output ? ops.setSensor(abs(a, "file"), abs(a, "output"), str(a, "sensor")) : ops.sensorInfo(abs(a, "file"), a.sensor as string | undefined) },
   { name: "summarize_log", title: "Summarise a log", description: "Reads an ME7Logger-style CSV log and reports ranges (rpm, boost, load, lambda, timing, knock, temperatures), the full-throttle stretch, and findings: knock, lean mixture, boost over/undershoot, turbo at its limit, hot intake air.",
     inputSchema: obj({ file: FILE("the .csv log") }, ["file"]), annotations: RO, run: async a => ops.logSummary(abs(a, "file")) },
   { name: "make_ecu_definition", title: "Make an .ecu logging definition", description: "Runs the user's me7info (from the open-source nyetlabs/me7-logger tools) to make the ME7Logger .ecu file for a flash image: where each loggable variable lives in that software. Needed to log a real ECU.",

@@ -52,6 +52,37 @@ test("files that aren't 1 MB are refused", () => {
   assert.throws(() => ops.info(small), /1,048,576 bytes/);
 });
 
+test("MAP sensor scaling: stock matches Bosch curve 1, a 3 bar part rescales, the ECU's ceiling is reported", () => {
+  const sensor = require("../build/core/sensor.js");
+  const img = maps.stockImage();
+  const noCode = join(dir, "nocode.bin"), withCode = join(dir, "sensor.bin"), out = join(dir, "sensor437.bin");
+  writeFileSync(noCode, img);
+  assert.throws(() => ops.sensorInfo(noCode), /sensor routine/);
+  for (const [a, hex] of maps.sensorCode().code) img.set(Buffer.from(hex, "hex"), a);
+  writeFileSync(withCode, img);
+  const now = ops.sensorInfo(withCode);
+  assert.equal(now.now.rawGain, 34624);
+  assert.equal(now.now.rawOffset, -420);
+  assert.ok(Math.abs(now.now.readsAt040V - 200) < 0.5 && Math.abs(now.now.readsAt465V - 2500) < 1);
+  assert.ok(now.now.matches.includes("0 261 230 042"));
+  assert.ok(Math.abs(now.ecuCeilingHpa - 2559.96) < 0.01);
+  const plan = ops.sensorInfo(withCode, "0281002437").plan;
+  assert.deepEqual([plan.scaling.rawGain, plan.scaling.rawOffset], [42165, -1626]);
+  assert.equal(plan.range.capped, true);
+  assert.throws(() => ops.setSensor(withCode, withCode, "437"), /new file/);
+  const w = ops.setSensor(withCode, out, "437");
+  assert.match(w.warning, /Checksums are NOT fixed/);
+  assert.deepEqual(ops.sensorInfo(out).now.matches, ["0 281 002 437"]);
+  assert.deepEqual(ops.compareFiles(withCode, out).maps.map(m => m.name).sort(), ["DSLGRAD", "DSLOFS"]);
+  const ds = ops.sensorInfo(withCode, "50:0.5,400:4.5").plan;   // 0 281 002 257's printed formula, as end points
+  assert.deepEqual([ds.scaling.gain, ds.scaling.offset], [875, 62.5]);
+  assert.throws(() => sensor.curveFrom("999"), /No sensor/);
+  assert.throws(() => sensor.scalingFor({ p1: 0, u1: 0, p2: 600, u2: 0.5 }), /DSLGRAD holds/);
+  const r = run("sensor", withCode, "437");
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /658\.828 hPa\/V/);
+});
+
 function simLog(from, to, step) {
   const { use } = pickVars(parseEcu(SIM_ECU).measurements);
   let csv = csvHead(use);
@@ -107,6 +138,7 @@ test("MCP server: handshake, tools, calls and errors", { timeout: 20000 }, async
   p.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
   ask(2, "tools/list", {});
   const tools = (await wait(2)).result.tools;
+  assert.ok(tools.some(t => t.name === "map_sensor"));
   assert.ok(tools.length >= 12 && tools.every(t => t.inputSchema?.type === "object" && t.description));
   assert.ok(!tools.some(t => /write_flash|flash_write/.test(t.name)), "no tool writes the ECU");
   ask(3, "tools/call", { name: "read_map", arguments: { file: stock, map: "LDRXN" } });
