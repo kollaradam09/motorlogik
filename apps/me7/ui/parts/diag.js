@@ -51,10 +51,16 @@ function ecuUi(state) {
 async function ecuDo(label, fn) {
  ecuSt.busy = true; ecuUi(label);
  try { return await fn(); }
- catch (e) { snack(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "")); return null; }
+ catch (e) { snack(ipcMsg(e), "bad"); return null; }
  finally { ecuSt.busy = false; if (ecuSt.connected) ecuUi("Connected to " + ecuSt.to); }
 }
-const ipcMsg = e => String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+/** The explained error from the app ({code, title, detail}), or a plain one. */
+function ecuErr(e) {
+ const m = String((e && e.message) || e), i = m.indexOf("ME7AI|");
+ if (i >= 0) try { return JSON.parse(m.slice(i + 6)); } catch (err) { /* fall through */ }
+ return {code: "other", title: "Something went wrong", detail: m.replace(/^Error invoking remote method '[^']+': (Error: )?/, "")};
+}
+const ipcMsg = e => { const x = ecuErr(e); return `${x.title}. ${x.detail}`; };
 
 /** Connects through `v` (a port value from the pickers). The simulated ECU holds the tune open in Tune when it's a full image. */
 async function ecuConnect(v) {
@@ -65,7 +71,7 @@ async function ecuConnect(v) {
   ecuSt.connected = true; ecuSt.to = v === "sim" ? "the simulated ECU" : r.to;
   ecuSt.busy = false; ecuUi("Connected to " + ecuSt.to);
   return true;
- } catch (e) { ecuSt.busy = false; ecuUi("Couldn't connect"); snack(ipcMsg(e)); return false; }
+ } catch (e) { ecuSt.busy = false; const x = ecuErr(e); ecuUi(x.title); snack(`${x.title}. ${x.detail}`, "bad"); return false; }
 }
 $("#ecuGo").addEventListener("click", async () => {
  $("#flPort").value = $("#ecuPort").value;

@@ -140,6 +140,9 @@ code{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 textarea.ctx{width:100%;min-height:96px;border-radius:12px;border:1px solid var(--outline);background:var(--bg);padding:10px;font-size:15px;resize:vertical}
 .snack{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;font-size:15px;transition:.2s;pointer-events:none;max-width:calc(100% - 32px);z-index:9}
 .snack.on{opacity:1;transform:translate(-50%,0)}
+.snack.ok,.snack.bad{display:flex;align-items:center;gap:10px;font-weight:600}
+.snack.ok{background:#1e8e4a;color:#fff}
+.snack.bad{background:#c62828;color:#fff}
 dialog{border:0;border-radius:28px;background:var(--s2);color:var(--ink);padding:20px;width:min(640px,calc(100% - 32px))}
 dialog::backdrop{background:rgb(0 0 0/.5)}
 dialog textarea{width:100%;height:50vh;border-radius:12px;border:1px solid var(--outline);background:var(--bg);font:13px/1.4 ui-monospace,Consolas,monospace;padding:10px}
@@ -654,7 +657,14 @@ gw.addEventListener("pointerover", e => {
 addEventListener("pointerup", () => (st.drag = false));
 
 /* ---------- editing ---------- */
-function snack(t) { const s = $("#snack"); s.textContent = t; s.classList.add("on"); clearTimeout(snack.t); snack.t = setTimeout(() => s.classList.remove("on"), 3200); }
+/** A toast. kind "ok" or "bad" adds a colour and an icon, and "bad" stays up longer. */
+function snack(t, kind) {
+ const s = $("#snack");
+ s.className = "snack" + (kind ? " " + kind : "");
+ s.innerHTML = (kind ? `<span class="ms" aria-hidden="true">${kind === "ok" ? "check_circle" : "error"}</span>` : "") + esc(t);
+ void s.offsetWidth; s.classList.add("on");
+ clearTimeout(snack.t); snack.t = setTimeout(() => s.classList.remove("on"), kind === "bad" ? 7000 : kind === "ok" ? 5000 : 3200);
+}
 function commit(m, ids, before, after) {
  const k = ids.filter((_, j) => before[j] !== after[j]);
  if (!k.length) { snack("Nothing changed: the values are already there, or the step is below the map's resolution."); return; }

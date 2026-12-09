@@ -45,7 +45,7 @@ export class EcuSession {
     let t;
     if (o.kind === "sim") {
       const flash = o.flash?.length ? new Uint8Array(o.flash) : o.flashPath ? new Uint8Array(await readFile(o.flashPath)) : undefined;
-      t = new SimTransport(new SimEcu({ flash }));
+      t = new SimTransport(new SimEcu({ flash }), { p2: 10 });
     } else {
       if (!o.path) throw new Error("Pick the cable's port first.");
       t = new SerialTransport(o.path);
@@ -103,12 +103,16 @@ export class EcuSession {
       });
       const inImage = findIdentity(data);
       const pn = inImage.pn || id?.partNumber || "unknown", sw = inImage.sw || id?.software || "unknown";
-      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 13);
+      const d = new Date(), two = (n: number) => String(n).padStart(2, "0");
+      const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}`;
       await mkdir(dir, { recursive: true });
       const file = path.join(dir, `${pn}-${sw}-${stamp}.bin`);
       await writeFile(file, data);
       this.trace("info", `Saved ${file}`);
       return { path: file, partNumber: pn, software: sw, seconds: (Date.now() - t0) / 1000, matchesEcu: !!id && (!id.partNumber || id.partNumber === inImage.pn) && (!id.software || id.software === inImage.sw) };
+    } catch (e) {
+      this.trace("error", `Read failed: ${(e as Error).message}`);
+      throw e;
     } finally {
       await this.disconnect();
     }

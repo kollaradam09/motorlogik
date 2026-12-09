@@ -16,6 +16,10 @@ export interface SimOptions {
   dtcs?: string[];
   /** Extra delay before each reply, ms (real ECUs: 25 to 50). */
   p2?: number;
+  /** For testing failures: the engine is running (programming mode is refused). */
+  engineRunning?: boolean;
+  /** For testing failures: the ECU stops answering after uploading this many bytes. */
+  silentAfter?: number;
 }
 
 const FLASH_BASE = 0x800000;
@@ -49,6 +53,9 @@ export class SimEcu {
   component = "1.8L R4/5VT";
   dtcs: { code: string; status: number }[];
   readonly flash: Uint8Array;
+  engineRunning: boolean;
+  silentAfter: number;
+  private uploaded = 0;
   private t0 = Date.now();
   session: "default" | "development" | "programming" = "default";
   loggedIn = false;
@@ -65,6 +72,8 @@ export class SimEcu {
 
   constructor(opts: SimOptions = {}) {
     this.flash = opts.flash ?? syntheticImage(this.pn, this.sw);
+    this.engineRunning = !!opts.engineRunning;
+    this.silentAfter = opts.silentAfter ?? Infinity;
     if (opts.flash) { const id = findIdentity(opts.flash); if (id.pn) this.pn = id.pn; if (id.sw) this.sw = id.sw; }
     this.dtcs = (opts.dtcs ?? ["P1555", "P0301"]).map(code => ({ code, status: 0x60 }));
   }
@@ -102,7 +111,7 @@ export class SimEcu {
       case 0x10: {
         const mode = req[1];
         if (mode === 0x86 && this.session === "default" && !this.loggedIn) return neg(0x33);
-        if (mode === 0x85 && this.session === "default") return neg(0x22);
+        if (mode === 0x85 && (this.session === "default" || this.engineRunning)) return neg(0x22);
         if (req.length >= 3 && !SPEEDS.includes(req[2])) return neg(0x12);
         this.session = mode === 0x86 ? "development" : mode === 0x85 ? "programming" : "default";
         this.loggedIn = false; // a new session needs a new login
@@ -140,10 +149,12 @@ export class SimEcu {
       }
       case 0x36: {
         const u = this.upload;
+        if (this.uploaded >= this.silentAfter) return null;
         if (!u || u.pos >= u.end) return neg(0x24);
         const n = Math.min(254, u.end - u.pos);
         const out = [0x76, ...this.flash.subarray(u.pos, u.pos + n)];
         u.pos += n;
+        this.uploaded += n;
         return out;
       }
       case 0x37: this.upload = null; return [0x77];

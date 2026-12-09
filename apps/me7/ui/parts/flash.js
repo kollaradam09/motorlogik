@@ -104,8 +104,12 @@ async function flashEcuInit() { if (await ecuSetup()) flashSimMsg(); }
 function flashProgress(p) {
  $("#flProgW").hidden = false;
  $("#flBar").style.width = (p.total ? (p.done / p.total) * 100 : 0) + "%";
- const left = p.bytesPerSec > 0 ? (p.total - p.done) / p.bytesPerSec : 0;
- $("#flProg").textContent = `${p.phase} · ${Math.floor(p.done / 1024)} of ${Math.floor(p.total / 1024)} KB` + (p.bytesPerSec > 0 && p.done < p.total ? ` · ${(p.bytesPerSec / 1024).toFixed(1)} KB/s · about ${Math.ceil(left / 60)} min left` : "");
+ const left = p.bytesPerSec > 0 ? (p.total - p.done) / p.bytesPerSec : 0, live = p.bytesPerSec > 0 && p.done < p.total;
+ // Each part sits in its own fixed-width slot, so the line doesn't shift as the figures change.
+ const m = p.phase.match(/^Reading ([0-9A-F]+)$/);
+ $("#flProg").innerHTML = `<span class="pp">${m ? `Reading <code>${m[1].padStart(6, "0")}</code>` : esc(p.phase)}</span>`
+  + `<span class="pn">${Math.floor(p.done / 1024)}</span> of ${Math.floor(p.total / 1024)} KB`
+  + (live ? `<span class="pn r">${(p.bytesPerSec / 1024).toFixed(1)} KB/s</span><span class="pl">about ${Math.ceil(left / 60)} min left</span>` : "");
 }
 $("#flPort").addEventListener("change", () => { $("#ecuPort").value = $("#flPort").value; flashSimMsg(); });
 $("#flPort").addEventListener("focus", () => { if (!ecuSt.connected && DSK && DSK.ecu) refreshPorts(); });
@@ -115,18 +119,35 @@ $("#flRead").addEventListener("click", async () => {
  btn.disabled = true; $("#flCancel").hidden = false;
  ecuSt.busy = true; ecuUi("Reading the flash…");
  flashProgress({phase: "Starting", done: 0, total: 1, bytesPerSec: 0});
+ $("#flResult").hidden = true;
  try {
   const r = await DSK.ecu.readFlash({dir: paths.reads || READS_DEFAULT, baud: Number($("#flBaud").value)});
   const mins = Math.floor(r.seconds / 60), secs = Math.round(r.seconds % 60);
-  $("#flEcuMsg").innerHTML = `Read ${esc(r.partNumber)} · ${esc(r.software)} in ${mins ? mins + " min " : ""}${secs} s, saved as <code>${esc(r.path)}</code>.${r.matchesEcu ? "" : " <b>The part number or software in the image doesn't match what the ECU reported:</b> read it again before trusting it."} Switch the ignition off for 10 seconds before starting the engine.`;
-  snack("Read saved to the reads list.");
+  if (r.matchesEcu) {
+   flashResult("ok", "Read complete", `${esc(r.partNumber)} · ${esc(r.software)}, 1 MB in ${mins ? mins + " min " : ""}${secs} s. Saved as <code>${esc(r.path)}</code>. Switch the ignition off for 10 seconds before starting the engine.`, r.path);
+   snack(`Read complete: ${r.partNumber} · ${r.software} saved.`, "ok");
+  } else {
+   flashResult("warn", "Read finished, but check it", `The part number or software inside the image (${esc(r.partNumber)} · ${esc(r.software)}) doesn't match what the ECU reported, so the read may be damaged. It's saved as <code>${esc(r.path)}</code>, but read again and compare before relying on it.`, r.path);
+   snack("Read finished, but it doesn't match the ECU's identification.", "bad");
+  }
   renderReads();
  } catch (e) {
-  const m = ipcMsg(e);
-  $("#flEcuMsg").textContent = /cancel/i.test(m) ? "Read cancelled. Nothing was saved. Switch the ignition off for 10 seconds before trying again." : `The read failed: ${m} Nothing was saved. Switch the ignition off for 10 seconds, then try again, at a slower line speed if it keeps failing.`;
+  const x = ecuErr(e);
+  flashResult(x.code === "cancelled" ? "info" : "bad", x.title, esc(x.detail));
+  snack(x.code === "cancelled" ? x.title + "." : `Read failed: ${x.title}.`, x.code === "cancelled" ? undefined : "bad");
  } finally {
   btn.disabled = false; $("#flCancel").hidden = true;
   ecuSt.busy = false; ecuSt.connected = false; ecuUi("Not connected");
  }
 });
 $("#flCancel").addEventListener("click", () => DSK.ecu.abort());
+/** The outcome of a read (later also a write), shown above the progress bar. */
+function flashResult(kind, title, html, file) {
+ const icon = {ok: "check_circle", warn: "warning", bad: "error", info: "info"}[kind];
+ const box = $("#flResult");
+ box.className = "result " + kind;
+ box.innerHTML = `<span class="ms" aria-hidden="true">${icon}</span><div><b>${esc(title)}</b><p>${html}</p>${file ? `<div class="row"><button class="chip" data-rd="tune" data-p="${esc(file)}">Open in Tune</button><button class="chip" data-rd="cmp" data-p="${esc(file)}">Compare in Tune</button><button class="chip" id="flShow" data-f="${esc(file)}">Show in folder</button></div>` : ""}</div>`;
+ box.hidden = false;
+ $("#flProgW").hidden = true;
+}
+$("#flResult").addEventListener("click", e => { const b = e.target.closest("#flShow"); if (b) DSK.shell.showItemInFolder(b.dataset.f).catch(() => {}); });

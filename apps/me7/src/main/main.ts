@@ -8,6 +8,7 @@ import { promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { EcuSession } from "../kline/session.js";
+import { explainedError, Op } from "../kline/errors.js";
 
 const PROTOCOL = "me7ai";
 let win: BrowserWindow | null = null;
@@ -113,16 +114,18 @@ const ecu = new EcuSession(
   s => win?.webContents.send("ecu:state", s),
 );
 const plain = <T>(p: Promise<T>) => p.catch((e: Error) => { throw new Error(e.message); });
+// ECU errors go to the page explained: a title and what to do.
+const explained = <T>(op: Op, p: Promise<T>) => p.catch((e: unknown) => { throw explainedError(e, op); });
 ipcMain.handle("ecu:ports", () => plain(ecu.ports()));
 ipcMain.handle("ecu:connect", (_e, o: { kind: "sim" | "serial"; path?: string; flashPath?: string; flash?: Uint8Array }) =>
-  plain(ecu.connect({ ...o, flashPath: o.flashPath ? expand(o.flashPath) : undefined })));
+  explained("connect", ecu.connect({ ...o, flashPath: o.flashPath ? expand(o.flashPath) : undefined })));
 ipcMain.handle("ecu:disconnect", () => plain(ecu.disconnect()));
-ipcMain.handle("ecu:identify", () => plain(ecu.identify()));
-ipcMain.handle("ecu:readDtcs", () => plain(ecu.readDtcs()));
-ipcMain.handle("ecu:clearDtcs", () => plain(ecu.clearDtcs()));
-ipcMain.handle("ecu:readGroup", (_e, n: number) => plain(ecu.readGroup(Number(n))));
+ipcMain.handle("ecu:identify", () => explained("diag", ecu.identify()));
+ipcMain.handle("ecu:readDtcs", () => explained("diag", ecu.readDtcs()));
+ipcMain.handle("ecu:clearDtcs", () => explained("diag", ecu.clearDtcs()));
+ipcMain.handle("ecu:readGroup", (_e, n: number) => explained("diag", ecu.readGroup(Number(n))));
 ipcMain.handle("ecu:readFlash", (_e, o: { dir: string; baud?: number }) =>
-  plain(ecu.readFlash(expand(o.dir), Number(o.baud) || 124800, p => win?.webContents.send("ecu:progress", p))));
+  explained("read", ecu.readFlash(expand(o.dir), Number(o.baud) || 124800, p => win?.webContents.send("ecu:progress", p))));
 ipcMain.handle("ecu:abort", () => ecu.abort());
 app.on("before-quit", () => { void ecu.disconnect(); });
 
