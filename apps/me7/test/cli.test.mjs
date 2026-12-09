@@ -1,0 +1,123 @@
+// The shared map engine, log summaries, the me7ai command line and the MCP server.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+const require = createRequire(import.meta.url);
+const maps = require("../build/core/maps.js");
+const ops = require("../build/core/ops.js");
+const { parseLog, summarize } = require("../build/core/logs.js");
+const { engineAt, SIM_ECU } = require("../build/kline/simengine.js");
+const { parseEcu } = require("../build/kline/ecufile.js");
+const { csvHead, csvRow, pickVars } = require("../build/kline/logger.js");
+
+const dir = mkdtempSync(join(tmpdir(), "me7ai-"));
+const stock = join(dir, "stock.bin");
+writeFileSync(stock, maps.stockImage());
+const CLI = join(import.meta.dirname, "../build/cli/me7ai.js");
+const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: "utf8" });
+
+test("maps decode with axes", () => {
+  const m = ops.getMap(stock, "ldrxn");
+  assert.equal(m.name, "LDRXN");
+  assert.equal(m.rows, 1);
+  assert.equal(m.values[0].length, 16);
+  assert.equal(m.x.values.length, 16);
+  assert.ok(m.x.values[0] < m.x.values[15]);
+  assert.throws(() => ops.getMap(stock, "LDRX"), /Did you mean LDRXN/);
+});
+
+test("edits go to a new file and only change what was asked", () => {
+  const out = join(dir, "edit.bin");
+  assert.throws(() => ops.editFile(stock, stock, [{ map: "LDRXN", set: 100 }]), /new file/);
+  const r = ops.editFile(stock, out, [{ map: "LDRXN", cells: [{ row: 1, col: 16, value: 200 }] }]);
+  assert.equal(r.results[0].changed.length, 1);
+  assert.match(r.warning, /Checksums are NOT fixed/);
+  assert.ok(Math.abs(ops.getMap(out, "LDRXN").values[0][15] - 200) < 0.03);
+  const d = ops.compareFiles(stock, out);
+  assert.deepEqual(d.maps.map(m => [m.name, m.cells]), [["LDRXN", 1]]);
+  assert.equal(d.bytes.outsideMaps, 0);
+  assert.deepEqual([...readFileSync(stock)].slice(0, 16), [...maps.stockImage()].slice(0, 16));
+  assert.throws(() => ops.editFile(stock, out, [{ map: "LDRXN", cells: [{ row: 2, col: 1, value: 1 }] }]), /outside it/);
+  const big = ops.editFile(stock, out, [{ map: "LDRXN", set: 1e9 }]);
+  assert.equal(big.clamped.length, 16);
+});
+
+test("files that aren't 1 MB are refused", () => {
+  const small = join(dir, "small.bin");
+  writeFileSync(small, new Uint8Array(512 * 1024));
+  assert.throws(() => ops.info(small), /1,048,576 bytes/);
+});
+
+function simLog(from, to, step) {
+  const { use } = pickVars(parseEcu(SIM_ECU).measurements);
+  let csv = csvHead(use);
+  for (let t = from; t < to; t += step) { const p = engineAt(t); csv += csvRow(t - from, use.map(m => p[m.name])); }
+  return csv;
+}
+test("a log with a pull is summarised", () => {
+  const s = summarize(parseLog(simLog(0, 24, 0.1)));
+  assert.ok(s.wot && s.wot.rpmTo > 6500);
+  assert.ok(s.stats.boost.max > 1.1);
+  assert.ok(s.findings.some(f => /knock retard at full throttle, up to 2\.3/.test(f.text)));
+  assert.ok(s.findings.some(f => f.level === "ok" && /lambda/.test(f.text)));
+});
+test("a log without full throttle says so", () => {
+  const s = summarize(parseLog(simLog(0, 4, 0.2)));
+  assert.equal(s.wot, null);
+  assert.ok(s.findings.some(f => /No full-throttle stretch/.test(f.text)));
+});
+
+test("command line", () => {
+  let r = run("maps", "Fuel", "--json");
+  assert.equal(r.status, 0);
+  assert.ok(JSON.parse(r.stdout).some(m => m.name === "KRKTE"));
+  r = run("map", stock, "KRKTE");
+  assert.match(r.stdout, /KRKTE: Injector size constant/);
+  r = run("set", stock, "KRKTE", "--scale", "0.9", "-o", join(dir, "k.bin"));
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /1 cell changed/);
+  r = run("set", stock, "LDRXN", "3,2=1", "-o", join(dir, "x.bin"));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /outside it/);
+  assert.equal(run("bogus").status, 2);
+});
+
+test("command line talks to the simulated ECU", { timeout: 20000 }, () => {
+  const r = run("ecu", "dtc", "--port", "sim");
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /P1555/);
+  const n = run("ecu", "id");
+  assert.equal(n.status, 1);
+  assert.match(n.stderr, /port/);
+});
+
+test("MCP server: handshake, tools, calls and errors", { timeout: 20000 }, async () => {
+  const p = spawn(process.execPath, [CLI, "mcp"], { stdio: ["pipe", "pipe", "pipe"] });
+  const got = new Map();
+  let buf = "";
+  p.stdout.on("data", d => { buf += d; let i; while ((i = buf.indexOf("\n")) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); if (m.id != null) got.set(m.id, m); } });
+  const ask = (id, method, params) => p.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+  const wait = id => new Promise((res, rej) => { const t0 = Date.now(); const f = () => got.has(id) ? res(got.get(id)) : Date.now() - t0 > 15000 ? rej(new Error("no reply " + id)) : setTimeout(f, 20); f(); });
+  ask(1, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } });
+  assert.equal((await wait(1)).result.protocolVersion, "2025-03-26");
+  p.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
+  ask(2, "tools/list", {});
+  const tools = (await wait(2)).result.tools;
+  assert.ok(tools.length >= 12 && tools.every(t => t.inputSchema?.type === "object" && t.description));
+  assert.ok(!tools.some(t => /write_flash|flash_write/.test(t.name)), "no tool writes the ECU");
+  ask(3, "tools/call", { name: "read_map", arguments: { file: stock, map: "LDRXN" } });
+  assert.match((await wait(3)).result.content[0].text, /^LDRXN: Max load/);
+  ask(4, "tools/call", { name: "edit_map", arguments: { input: stock, output: stock, map: "LDRXN", set: 1 } });
+  const e = (await wait(4)).result;
+  assert.equal(e.isError, true);
+  ask(5, "tools/call", { name: "ecu_read_faults", arguments: { port: "sim" } });
+  assert.match((await wait(5)).result.content[0].text, /P1555/);
+  ask(6, "no/such", {});
+  assert.equal((await wait(6)).error.code, -32601);
+  p.stdin.end();
+  await new Promise(r => p.on("close", r));
+});

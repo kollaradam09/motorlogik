@@ -191,3 +191,6 @@
 .result.info{background:var(--bg);border-color:var(--ink2)}.result.info>.ms{color:var(--ink2)}
 .lgsetup{display:grid;gap:10px;margin-bottom:16px}
 .lgsetup h2{display:flex;align-items:center;gap:8px;margin:0}
+.claudeset{margin-top:14px;border-top:1px solid var(--line,#333);padding-top:10px}
+.claudeset h3{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.claudeset pre{white-space:pre-wrap;word-break:break-all;background:var(--s2,#1a1a1a);padding:10px;border-radius:8px;font-size:12px;user-select:text}

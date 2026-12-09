@@ -105,7 +105,12 @@ ipcMain.handle("cp:kill", (_e, id: string) => { procs.get(id)?.kill(); });
 
 /* ---------- window ---------- */
 ipcMain.handle("app:setIcon", (_e, dataUrl: string) => { win?.setIcon(nativeImage.createFromDataURL(dataUrl)); });
-ipcMain.handle("app:info", () => ({ version: app.getVersion(), platform: process.platform }));
+ipcMain.handle("app:info", () => ({
+  version: app.getVersion(), platform: process.platform, packaged: app.isPackaged,
+  // How Claude Desktop and the command line start ME7 AI's CLI / MCP server.
+  exe: process.execPath, cli: path.join(app.getAppPath(), "build", "cli", "me7ai.js"),
+  cmd: app.isPackaged ? path.join(process.resourcesPath, "bin", "me7ai.cmd") : "",
+}));
 
 /* ---------- ECU over the K-line ---------- */
 // Errors cross IPC as plain messages so the page can show them as they are.

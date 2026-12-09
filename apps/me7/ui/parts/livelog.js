@@ -23,6 +23,30 @@ async function lgToggle() {
  if (!box.hidden) { await ecuSetup(); lgMsg(); }
 }
 $("#lgEcuBtn").addEventListener("click", () => $("#fEcu").click());
+/* Makes the .ecu for the open tune with the user's me7info (nyetlabs/me7-logger). */
+$("#lgMake").addEventListener("click", async () => {
+ if (!(DSK && DSK.fs && DSK.childProcess)) { snack("Making .ecu files needs the ME7 AI desktop app.", "bad"); return; }
+ if (!st.A.full) { snack("Open a full 1 MB read of this ECU in Tune first: the .ecu is made from its software.", "bad"); return; }
+ if (!paths.me7info) { snack("Set the path of me7info.exe first (Tune → Logs on the maps, under the live logging settings). It comes with the open-source me7-logger tools.", "bad"); return; }
+ const btn = $("#lgMake"); btn.disabled = true;
+ try {
+  const dir = "~/Documents/ME7 AI/ecu";
+  await DSK.fs.mkdir(dir, {recursive: true});
+  const base = `${(st.A.pn || "ecu").trim()}-${st.A.sw || "sw"}`.replace(/[^\w.-]+/g, "_");
+  await DSK.fs.writeFile(`${dir}/${base}.bin`, st.A.bytes);
+  const bin = await DSK.fs.realpath(`${dir}/${base}.bin`), out = bin.replace(/\.bin$/, ".ecu");
+  const r = await DSK.childProcess.exec(`"${paths.me7info}" ecu -o "${out}" "${bin}"`, {timeout: 120000});
+  if (r.code !== 0 || !(await DSK.fs.exists(out))) throw new Error(`me7info stopped with exit ${r.code}. ${(r.stderr || r.stdout || "").trim().slice(0, 300)}`);
+  const text = await DSK.fs.readFile(out, "utf8"), info = lgDefInfo(text);
+  if (!info.count) throw new Error("me7info wrote a file with no measurements.");
+  lgDef = {name: out.split(/[\\/]/).pop(), text, ...info};
+  try { localStorage.setItem(LG_KEY, JSON.stringify(lgDef)); } catch (err) { /* too big to keep */ }
+  lgMsg();
+  snack(`Made ${lgDef.name}: ${info.count} variables for software ${info.sw || st.A.sw}.`, "ok");
+ } catch (e) {
+  snack("Couldn't make the .ecu file: " + (e.message || e), "bad");
+ } finally { btn.disabled = false; }
+});
 $("#fEcu").addEventListener("change", async e => {
  const f = e.target.files[0]; e.target.value = "";
  if (!f) return;

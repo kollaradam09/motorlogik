@@ -1,0 +1,172 @@
+// The map engine shared by the command line and the MCP server: the same definitions and
+// decoding the editor page uses (ui/editor_defs.json, copied to build/core/defs.json).
+
+import { readFileSync } from "node:fs";
+import * as path from "node:path";
+
+export const SIZE = 0x100000;
+const SW_AT = 0x183c8, PN_AT = 0x111e7;
+/** Software the built-in map addresses were checked against. */
+export const KNOWN_SW = ["1037362999", "1037360314"];
+
+export interface AxisDef { u: string; a?: number | null; w: number; f: number; o: number; l?: string[] }
+export interface MapDef {
+  n: string; p: string; t: string; c: string; u: string; a: number; nx: number; ny: number; w: 1 | 2; f: number; o: number; s: boolean;
+  d: string; h: string; v: string | null; x?: AxisDef; y?: AxisDef;
+}
+interface Defs { cats: string[]; maps: MapDef[]; stock: [number, string][] }
+
+let defs: Defs | null = null;
+function load(): Defs {
+  if (!defs) defs = JSON.parse(readFileSync(path.join(__dirname, "defs.json"), "utf8")) as Defs;
+  return defs;
+}
+export const categories = () => load().cats;
+export const allMaps = () => load().maps;
+export function findMap(name: string): MapDef {
+  const m = allMaps().find(x => x.n.toLowerCase() === name.toLowerCase());
+  if (!m) {
+    const near = allMaps().filter(x => x.n.toLowerCase().includes(name.toLowerCase()) || x.p.toLowerCase().includes(name.toLowerCase())).map(x => x.n)
+      .sort((x, y) => Number(!x.toLowerCase().startsWith(name.toLowerCase())) - Number(!y.toLowerCase().startsWith(name.toLowerCase())));
+    throw new Error(`No map called ${name}.` + (near.length ? ` Did you mean ${near.slice(0, 6).join(", ")}?` : " List them with: me7ai maps"));
+  }
+  return m;
+}
+
+/** The built-in stock image (8N0906018BH), holding only the bytes of the known maps. */
+export function stockImage(): Uint8Array {
+  const img = new Uint8Array(SIZE).fill(255);
+  for (const [a, s] of load().stock) img.set(Buffer.from(s, "base64"), a);
+  return img;
+}
+
+export interface BinInfo { size: number; full: boolean; partNumber: string; software: string; known: boolean }
+const ascii = (b: Uint8Array, at: number, n: number) => Buffer.from(b.subarray(at, at + n)).toString("latin1");
+export function binInfo(b: Uint8Array): BinInfo {
+  let sw = ascii(b, SW_AT, 10), pn = ascii(b, PN_AT, 12).trim();
+  if (!/^10373\d{5}$/.test(sw)) sw = (ascii(b, 0, b.length).match(/10373\d{5}/) || [""])[0];
+  if (!/^[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}$/.test(pn)) pn = (ascii(b, 0, b.length).match(/[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}/) || [""])[0];
+  return { size: b.length, full: b.length === SIZE, partNumber: pn, software: sw, known: KNOWN_SW.includes(sw) };
+}
+
+export function readBin(file: string): Uint8Array {
+  const b = new Uint8Array(readFileSync(file));
+  if (b.length !== SIZE) throw new Error(`${path.basename(file)} is ${b.length} bytes. ME7.5 flash images are 1,048,576 bytes (1 MB); use a full read.`);
+  return b;
+}
+
+/* ---------- decoding ---------- */
+export function rawAt(buf: Uint8Array, m: MapDef, i: number): number {
+  const p = m.a + i * m.w;
+  let v = m.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8);
+  if (m.s) { if (m.w === 1 && v > 127) v -= 256; else if (m.w === 2 && v > 32767) v -= 65536; }
+  return v;
+}
+function putRaw(buf: Uint8Array, m: MapDef, i: number, v: number) { const p = m.a + i * m.w; buf[p] = v & 255; if (m.w === 2) buf[p + 1] = (v >> 8) & 255; }
+export const phys = (m: MapDef, r: number) => r * m.f + m.o;
+export function toRaw(m: MapDef, v: number): { raw: number; clamped: boolean } {
+  const r = Math.round((v - m.o) / m.f);
+  const lo = m.s ? (m.w === 1 ? -128 : -32768) : 0, hi = m.s ? (m.w === 1 ? 127 : 32767) : (m.w === 1 ? 255 : 65535);
+  return { raw: Math.min(hi, Math.max(lo, r)), clamped: r < lo || r > hi };
+}
+function axis(buf: Uint8Array, m: MapDef, k: "x" | "y"): { unit: string; values: number[]; index: boolean } | null {
+  const ax = m[k], n = k === "x" ? m.nx : m.ny;
+  if (!ax || n < 2 && k === "y") return null;
+  if (ax.a == null) return { unit: ax.u, values: Array.from({ length: n }, (_, i) => i + 1), index: true };
+  const v: number[] = [];
+  for (let i = 0; i < n; i++) { const p = ax.a + i * ax.w; v.push((ax.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8)) * ax.f + ax.o); }
+  return { unit: ax.u, values: v.map(x => +x.toFixed(4)), index: false };
+}
+/** Decimals worth showing for a factor and magnitude. */
+export function decimals(f: number, maxabs: number): number {
+  let d = 0;
+  while (d < 6 && Math.abs(f * 10 ** d - Math.round(f * 10 ** d)) > 1e-6) d++;
+  const cap = Math.max(0, Math.min(5, 3 - Math.floor(Math.log10(Math.max(Math.abs(maxabs), 1e-9)))));
+  return Math.min(d, cap);
+}
+
+export interface MapData {
+  name: string; title: string; description: string; advice: string; category: string; unit: string; address: string;
+  rows: number; cols: number; x: ReturnType<typeof axis>; y: ReturnType<typeof axis>; values: number[][]; decimals: number;
+}
+export function readMap(buf: Uint8Array, m: MapDef): MapData {
+  const values: number[][] = [];
+  let maxabs = 0;
+  for (let r = 0; r < m.ny; r++) {
+    const row: number[] = [];
+    for (let c = 0; c < m.nx; c++) { const v = phys(m, rawAt(buf, m, r * m.nx + c)); row.push(v); maxabs = Math.max(maxabs, Math.abs(v)); }
+    values.push(row);
+  }
+  const d = decimals(m.f, maxabs);
+  return {
+    name: m.n, title: m.p, description: m.d, advice: m.h, category: m.c, unit: m.u, address: "0x" + m.a.toString(16).toUpperCase(),
+    rows: m.ny, cols: m.nx, x: axis(buf, m, "x"), y: axis(buf, m, "y"), values: values.map(r => r.map(v => +v.toFixed(d))), decimals: d,
+  };
+}
+
+/** A map as aligned text, rows labelled with the y axis and columns with the x axis. */
+export function mapText(md: MapData): string {
+  const f = (v: number) => v.toFixed(md.decimals);
+  const head = `${md.name}: ${md.title} (${md.unit || "no unit"}), ${md.rows > 1 ? `${md.rows} × ${md.cols}` : md.cols > 1 ? `${md.cols} values` : "one value"}`;
+  if (md.rows === 1 && md.cols === 1) return `${head}\n${f(md.values[0][0])} ${md.unit}`;
+  const xs = md.x ? md.x.values.map(v => String(+v.toFixed(2))) : md.values[0].map((_, i) => String(i + 1));
+  const ys = md.y ? md.y.values.map(v => String(+v.toFixed(2))) : md.rows === 1 ? [""] : md.values.map((_, i) => String(i + 1));
+  const cells = md.values.map(r => r.map(f));
+  const w = Math.max(...xs.map(s => s.length), ...cells.flat().map(s => s.length));
+  const yw = Math.max(...ys.map(s => s.length), (md.y?.unit || "").length);
+  const lines = [head, `${(md.y?.unit || "").padStart(yw)} │ ${xs.map(s => s.padStart(w)).join(" ")}  ${md.x?.unit || ""}`, "─".repeat(yw + 1) + "┼" + "─".repeat((w + 1) * xs.length + 1)];
+  cells.forEach((r, i) => lines.push(`${ys[i].padStart(yw)} │ ${r.map(s => s.padStart(w)).join(" ")}`));
+  return lines.join("\n");
+}
+
+export interface CellEdit { row: number; col: number; value: number }
+export interface EditResult { map: string; changed: { row: number; col: number; from: number; to: number; clamped: boolean }[] }
+/** Writes cells (1-based rows and columns) into buf; returns what changed. */
+export function writeCells(buf: Uint8Array, m: MapDef, edits: CellEdit[]): EditResult {
+  const changed: EditResult["changed"] = [];
+  for (const e of edits) {
+    if (!(e.row >= 1 && e.row <= m.ny && e.col >= 1 && e.col <= m.nx)) throw new Error(`${m.n} has ${m.ny} row${m.ny > 1 ? "s" : ""} and ${m.nx} column${m.nx > 1 ? "s" : ""}; row ${e.row}, column ${e.col} is outside it.`);
+    if (!Number.isFinite(e.value)) throw new Error(`Not a number for ${m.n} row ${e.row}, column ${e.col}.`);
+    const i = (e.row - 1) * m.nx + (e.col - 1), from = phys(m, rawAt(buf, m, i)), { raw, clamped } = toRaw(m, e.value);
+    putRaw(buf, m, i, raw);
+    const to = phys(m, raw);
+    if (to !== from || clamped) changed.push({ row: e.row, col: e.col, from: +from.toFixed(6), to: +to.toFixed(6), clamped });
+  }
+  return { map: m.n, changed };
+}
+/** Every cell of a map through fn(value, row, col). */
+export function mapCells(buf: Uint8Array, m: MapDef, fn: (v: number, row: number, col: number) => number): CellEdit[] {
+  const out: CellEdit[] = [];
+  for (let r = 1; r <= m.ny; r++) for (let c = 1; c <= m.nx; c++) out.push({ row: r, col: c, value: fn(phys(m, rawAt(buf, m, (r - 1) * m.nx + c - 1)), r, c) });
+  return out;
+}
+
+export interface MapDiff { name: string; title: string; category: string; cells: number; total: number; maxChange: number; unit: string }
+/** The known maps that differ between two images. */
+export function compare(a: Uint8Array, b: Uint8Array): MapDiff[] {
+  const out: MapDiff[] = [];
+  for (const m of allMaps()) {
+    let k = 0, mx = 0;
+    for (let i = 0; i < m.nx * m.ny; i++) {
+      const x = rawAt(a, m, i), y = rawAt(b, m, i);
+      if (x !== y) { k++; mx = Math.max(mx, Math.abs(phys(m, y) - phys(m, x))); }
+    }
+    if (k) out.push({ name: m.n, title: m.p, category: m.c, cells: k, total: m.nx * m.ny, maxChange: +mx.toFixed(4), unit: m.u });
+  }
+  return out;
+}
+/** Byte ranges that differ anywhere in the images, and how many fall outside the known maps. */
+export function byteDiff(a: Uint8Array, b: Uint8Array): { bytes: number; ranges: number; outsideMaps: number } {
+  const inMap = new Uint8Array(SIZE);
+  for (const m of allMaps()) {
+    inMap.fill(1, m.a, m.a + m.nx * m.ny * m.w);
+    for (const ax of [m.x, m.y]) if (ax?.a != null) inMap.fill(1, ax.a, ax.a + (ax === m.x ? m.nx : m.ny) * ax.w);
+  }
+  let bytes = 0, ranges = 0, outside = 0, prev = false;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const d = a[i] !== b[i];
+    if (d) { bytes++; if (!inMap[i]) outside++; if (!prev) ranges++; }
+    prev = d;
+  }
+  return { bytes, ranges, outsideMaps: outside };
+}

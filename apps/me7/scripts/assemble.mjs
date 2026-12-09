@@ -31,4 +31,8 @@ if (!existsSync(join(root, "ui/fonts/fonts.css"))) throw new Error("Run `pnpm fo
 cpSync(join(root, "ui/fonts"), join(root, "build/renderer/fonts"), { recursive: true });
 cpSync(join(root, "resources/icon.png"), join(root, "build/renderer/icon.png"));
 
+// The command line and MCP server read the same map definitions.
+mkdirSync(join(root, "build/core"), { recursive: true });
+cpSync(join(root, "ui/editor_defs.json"), join(root, "build/core/defs.json"));
+
 console.log(`page ok: app ${app.length} bytes, web ${web.length} bytes`);

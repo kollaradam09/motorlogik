@@ -967,7 +967,9 @@ async function renderDsk() {
    + `<div class="row" style="margin:8px 0"><button class="btn tonal" id="goFollow"><span class="ms" aria-hidden="true">sync</span>Follow file</button></div>`
    + inp("pSum", "me7sum.exe, to fix checksums on export (optional)", "sum", "C:\\ME7Sum\\me7sum.exe")
    + inp("pOut", "Export folder", "out", "~/Documents/ME7 AI")
-   + `<p class="muted" id="dstat"></p>`;
+   + inp("pInfo", "me7info.exe, to make .ecu logging files from a bin (optional)", "me7info", "C:\\me7-logger\\me7info.exe")
+   + `<p class="muted" id="dstat"></p><div id="claudeSetup" class="claudeset"></div>`;
+  claudeSetup();
   return;
  }
  let state = "unavailable";
@@ -987,6 +989,23 @@ $("#dsk").addEventListener("click", async e => {
  else if (b.id === "instO") { try { await DSK.install.open(); } catch (err) { snack("Couldn't open the app: " + err.message); } }
 });
 $("#lstop").addEventListener("click", () => stopLive());
+/* How to use ME7 AI from Claude Desktop (MCP) and the command line. */
+async function claudeSetup() {
+ const box = $("#claudeSetup");
+ const i = await DSK.app.info().catch(() => null);
+ if (!box || !i || !i.cli) return;
+ const cfg = JSON.stringify({mcpServers: {"me7-ai": {command: i.exe, args: [i.cli, "mcp"], env: {ELECTRON_RUN_AS_NODE: "1"}}}}, null, 2);
+ box.innerHTML = `<h3><span class="ms" aria-hidden="true">smart_toy</span>Use ME7 AI from Claude</h3>
+  <p class="muted">Claude Desktop can read maps, compare files, write edited copies, summarise logs and talk to the ECU through ME7 AI. In Claude Desktop open Settings → Developer → Edit Config, add this to the file (merge it into <code>mcpServers</code> if there is one), save, and restart Claude Desktop.</p>
+  <pre id="claudeCfg">${esc(cfg)}</pre>
+  <div class="row"><button class="btn tonal" id="copyCfg"><span class="ms" aria-hidden="true">content_copy</span>Copy</button></div>
+  <p class="muted">Command line: ${i.cmd ? `<code>"${esc(i.cmd)}" help</code>. Add <code>${esc(i.cmd.replace(/[\\/][^\\/]+$/, ""))}</code> to PATH to type just <code>me7ai</code>.` : `<code>node "${esc(i.cli)}" help</code> (installed copies add a <code>me7ai</code> command).`}</p>`;
+}
+$("#dsk").addEventListener("click", async e => {
+ if (!e.target.closest("#copyCfg")) return;
+ try { await navigator.clipboard.writeText($("#claudeCfg").textContent); snack("Copied. Paste it into Claude Desktop's config.", "ok"); }
+ catch (err) { snack("Couldn't copy: select the text and copy it instead.", "bad"); }
+});
 async function desktopExport(base) {
  const dir = (paths.out || "~/Documents/ME7 AI").replace(/[\\/]+$/, "");
  const d = new Date(), stamp = [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, "0")).join("");

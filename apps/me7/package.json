@@ -27,6 +27,8 @@
     "files": [
       "build/main/**",
       "build/kline/**",
+      "build/core/**",
+      "build/cli/**",
       "build/renderer/**",
       "package.json",
       "LICENSE"
@@ -35,6 +37,10 @@
       {
         "from": "LICENSE",
         "to": "LICENSE.txt"
+      },
+      {
+        "from": "resources/bin",
+        "to": "bin"
       }
     ],
     "protocols": [
