@@ -121,7 +121,8 @@ export async function serve(version: string): Promise<void> {
   for await (const line of rl) {
     if (!line.trim()) continue;
     let msg: Json;
-    try { msg = JSON.parse(line); } catch { send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); continue; }
+    // Some shells put a byte-order mark before the first line.
+    try { msg = JSON.parse(line.charCodeAt(0) === 0xfeff ? line.slice(1) : line); } catch { send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); continue; }
     const p = handle(msg).catch(e => console.error(e)).finally(() => pending.delete(p));
     pending.add(p);
   }
