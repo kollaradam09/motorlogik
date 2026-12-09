@@ -8,3 +8,5 @@ dist-web/
 *.ols
 *.ecu
 logs/
+__pycache__/
+*.pyc
