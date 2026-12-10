@@ -137,6 +137,20 @@ details{background:var(--bg);border-radius:16px;padding:10px 14px;margin-top:10p
 summary{cursor:pointer;font-weight:700;min-height:28px}
 pre{background:var(--s3);border-radius:12px;padding:10px 12px;font-size:13px;overflow-x:auto;margin:8px 0}
 code{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.aians{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+.aians>b{display:block;margin-bottom:6px;font-size:13px;color:var(--ink2)}
+.md p{margin:0 0 8px}.md h4{margin:12px 0 4px;font-size:15px}.md ul,.md ol{margin:0 0 8px;padding-left:20px}.md li{margin:2px 0}.md li>ul,.md li>ol{margin:2px 0}
+.md code{font:13px ui-monospace,Consolas,monospace;background:var(--s3);border-radius:4px;padding:0 4px}.md pre{background:var(--s3);border-radius:8px;padding:8px;overflow:auto}.md pre code{background:none;padding:0}
+.md hr{border:0;border-top:1px solid var(--outline);margin:10px 0}.md .mdt{overflow-x:auto;margin:0 0 8px}.md table{border-collapse:collapse;font-size:13px}.md th,.md td{border:1px solid var(--outline);padding:3px 8px;text-align:left}.md th{background:var(--s2)}
+.fab{position:fixed;right:24px;bottom:24px;z-index:40;display:inline-flex;align-items:center;gap:8px;min-height:56px;padding:0 22px;border:0;border-radius:16px;background:var(--pri);color:var(--onpri);font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 6px 20px rgb(0 0 0/.45)}
+.fab:hover{filter:brightness(1.08)}
+.aipanel{position:fixed;right:24px;bottom:24px;z-index:41;width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:var(--s1);border:1px solid var(--outline);border-radius:24px;box-shadow:0 12px 40px rgb(0 0 0/.55)}
+.aipanel[hidden]{display:none}
+.aihead{display:flex;align-items:center;gap:10px;padding:12px 8px 8px 18px}.aihead h2{flex:1;margin:0;font-size:17px}.aihead>.ms{color:var(--pri)}
+.aibody{overflow:auto;padding:0 18px 18px}
+.setdlg{max-height:calc(100vh - 48px);overflow:auto;padding:8px 20px 20px}
+#sec-tune .app{padding-bottom:104px}
+.top .setbtn{color:var(--bandink)}.top .setbtn:hover{background:var(--band2)}
 textarea.ctx{width:100%;min-height:96px;border-radius:12px;border:1px solid var(--outline);background:var(--bg);padding:10px;font-size:15px;resize:vertical}
 .snack{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;font-size:15px;transition:.2s;pointer-events:none;max-width:calc(100% - 32px);z-index:9}
 .snack.on{opacity:1;transform:translate(-50%,0)}
@@ -160,6 +174,7 @@ input[type=file]{display:none}
    <svg class="logo" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#d10a0a"/><path d="M9 38 L21 14 H29 L17 38Z M23 38 L35 14 H43 L31 38Z" fill="#fff"/></svg>
    <h1>ME7 <em>AI</em></h1>
   </div>
+  <button class="ibtn setbtn" id="setBtn" title="Settings" aria-label="Settings"><span class="ms" aria-hidden="true">settings</span></button>
  </div>
  <!--#include tabs.html-->
  <div class="stripe"></div>
@@ -208,31 +223,46 @@ input[type=file]{display:none}
   <div class="card"><h2><span class="ms" aria-hidden="true">lightbulb</span>What it does</h2><p id="hd"></p><h2 style="margin-top:14px"><span class="ms" aria-hidden="true">tune</span>How it's tuned</h2><p id="hh"></p></div>
   <div class="card"><h2><span class="ms" aria-hidden="true">insights</span>This file</h2><ul class="ins" id="ins"></ul></div>
   <div class="card"><h2><span class="ms" aria-hidden="true">sensors</span>Logs on the maps</h2><div id="logbox"></div>
-   <p class="sub">Live from the car</p><div id="dsk"></div>
-   <details><summary>Logging with me7logger</summary>
+   <div id="liveHint"></div>
+  </div>
+  <div class="card"><h2><span class="ms" aria-hidden="true">edit_note</span>Edits</h2><ul class="chg-list" id="chg"></ul>
+   <details><summary>Before you flash</summary><p class="muted">The exported bin has the old checksums. The ECU won't start on it until they are fixed. Run it through ME7Sum (free, open source) or WinOLS; in the desktop app ME7 AI can run ME7Sum for you:</p><pre><code>me7sum edited.bin fixed.bin</code></pre><p class="muted">Flash <code>fixed.bin</code> with NefMoto (K-line, KKL or K+DCAN cable). Keep a full read of the original first. If ME7Sum reports errors it can't fix, the file's checksum routine may be modified: use WinOLS.</p></details>
+  </div>
+ </aside>
+</main>
+<button class="fab" id="aiFab" aria-expanded="false" aria-controls="aiPanel"><span class="ms" aria-hidden="true">smart_toy</span>Ask AI</button>
+<section class="aipanel" id="aiPanel" aria-label="Ask an AI about this map" hidden>
+ <div class="aihead"><span class="ms" aria-hidden="true">smart_toy</span><h2>Ask about <span id="aimap"></span></h2><button class="ibtn" id="aiX" title="Close" aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>
+ <div class="aibody">
+   <p class="muted" id="aihelp">Copies the map, its axes, the compare values, the log on this map and the notes below as text. Paste it into Claude or another AI.</p>
+   <label class="muted" for="ctx">Engine notes sent with it</label>
+   <textarea class="ctx" id="ctx"></textarea>
+   <div id="kado" hidden>
+    <label class="muted" for="aiq" style="display:block;margin-top:10px">Your question</label>
+    <textarea class="ctx" id="aiq" style="min-height:64px" placeholder="For example: is it safe to add 1° above 4000 rpm here?"></textarea>
+    <div class="row" style="margin-top:10px" id="kbtn"></div>
+    <div class="aians" id="aians" hidden></div>
+    <p class="muted" id="kst" style="font-size:13px;margin-top:8px"></p>
+   </div>
+   <div class="row" style="margin-top:10px"><button class="btn fill" id="ai"><span class="ms" aria-hidden="true">content_copy</span>Copy map for AI</button></div>
+ </div>
+</section>
+<!--#include mods.html-->
+</div>
+<!--#include log.html-->
+<!--#include flash.html-->
+<!--#include diag.html-->
+<dialog id="setDlg" class="setdlg" aria-labelledby="setT">
+ <div class="aihead"><span class="ms" aria-hidden="true">settings</span><h2 id="setT">Settings</h2><button class="ibtn" id="setX" title="Close" aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>
+ <div id="dsk"></div>
+  <details><summary>Logging with me7logger</summary>
     <p class="muted">nyetlabs me7-logger (open source) logs RAM over the K-line cable and writes ME7Logger-style CSV, which opens here.</p>
     <p class="muted">1. Make the channel file from your original bin:</p><pre><code>me7info generate your-ori.bin</code></pre>
     <p class="muted">2. Copy <code>examples/typical.cfg</code>, set <code>ECUCharacteristics</code> to <code>ecus/your-ori.ecu</code>, then log (add <code>-g Fuel</code> for the fuel group, <code>-s 20</code> for 20 samples a second):</p><pre><code>me7logger typical.cfg</code></pre>
     <p class="muted">3. Open <code>logs/typical_….csv</code> here, or stream it live from the desktop app. For the tables, log at least nmot_w, rl_w, wped_w, pvdks_w, pssol_w, ldtvm, zwout, lamsoni_w, tans and the knock retards.</p>
     <p class="muted">VCDS and Ignitron logs (CSV) open too: pick the rpm and load columns by hand if needed.</p>
    </details>
-  </div>
-  <div class="card"><h2><span class="ms" aria-hidden="true">edit_note</span>Edits</h2><ul class="chg-list" id="chg"></ul>
-   <details><summary>Before you flash</summary><p class="muted">The exported bin has the old checksums. The ECU won't start on it until they are fixed. Run it through ME7Sum (free, open source) or WinOLS; in the desktop app ME7 AI can run ME7Sum for you:</p><pre><code>me7sum edited.bin fixed.bin</code></pre><p class="muted">Flash <code>fixed.bin</code> with NefMoto (K-line, KKL or K+DCAN cable). Keep a full read of the original first. If ME7Sum reports errors it can't fix, the file's checksum routine may be modified: use WinOLS.</p></details>
-  </div>
-  <div class="card"><h2><span class="ms" aria-hidden="true">smart_toy</span>Ask an AI about this map</h2>
-   <p class="muted">Copies the map, its axes, the compare values, the log on this map and the notes below as text. Paste it into Claude now; Kado can plug in here later.</p>
-   <label class="muted" for="ctx">Engine notes sent with it</label>
-   <textarea class="ctx" id="ctx"></textarea>
-   <div class="row" style="margin-top:10px"><button class="btn fill" id="ai"><span class="ms" aria-hidden="true">content_copy</span>Copy map for AI</button></div>
-  </div>
- </aside>
-</main>
-<!--#include mods.html-->
-</div>
-<!--#include log.html-->
-<!--#include flash.html-->
-<!--#include diag.html-->
+</dialog>
 <div class="snack" id="snack" role="status"></div>
 <dialog id="dlg"><h2 style="margin:0 0 10px;font-size:20px" id="dlgt">Copy this text</h2><textarea id="dlgx" readonly></textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn fill" id="dlgc">Close</button></div></dialog>
 
@@ -537,7 +567,7 @@ function refresh() {
  const noLog = !st.log;
  document.querySelectorAll('[data-m="hits"],[data-m="mean"]').forEach(b => (b.disabled = noLog));
  if (noLog && (st.mode === "hits" || st.mode === "mean")) setMode("val");
- renderHead(m); renderGrid(); renderSel(); insights(m); renderChanges(); renderLog(); renderList(); pills();
+ renderHead(m); renderGrid(); renderSel(); insights(m); renderChanges(); renderLog(); renderList(); pills(); aiTitle();
  if (st.sec === "log") dashRender();
  if (st.sub === "mods") renderMods();
  $("#exp").disabled = false;
@@ -837,6 +867,112 @@ $("#ai").addEventListener("click", async () => {
  try { await navigator.clipboard.writeText(text); snack("Copied. Paste it into Claude and add your question."); }
  catch (e) { showText("Copy this text", text); }
 });
+/* Ask AI floating panel */
+function aiOpen(on) {
+ $("#aiPanel").hidden = !on; $("#aiFab").hidden = on; $("#aiFab").setAttribute("aria-expanded", on);
+ if (on) { aiTitle(); ($("#aiq").hidden ? $("#ai") : $("#aiq")).focus(); }
+}
+function aiTitle() { const m = BY[st.cur]; if (m) $("#aimap").textContent = m.n; }
+$("#aiFab").addEventListener("click", () => aiOpen(true));
+$("#aiX").addEventListener("click", () => aiOpen(false));
+$("#aiPanel").addEventListener("keydown", e => { if (e.key === "Escape") aiOpen(false); });
+/* Settings: tool paths, ME7Logger.exe, use from Claude */
+$("#setBtn").addEventListener("click", () => $("#setDlg").showModal());
+$("#setX").addEventListener("click", () => $("#setDlg").close());
+/* Markdown from the AI, rendered safely: everything is escaped first, only these tags are made. */
+function md(src) {
+ const inl = t => String(t).split("`").map((x, k) => k % 2 ? `<code>${esc(x)}</code>` : esc(x)
+  .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/__(.+?)__/g, "<strong>$1</strong>")
+  .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, "$1<em>$2</em>").replace(/(^|[^\w])_(?!\s)(.+?)_(?!\w)/g, "$1<em>$2</em>")).join("");
+ const L = String(src).replace(/\r/g, "").split("\n"), out = [], n = L.length;
+ const item = l => l.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+ const isRow = l => /^\s*\|.*\|\s*$/.test(l), cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+ const starts = (l, nx) => /^```/.test(l) || /^#{1,6}\s/.test(l) || item(l) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(l) || (isRow(l) && /^\s*\|?\s*:?-{2,}/.test(nx || ""));
+ let i = 0;
+ while (i < n) {
+  const l = L[i]; let m;
+  if (!l.trim()) { i++; continue; }
+  if (/^```/.test(l)) { const b = []; i++; while (i < n && !/^```/.test(L[i])) b.push(L[i++]); i++; out.push(`<pre><code>${esc(b.join("\n"))}</code></pre>`); continue; }
+  if ((m = l.match(/^#{1,6}\s+(.*)$/))) { out.push(`<h4>${inl(m[1].replace(/#+\s*$/, ""))}</h4>`); i++; continue; }
+  if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+  if (isRow(l) && /^\s*\|?\s*:?-{2,}/.test(L[i + 1] || "")) {
+   const head = cells(l), rows = []; i += 2;
+   while (i < n && isRow(L[i])) rows.push(cells(L[i++]));
+   out.push(`<div class="mdt"><table><thead><tr>${head.map(c => `<th>${inl(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${inl(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+   continue;
+  }
+  if (item(l)) {
+   const stack = []; let h = "";
+   while (i < n) {
+    let x = L[i];
+    if (!x.trim()) { if (i + 1 < n && item(L[i + 1])) { i++; continue; } break; }
+    const it = item(x);
+    if (!it) { if (/^\s+/.test(x) && stack.length) { h += " " + inl(x.trim()); i++; continue; } break; }
+    const ind = it[1].length, tag = /\d/.test(it[2]) ? "ol" : "ul";
+    while (stack.length && ind < stack[stack.length - 1].ind) h += `</li></${stack.pop().tag}>`;
+    if (!stack.length || ind > stack[stack.length - 1].ind) { h += `<${tag}${tag === "ol" && parseInt(it[2]) > 1 ? ` start="${parseInt(it[2])}"` : ""}><li>`; stack.push({ind, tag}); }
+    else if (stack[stack.length - 1].tag !== tag) { h += `</li></${stack[stack.length - 1].tag}><${tag}><li>`; stack[stack.length - 1].tag = tag; }
+    else h += "</li><li>";
+    h += inl(it[3]); i++;
+   }
+   while (stack.length) h += `</li></${stack.pop().tag}>`;
+   out.push(h); continue;
+  }
+  const para = [];
+  while (i < n && L[i].trim() && !(para.length && starts(L[i], L[i + 1]))) para.push(inl(L[i++].trim()));
+  out.push(`<p>${para.join("<br>")}</p>`);
+ }
+ return out.join("");
+}
+/* Kado: in the desktop app the user's own AI account answers here (tokens stay in the app's main process). */
+let KADO = null;
+const kadoMsg = e => String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+function renderKado(s) {
+ const on = !!(DSK && DSK.kado);
+ $("#kado").hidden = !on;
+ if (!on) return;
+ KADO = s || KADO;
+ const inn = !!(KADO && KADO.signedIn);
+ $("#aihelp").textContent = inn
+  ? "Sends this map, its axes, the compare values, the log on this map, the notes below and your question to your AI through Kado. Or copy it all and paste it anywhere."
+  : "Sign in with Kado to ask your own AI account (Gemini) from here: you choose what ME7 AI may use and can remove it at any time. Or copy the map and paste it into any AI.";
+ $("label[for=aiq]").hidden = $("#aiq").hidden = !inn;
+ $("#kbtn").innerHTML = inn
+  ? `<button class="btn fill" id="kask"><span class="ms" aria-hidden="true">send</span>Ask</button>`
+  : `<button class="btn fill" id="kin"><span class="ms" aria-hidden="true">login</span>Sign in with Kado</button>`;
+ $("#kst").innerHTML = inn
+  ? `Signed in with Kado${KADO.model ? ` · ${esc(KADO.model)}` : ""} · <button class="btn txt" id="kman" style="min-height:24px;padding:0 2px;font-size:13px">Manage</button> · <button class="btn txt" id="kout" style="min-height:24px;padding:0 2px;font-size:13px">Sign out</button>`
+  : "";
+ $("#ai").className = "btn out"; // the Kado button is the main action here
+}
+$("#kado").addEventListener("click", async e => {
+ const b = e.target.closest("button");
+ if (!b || !DSK?.kado) return;
+ if (b.id === "kin") {
+  b.disabled = true; b.lastChild.textContent = "Waiting for Kado in your browser…";
+  try { renderKado(await DSK.kado.signIn()); snack("Signed in with Kado.", "ok"); }
+  catch (err) { snack(kadoMsg(err), "bad"); renderKado(); }
+ } else if (b.id === "kout") {
+  await DSK.kado.signOut(); renderKado(await DSK.kado.status()); $("#aians").hidden = true; snack("Signed out of Kado. ME7 AI's access stays in Kado until you remove it there (Manage).");
+ } else if (b.id === "kcopy") {
+  try { await navigator.clipboard.writeText($("#aians").dataset.raw || ""); snack("Answer copied.", "ok"); } catch (err) { snack("Couldn't copy."); }
+ } else if (b.id === "kman") {
+  DSK.kado.manage();
+ } else if (b.id === "kask") {
+  const q = $("#aiq").value.trim();
+  if (!q) { snack("Type your question first."); $("#aiq").focus(); return; }
+  const m = BY[st.cur], box = $("#aians");
+  b.disabled = true; b.lastChild.textContent = "Asking…";
+  box.hidden = false; box.innerHTML = `<b>${esc(m.n)}: ${esc(q)}</b>Waiting for the answer…`;
+  try {
+   const r = await DSK.kado.ask(aiText(m) + q);
+   box.innerHTML = `<b>${esc(m.n)} · ${esc(r.model)}: ${esc(q)}</b><div class="md">${md(r.answer)}</div><div class="row" style="justify-content:flex-end"><button class="btn txt" id="kcopy" style="min-height:32px;font-size:13px"><span class="ms" aria-hidden="true">content_copy</span>Copy answer</button></div>`;
+   box.dataset.raw = r.answer;
+  } catch (err) { box.innerHTML = `<b>${esc(m.n)}: ${esc(q)}</b>Couldn't get an answer: ${esc(kadoMsg(err))}`; }
+  renderKado();
+ }
+});
+$("#aiq").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#kask")?.click(); });
 try { $("#ctx").value = localStorage.getItem("me7ctx") || DEFAULT_CTX; } catch (e) { $("#ctx").value = DEFAULT_CTX; }
 $("#ctx").addEventListener("input", e => { try { localStorage.setItem("me7ctx", e.target.value); } catch (err) {} });
 
@@ -846,6 +982,11 @@ let liveT = null, proc = null, follow = null, drawQ = false, DSK = null;
 const PATHS_KEY = "me7ai-paths";
 let paths = {};
 try { paths = JSON.parse(localStorage.getItem(PATHS_KEY) || "{}") || {}; } catch (e) { paths = {}; }
+/* The tools the desktop app ships (ME7Sum, me7info, me7logger). A path set in Settings overrides one. */
+let TOOLS = {};
+const tool = k => paths[k] || TOOLS[k] || "";
+/* ME7Sum writes no output file when nothing needs fixing. */
+const sumClean = r => r.code === 0 && /No errors were found/i.test((r.stdout || "") + (r.stderr || ""));
 const savePaths = () => { try { localStorage.setItem(PATHS_KEY, JSON.stringify(paths)); } catch (e) {} };
 const dstat = t => { const e = $("#dstat"); if (e) e.textContent = t; };
 function pills() {
@@ -900,14 +1041,14 @@ function useStream(L, label) {
  st.log = L; st.ov = {x: "", y: "", v: ""};
 }
 function startProc() {
- if (!paths.exe || !paths.cfg) { snack("Set the me7logger.exe and .cfg paths first."); return; }
+ if (!tool("exe") || !paths.cfg) { snack("Set the me7logger .cfg file first (Settings, the ⚙ at the top right)."); return; }
  const L = newStream("me7logger live");
  useStream(L, "me7logger live");
  st.live.mode = "proc";
  const dir = paths.cfg.replace(/[\\/][^\\/]*$/, "");
  dstat("Starting me7logger. With the ignition on, connecting takes a few seconds.");
  let first = true;
- try { proc = DSK.childProcess.spawn(paths.exe, ["-q", "-o", "-", paths.cfg], dir && dir !== paths.cfg ? {cwd: dir} : {}); }
+ try { proc = DSK.childProcess.spawn(tool("exe"), ["-q", "-o", "-", paths.cfg], dir && dir !== paths.cfg ? {cwd: dir} : {}); }
  catch (e) { dstat("me7logger didn't start: " + e.message); stopLive(); return; }
  proc.stdout.on("data", ch => {
   if (!feed(L, String(ch))) return;
@@ -958,22 +1099,32 @@ function appIcon() {
 }
 async function renderDsk() {
  const box = $("#dsk");
+ $("#liveHint").innerHTML = DSK?.ecu
+  ? `<p class="sub">Live from the car</p><p class="muted">Log from the ECU in the Log tab: each sample lands on these maps as it arrives. ME7Logger.exe and other tools are under Settings.</p><button class="btn tonal" id="goLog"><span class="ms" aria-hidden="true">speed</span>Log from the car</button>`
+  : "";
  if (DSK?.fs && DSK?.childProcess) {
   const inp = (id, label, key, ph) => `<div class="row"><label class="sl">${label}<input id="${id}" data-k="${key}" value="${esc(paths[key] || "")}" placeholder="${esc(ph)}" spellcheck="false"></label></div>`;
-  box.innerHTML = `<p class="muted">Runs me7logger on this computer and draws each sample on the maps as it arrives.</p>`
-   + inp("pExe", "me7logger.exe", "exe", "C:\\me7-logger\\me7logger.exe") + inp("pCfg", "Config (.cfg)", "cfg", "C:\\me7-logger\\typical.cfg")
+  const built = (k, ph) => TOOLS[k] ? "Built in" : ph;
+  const have = ["sum", "me7info", "exe"].filter(k => TOOLS[k]).length;
+  box.innerHTML = (have ? `<p class="sub">Built-in tools</p><p class="muted">ME7 AI ships ME7Sum, me7info and me7logger (free, open source; licences in the install folder under resources\\tools). Checksums are fixed when you export or check a file in Flash, and the Log tab makes the .ecu file from your tune. Nothing to set up.</p>` : "")
+   + inp("pOut", "Export folder", "out", "~/Documents/ME7 AI")
+   + `<p class="sub">ME7Logger instead of the built-in logger (optional)</p><p class="muted">ME7 AI logs from the ECU itself in the Log tab. To use nyetlabs me7logger instead, give it a .cfg file; each sample is drawn on the maps as it arrives.</p>`
+   + inp("pCfg", "Config (.cfg)", "cfg", "C:\\me7-logger\\typical.cfg")
    + `<div class="row" style="margin:8px 0"><button class="btn fill" id="goLive"><span class="ms" aria-hidden="true">sensors</span>Start live log</button><button class="btn out" id="goStop"><span class="ms" aria-hidden="true">stop</span>Stop</button></div>`
    + inp("pFile", "Or follow a log file as it grows", "file", "C:\\me7-logger\\logs\\typical_2026….csv")
    + `<div class="row" style="margin:8px 0"><button class="btn tonal" id="goFollow"><span class="ms" aria-hidden="true">sync</span>Follow file</button></div>`
-   + inp("pSum", "me7sum.exe, to fix checksums on export (optional)", "sum", "C:\\ME7Sum\\me7sum.exe")
-   + inp("pOut", "Export folder", "out", "~/Documents/ME7 AI")
-   + inp("pInfo", "me7info.exe, to make .ecu logging files from a bin (optional)", "me7info", "C:\\me7-logger\\me7info.exe")
+   + `<details><summary>Use other copies of the tools</summary><p class="muted">Leave these empty to use the built-in ones.</p>`
+   + inp("pExe", "me7logger.exe", "exe", built("exe", "C:\\me7-logger\\me7logger.exe"))
+   + inp("pSum", "me7sum.exe, fixes checksums", "sum", built("sum", "C:\\ME7Sum\\me7sum.exe"))
+   + inp("pInfo", "me7info.exe, makes .ecu logging files from a bin", "me7info", built("me7info", "C:\\me7-logger\\me7info.exe"))
+   + `</details>`
    + `<p class="muted" id="dstat"></p><div id="claudeSetup" class="claudeset"></div>`;
   claudeSetup();
   return;
  }
  let state = "unavailable";
  try { state = (await DSK?.install?.state()) || "unavailable"; } catch (e) { state = "unavailable"; }
+ if (DSK?.fs && DSK?.childProcess) return renderDsk(); // the desktop bridge arrived meanwhile
  box.innerHTML = `<p class="muted">Live logging runs me7logger on your laptop, so it needs ME7 AI installed as a desktop app from the Claude desktop app. In a browser you can replay any log you open, at real speed or faster.</p>`
   + (state === "available" ? `<button class="btn fill" id="inst"><span class="ms" aria-hidden="true">install_desktop</span>Install as app</button>`
    : state === "installed" && DSK?.install?.open ? `<button class="btn fill" id="instO"><span class="ms" aria-hidden="true">open_in_new</span>Open the app</button>` : "");
@@ -989,6 +1140,7 @@ $("#dsk").addEventListener("click", async e => {
  else if (b.id === "instO") { try { await DSK.install.open(); } catch (err) { snack("Couldn't open the app: " + err.message); } }
 });
 $("#lstop").addEventListener("click", () => stopLive());
+$("#liveHint").addEventListener("click", e => { if (e.target.closest("#goLog")) showSec("log"); });
 /* How to use ME7 AI from Claude Desktop (MCP) and the command line. */
 async function claudeSetup() {
  const box = $("#claudeSetup");
@@ -1014,9 +1166,10 @@ async function desktopExport(base) {
   const bin = `${dir}/${base}-${stamp}.bin`, txt = `${dir}/${base}-${stamp}-changes.txt`;
   await DSK.fs.writeFile(bin, st.A.bytes);
   await DSK.fs.writeFile(txt, changeLog(), "utf8");
-  if (!paths.sum) { snack(`Saved ${bin}. Fix the checksums before flashing.`); DSK.shell.showItemInFolder(bin).catch(() => {}); return; }
+  if (!tool("sum")) { snack(`Saved ${bin}. Fix the checksums before flashing.`); DSK.shell.showItemInFolder(bin).catch(() => {}); return; }
   const absIn = await DSK.fs.realpath(bin), absOut = absIn.replace(/\.bin$/, "-fixed.bin");
-  const r = await DSK.childProcess.exec(`"${paths.sum}" "${absIn}" "${absOut}"`, {timeout: 60000});
+  const r = await DSK.childProcess.exec(`"${tool("sum")}" "${absIn}" "${absOut}"`, {timeout: 60000});
+  if (sumClean(r)) { showText("The checksums are already correct: this file is ready to flash. ME7Sum's report:", `${absIn}\n\n${(r.stdout + "\n" + r.stderr).trim()}`); DSK.shell.showItemInFolder(absIn).catch(() => {}); return; }
   const ok = r.code === 0 && await DSK.fs.exists(absOut);
   showText(ok ? "ME7Sum fixed the checksums. Read its report before flashing." : `ME7Sum didn't finish (exit ${r.code}). Fix the checksums another way before flashing.`, `${absOut}\n\n${(r.stdout + "\n" + r.stderr).trim()}`);
   DSK.shell.showItemInFolder(ok ? absOut : absIn).catch(() => {});
@@ -1024,8 +1177,14 @@ async function desktopExport(base) {
 }
 (async () => {
  try { DSK = await window.claude?.use?.("desktop"); } catch (e) { DSK = null; }
+ if (DSK?.app?.info) TOOLS = (await DSK.app.info().catch(() => null))?.tools || {};
  if (DSK?.fs) DSK.app.dock.setIcon(appIcon()).catch(() => {});
  renderDsk();
+ if (DSK?.kado) {
+  DSK.kado.onChange(renderKado);
+  DSK.kado.onNotice?.(n => snack(n.message, n.ok ? "ok" : "bad"));
+  renderKado(await DSK.kado.status().catch(() => null));
+ }
 })();
 renderDsk();
 

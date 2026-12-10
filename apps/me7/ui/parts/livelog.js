@@ -14,20 +14,20 @@ function lgMsg() {
   ? `Variables from <b>${esc(lgDef.name)}</b>: ${esc(lgDef.pn || "?")} · software ${esc(lgDef.sw || "?")}, ${lgDef.count} variables.${sim ? " The simulated ECU only fills its own variables, so with this file most values read 0; clear it to use the simulator's." : ""}`
   : sim ? "The simulated ECU uses its own variables, so no .ecu file is needed to try it." : "Choose the .ecu file for this ECU's software.";
  $("#lgEcuBtn").innerHTML = `<span class="ms" aria-hidden="true">description</span>${lgDef ? "Change .ecu file" : "Choose .ecu file"}`;
- $("#lgProc").hidden = !(paths.exe && paths.cfg);
+ $("#lgProc").hidden = !(tool("exe") && paths.cfg);
 }
 async function lgToggle() {
  const box = $("#lgSetup");
- if (!(DSK && DSK.ecu)) { if (paths.exe && paths.cfg) { st.pos = -1; startProc(); } else snack("Live logging needs the ME7 AI desktop app."); return; }
+ if (!(DSK && DSK.ecu)) { if (tool("exe") && paths.cfg) { st.pos = -1; startProc(); } else snack("Live logging needs the ME7 AI desktop app."); return; }
  box.hidden = !box.hidden;
  if (!box.hidden) { await ecuSetup(); lgMsg(); }
 }
 $("#lgEcuBtn").addEventListener("click", () => $("#fEcu").click());
-/* Makes the .ecu for the open tune with the user's me7info (nyetlabs/me7-logger). */
+/* Makes the .ecu for the open tune with me7info (nyetlabs/me7-logger, shipped with the app). */
 $("#lgMake").addEventListener("click", async () => {
  if (!(DSK && DSK.fs && DSK.childProcess)) { snack("Making .ecu files needs the ME7 AI desktop app.", "bad"); return; }
  if (!st.A.full) { snack("Open a full 1 MB read of this ECU in Tune first: the .ecu is made from its software.", "bad"); return; }
- if (!paths.me7info) { snack("Set the path of me7info.exe first (Tune → Logs on the maps, under the live logging settings). It comes with the open-source me7-logger tools.", "bad"); return; }
+ if (!tool("me7info")) { snack("Set the path of me7info.exe first (Settings, the ⚙ at the top right). It comes with the open-source me7-logger tools.", "bad"); return; }
  const btn = $("#lgMake"); btn.disabled = true;
  try {
   const dir = "~/Documents/ME7 AI/ecu";
@@ -35,7 +35,7 @@ $("#lgMake").addEventListener("click", async () => {
   const base = `${(st.A.pn || "ecu").trim()}-${st.A.sw || "sw"}`.replace(/[^\w.-]+/g, "_");
   await DSK.fs.writeFile(`${dir}/${base}.bin`, st.A.bytes);
   const bin = await DSK.fs.realpath(`${dir}/${base}.bin`), out = bin.replace(/\.bin$/, ".ecu");
-  const r = await DSK.childProcess.exec(`"${paths.me7info}" ecu -o "${out}" "${bin}"`, {timeout: 120000});
+  const r = await DSK.childProcess.exec(`"${tool("me7info")}" ecu -o "${out}" "${bin}"`, {timeout: 120000});
   if (r.code !== 0 || !(await DSK.fs.exists(out))) throw new Error(`me7info stopped with exit ${r.code}. ${(r.stderr || r.stdout || "").trim().slice(0, 300)}`);
   const text = await DSK.fs.readFile(out, "utf8"), info = lgDefInfo(text);
   if (!info.count) throw new Error("me7info wrote a file with no measurements.");

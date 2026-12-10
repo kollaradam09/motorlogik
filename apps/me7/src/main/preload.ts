@@ -66,6 +66,17 @@ const desktop = {
     onTrace: (f: Fn) => { ipcRenderer.on("ecu:trace", (_e, m) => f(m)); },
     onState: (f: Fn) => { ipcRenderer.on("ecu:state", (_e, m) => f(m)); },
   },
+  // ME7 AI only: Kado sign-in, so the user's own AI account answers questions about a map.
+  // Tokens stay in the main process; the page only sees whether it's signed in.
+  kado: {
+    status: () => ipcRenderer.invoke("kado:status"),
+    signIn: () => ipcRenderer.invoke("kado:signIn"),
+    signOut: () => ipcRenderer.invoke("kado:signOut"),
+    ask: (text: string) => ipcRenderer.invoke("kado:ask", text),
+    manage: () => ipcRenderer.invoke("kado:manage"),
+    onChange: (f: Fn) => { ipcRenderer.on("kado:changed", (_e, s) => f(s)); },
+    onNotice: (f: Fn) => { ipcRenderer.on("kado:notice", (_e, n) => f(n)); },
+  },
   app: {
     dock: { setIcon: (dataUrl: string) => ipcRenderer.invoke("app:setIcon", dataUrl) },
     info: () => ipcRenderer.invoke("app:info"),

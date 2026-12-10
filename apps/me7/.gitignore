@@ -10,3 +10,7 @@ dist-web/
 logs/
 __pycache__/
 *.pyc
+
+# Bundled third-party tools: fetched by scripts/fetch-tools.mjs, never committed.
+.cache/
+resources/tools/

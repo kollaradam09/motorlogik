@@ -23,13 +23,13 @@ function renderFlash() {
    <div class="hwrow ${F.sum === "ok" || F.sum === "fixed" ? "" : "big"}"><span>Checksums</span><b>${{unknown: "Not checked", ok: "Correct", fixed: "Fixed by ME7Sum", failed: "ME7Sum couldn't fix them"}[F.sum]}</b></div>`;
  $("#flActs").innerHTML = !F ? "" : (desk ? `<button class="btn fill" id="flCheck"><span class="ms" aria-hidden="true">fact_check</span>Check checksums</button><button class="btn tonal" id="flSave"><span class="ms" aria-hidden="true">save</span>Save file</button>` : "");
  if (!desk) $("#flMsg").textContent = "Checking checksums runs ME7Sum on this computer, so it needs the ME7 AI desktop app.";
- else if (F && !paths.sum) $("#flMsg").textContent = "Set the path to me7sum.exe under Tune → Logs on the maps to check checksums here.";
+ else if (F && !tool("sum")) $("#flMsg").textContent = "Set the path to me7sum.exe under Settings (⚙ at the top right) to check checksums here.";
  renderReads();
 }
 async function flashCheck() {
  const F = st.F;
  if (!F || !DSK) return;
- if (!paths.sum) { snack("Set the path to me7sum.exe first (Tune → Logs on the maps)."); return; }
+ if (!tool("sum")) { snack("Set the path to me7sum.exe first (Settings, the ⚙ at the top right)."); return; }
  $("#flMsg").textContent = "Running ME7Sum…";
  try {
   const dir = (paths.out || "~/Documents/ME7 AI").replace(/[\\/]+$/, "") + "/checks";
@@ -37,8 +37,9 @@ async function flashCheck() {
   const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
   const inP = await (async () => { const p = `${dir}/${stamp}-in.bin`; await DSK.fs.writeFile(p, F.bytes); return DSK.fs.realpath(p); })();
   const outP = inP.replace(/-in\.bin$/, "-out.bin");
-  const r = await DSK.childProcess.exec(`"${paths.sum}" "${inP}" "${outP}"`, {timeout: 60000});
+  const r = await DSK.childProcess.exec(`"${tool("sum")}" "${inP}" "${outP}"`, {timeout: 60000});
   const report = (r.stdout + "\n" + r.stderr).trim();
+  if (sumClean(r)) { F.sum = "ok"; renderFlash(); $("#flMsg").textContent = "The checksums are already correct."; showText("Checksums are correct. ME7Sum's report:", report); return; }
   if (r.code !== 0 || !(await DSK.fs.exists(outP))) { F.sum = "failed"; renderFlash(); showText(`ME7Sum didn't finish (exit ${r.code}). Don't write this file.`, report); return; }
   const out = new Uint8Array(await DSK.fs.readFile(outP));
   let n = 0; for (let i = 0; i < out.length; i++) if (out[i] !== F.bytes[i]) n++;

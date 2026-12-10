@@ -4,11 +4,12 @@
 // which preload.ts exposes and this file implements over IPC.
 import { app, BrowserWindow, ipcMain, nativeImage, shell, IpcMainInvokeEvent } from "electron";
 import { ChildProcess, exec, spawn } from "node:child_process";
-import { promises as fs } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { EcuSession } from "../kline/session.js";
 import { explainedError, Op } from "../kline/errors.js";
+import * as kado from "./kado.js";
 
 const PROTOCOL = "me7ai";
 let win: BrowserWindow | null = null;
@@ -110,7 +111,34 @@ ipcMain.handle("app:info", () => ({
   // How Claude Desktop and the command line start ME7 AI's CLI / MCP server.
   exe: process.execPath, cli: path.join(app.getAppPath(), "build", "cli", "me7ai.js"),
   cmd: app.isPackaged ? path.join(process.resourcesPath, "bin", "me7ai.cmd") : "",
+  tools: bundledTools(),
 }));
+
+/** The free ME7 tools the installer ships (scripts/fetch-tools.mjs), so the page needs no paths set. */
+function bundledTools(): Record<string, string> {
+  const base = app.isPackaged ? path.join(process.resourcesPath, "tools") : path.join(app.getAppPath(), "resources", "tools");
+  const all: Record<string, string> = {
+    sum: path.join(base, "me7sum", "me7sum.exe"),
+    me7info: path.join(base, "me7-logger", "me7info.exe"),
+    exe: path.join(base, "me7-logger", "me7logger.exe"),
+  };
+  return Object.fromEntries(Object.entries(all).filter(([, p]) => existsSync(p)));
+}
+
+/* ---------- Kado: the user's own AI account ---------- */
+kado.setChangeListener(() => { void kado.status().then(s => win?.webContents.send("kado:changed", s)); });
+kado.setNoticeListener(n => win?.webContents.send("kado:notice", n));
+ipcMain.handle("kado:status", () => kado.status());
+ipcMain.handle("kado:signIn", () => plain(kado.signIn()));
+ipcMain.handle("kado:signOut", () => kado.signOut());
+ipcMain.handle("kado:ask", (_e, text: string) => plain(kado.ask(String(text ?? ""))));
+ipcMain.handle("kado:manage", () => kado.manage());
+
+/** A me7ai:// link: Kado's sign-in callback, or anything else for the page. */
+function openLink(link: string): void {
+  if (kado.handleLink(link)) return;
+  win?.webContents.send("app:link", link);
+}
 
 /* ---------- ECU over the K-line ---------- */
 // Errors cross IPC as plain messages so the page can show them as they are.
@@ -140,7 +168,7 @@ ipcMain.handle("ecu:stopLog", () => ecu.stopLog());
 app.on("before-quit", () => { void ecu.disconnect(); });
 
 /* ---------- start ---------- */
-// One window only; a second launch (or a me7ai:// link, used later for Kado sign-in) focuses it.
+// One window only; a second launch (or a me7ai:// link, such as Kado's sign-in callback) focuses it.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -151,8 +179,14 @@ if (!app.requestSingleInstanceLock()) {
     if (win.isMinimized()) win.restore();
     win.focus();
     const link = argv.find(a => a.startsWith(`${PROTOCOL}://`));
-    if (link) win.webContents.send("app:link", link);
+    if (link) openLink(link);
   });
-  app.whenReady().then(createWindow);
+  app.on("open-url", (e, link) => { e.preventDefault(); openLink(link); });
+  app.whenReady().then(() => {
+    createWindow();
+    // Started by a link while closed: a sign-in from a closed window can't finish, but other links can.
+    const link = process.argv.find(a => a.startsWith(`${PROTOCOL}://`));
+    if (link) win?.webContents.once("did-finish-load", () => openLink(link));
+  });
   app.on("window-all-closed", () => app.quit());
 }
