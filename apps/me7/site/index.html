@@ -96,6 +96,15 @@ nav .wrap{display:flex;align-items:center;gap:20px;min-height:64px;padding:0 max
 .kfree{color:#c9b8ff}
 .points .kmark{width:28px;height:auto;margin-top:2px}
 .kname{display:flex;align-items:center;gap:8px}.kname img{height:22px;width:auto}
+.testpill{display:inline-block;padding:4px 12px;border-radius:999px;background:#3a2a00;color:#ffd166;box-shadow:inset 0 0 0 1px #6b5000;font:700 13px/1.4 var(--sans,inherit);letter-spacing:.06em;text-transform:uppercase;font-style:normal;vertical-align:middle}
+.card .tag span.testpill{width:auto;height:auto;display:inline-block;background:#3a2a00;border-radius:999px}
+.testpill.sm{font-size:11px;padding:3px 9px;margin-left:auto}
+.testpill.inv{background:#111;color:#ffd166;box-shadow:none;font-size:14px;margin-left:8px}
+.testnote{margin:0;padding:10px 14px;border-radius:12px;background:#2a2000;color:#ffe7a3;font-size:14px;max-width:520px}
+.testnote a{color:#ffd166}
+.testsoon{color:#ffe7a3}
+.dl .risk{background:#111;color:#fff;padding:14px 16px;border-radius:14px;font-size:15px;max-width:720px}
+.dl .sha{font-size:12px;opacity:.85;word-break:break-all}.dl .sha code{font-size:12px}
 pre{background:var(--s2);border-radius:12px;padding:14px 16px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace;margin:10px 0 0;color:#e8e8ec}
 /* tools + needs */
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -151,15 +160,17 @@ footer a{color:var(--ink)}
  <div class="wrap">
   <div class="top">
    <div>
+    <span class="testpill">Test version</span>
     <h1>ME7 <em>AI</em></h1>
     <p class="lede">Map editor, live logger, flash reader and diagnostics for Bosch ME7.5 engine computers, in one Windows app. With an AI that answers about the map in front of you.</p>
    </div>
    <div class="cta">
     <div class="row">
-     <a class="btn fill" href="ME7-AI-Setup-0.1.4.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
+     <a class="btn fill" href="#download"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
      <a class="btn out" href="#screens">See what it does</a>
     </div>
-    <p class="fine">Version 0.1.4 · Windows 10 and 11, 64-bit · free and open source (GPL-3.0)</p>
+    <p class="fine">Version 0.1.4, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0)</p>
+    <p class="testnote"><b>Still being tested.</b> Reading the ECU and the files you flash are not proven yet. Use them at your own risk, on a bench ECU first. <a href="#download">Read before you download</a></p>
     <a class="kbadge" href="#ai"><span>AI through</span><img src="img/kado-mark.png" width="160" height="150" alt=""><img src="img/kado-wordmark.png" width="300" height="68" alt="KADO"><span class="kfree">free with Gemini</span></a>
    </div>
   </div>
@@ -196,13 +207,13 @@ footer a{color:var(--ink)}
     </ul>
    </article>
    <article class="card">
-    <div class="tag"><span><svg class="ico" aria-hidden="true"><use href="#i-chip"/></svg></span><h3>Flash</h3></div>
+    <div class="tag"><span><svg class="ico" aria-hidden="true"><use href="#i-chip"/></svg></span><h3>Flash</h3><span class="testpill sm">In testing</span></div>
     <ul>
      <li>Reads the whole flash from the ECU and saves it</li>
      <li>Shows part number and software, and whether ME7 AI knows it</li>
      <li>Checks and fixes checksums before you write</li>
     </ul>
-    <p class="soon">Writing to the ECU comes once reading is proven on a bench ECU.</p>
+    <p class="soon testsoon"><b>In testing.</b> Reading has not been proven on a car yet: try it on a bench ECU first, and keep a backup made with a proven tool. Writing to the ECU isn't in this version. Check every file in a second tool before you flash it.</p>
    </article>
    <article class="card">
     <div class="tag"><span><svg class="ico" aria-hidden="true"><use href="#i-car"/></svg></span><h3>Diagnose</h3></div>
@@ -276,10 +287,12 @@ me7ai ecu dtc --port COM3</code></pre>
 <section class="band dl" id="download">
  <div class="wrap">
   <div>
-   <h2>Download ME7 AI 0.1.4</h2>
+   <h2>Download ME7 AI 0.1.4 <span class="testpill inv">Test version</span></h2>
+   <p class="risk"><b>Use at your own risk.</b> ME7 AI is still being tested, especially reading the ECU and preparing files to flash. A wrong read or a wrong file can leave a car that won't start or damage an engine. Keep a full backup of your ECU made with a proven tool, try ME7 AI on a bench ECU first, and check every file before you flash it. It comes with no warranty.</p>
    <p>Free for Windows 10 and 11, 64-bit. About 125 MB. The installer isn't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway.</p>
+   <p class="sha">SHA-256 <code>007061c713e3e9f401a1eb6ece4e6ed17206a2c62b40d784746294dabc6d307e</code></p>
   </div>
-  <a class="btn" href="ME7-AI-Setup-0.1.4.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
+  <a class="btn" href="ME7-AI-Setup-0.1.4.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
  </div>
 </section>
 
