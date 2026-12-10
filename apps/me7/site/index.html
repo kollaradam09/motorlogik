@@ -290,9 +290,9 @@ me7ai ecu dtc --port COM3</code></pre>
    <h2>Download ME7 AI 0.1.4 <span class="testpill inv">Test version</span></h2>
    <p class="risk"><b>Use at your own risk.</b> ME7 AI is still being tested, especially reading the ECU and preparing files to flash. A wrong read or a wrong file can leave a car that won't start or damage an engine. Keep a full backup of your ECU made with a proven tool, try ME7 AI on a bench ECU first, and check every file before you flash it. It comes with no warranty.</p>
    <p>Free for Windows 10 and 11, 64-bit. About 125 MB. The installer isn't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway.</p>
-   <p class="sha">SHA-256 <code>007061c713e3e9f401a1eb6ece4e6ed17206a2c62b40d784746294dabc6d307e</code></p>
+   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/me7-ai-releases/releases">all releases</a> · SHA-256 <code>007061c713e3e9f401a1eb6ece4e6ed17206a2c62b40d784746294dabc6d307e</code></p>
   </div>
-  <a class="btn" href="ME7-AI-Setup-0.1.4.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
+  <a class="btn" href="https://github.com/pedrogbranco/me7-ai-releases/releases/download/v0.1.4/ME7-AI-Setup-0.1.4.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
  </div>
 </section>
 
@@ -302,17 +302,5 @@ me7ai ecu dtc --port COM3</code></pre>
   <span>Free software under the GNU GPL 3.0. Not affiliated with Bosch, Audi or Volkswagen.</span>
  </div>
 </footer>
-<script>
-{
- // Until the installer is uploaded next to this page, the download buttons say so instead of leading to a 404.
- const file = "ME7-AI-Setup-0.1.4.exe";
- fetch(file, {method: "HEAD"}).then(r => { if (!r.ok) throw 0; }).catch(() => {
-  for (const a of document.querySelectorAll(`a[href="${file}"]`)) {
-   a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); a.classList.add("off");
-   a.lastChild.textContent = "Download coming soon";
-  }
- });
-}
-</script>
 </body>
 </html>
