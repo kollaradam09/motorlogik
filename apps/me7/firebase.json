@@ -1,0 +1,10 @@
+{
+  "hosting": {
+    "target": "me7-ai",
+    "public": "site",
+    "cleanUrls": true,
+    "headers": [
+      { "source": "img/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+    ]
+  }
+}
