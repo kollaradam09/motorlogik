@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ME7 AI</title>
-<meta name="claude:search" content="Product page for ME7 AI, a free Windows app for tuning Bosch ME7.5 engine computers: map editor, live K-line logger, flash reader and diagnostics, with an optional AI assistant. Dark motorsport look with red racing stripes and real screenshots of the app, a download button, feature columns and system requirements. Also known as an ECU tuning software landing page.">
-<meta name="description" content="ME7 AI: a free Windows map editor, live logger, flash reader and diagnostic tool for Bosch ME7.5 engine computers, with an optional AI assistant that uses your own AI account.">
+<meta name="claude:search" content="Product page for ME7 AI, a free Windows app for tuning Bosch ME7.5 engine computers: map editor, live K-line logger, flash reader and diagnostics, with an AI assistant through KADO that is free with Gemini. Dark motorsport look with red racing stripes and real screenshots of the app, a download button, feature columns and system requirements. Also known as an ECU tuning software landing page.">
+<meta name="description" content="ME7 AI: a free Windows map editor, live logger, flash reader and diagnostic tool for Bosch ME7.5 engine computers, with an AI assistant through KADO, free with Gemini.">
 <meta property="og:title" content="ME7 AI: tune Bosch ME7.5 on one screen">
 <meta property="og:description" content="Map editor, live logger, flash reader and diagnostics for Bosch ME7.5. Free for Windows.">
 <meta property="og:image" content="img/tune.webp">
@@ -89,6 +89,13 @@ nav .wrap{display:flex;align-items:center;gap:20px;min-height:64px;padding:0 max
 .points svg{width:26px;height:26px;color:var(--red);margin-top:2px}
 .points b{display:block;font-weight:600}
 .points span{color:var(--ink2);font-size:16px}
+.kbadge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 14px;border-radius:999px;background:#17131f;box-shadow:inset 0 0 0 1px #3a2f52;text-decoration:none;color:var(--ink2);font-size:14px;font-weight:600;flex-wrap:wrap}
+.kbadge:hover{box-shadow:inset 0 0 0 1px #8b6cf0}
+.kbadge img{height:24px;width:auto}
+.kbadge img+img{height:15px;margin-right:2px}
+.kfree{color:#c9b8ff}
+.points .kmark{width:28px;height:auto;margin-top:2px}
+.kname{display:flex;align-items:center;gap:8px}.kname img{height:22px;width:auto}
 pre{background:var(--s2);border-radius:12px;padding:14px 16px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace;margin:10px 0 0;color:#e8e8ec}
 /* tools + needs */
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -153,6 +160,7 @@ footer a{color:var(--ink)}
      <a class="btn out" href="#screens">See what it does</a>
     </div>
     <p class="fine">Version 0.1.4 · Windows 10 and 11, 64-bit · free and open source (GPL-3.0)</p>
+    <a class="kbadge" href="#ai"><span>AI through</span><img src="img/kado-mark.png" width="160" height="150" alt=""><img src="img/kado-wordmark.png" width="300" height="68" alt="KADO"><span class="kfree">free with Gemini</span></a>
    </div>
   </div>
   <figure class="shot" style="margin-bottom:0"><img src="img/tune.webp" width="2160" height="1350" alt="ME7 AI showing the KFZW ignition timing map as a red heat grid, with the map list on the left and notes on what the map does on the right."></figure>
@@ -227,10 +235,11 @@ footer a{color:var(--ink)}
 <section class="band ai" id="ai">
  <div class="wrap aigrid">
   <div>
+   <a class="kbadge" href="https://kado.bound.pt" style="margin-bottom:18px"><span>Powered by</span><img src="img/kado-mark.png" width="160" height="150" alt=""><img src="img/kado-wordmark.png" width="300" height="68" alt="KADO"></a>
    <h2>Ask about the map in front of you</h2>
    <p class="muted" style="margin-top:14px;font-size:19px">Press Ask AI on any map. ME7 AI sends the map, its axes, the compare values, your logged samples on it and your engine notes, so the answer is about your file rather than a generic forum reply.</p>
    <div class="points">
-    <div><svg aria-hidden="true"><use href="#i-key"/></svg><p><b>Your own AI account, through Kado</b><span>Sign in with Kado and ME7 AI uses your Google Gemini account. You choose which models it may use and can remove it at any time; ME7 AI never sees your API key.</span></p></div>
+    <div><img class="kmark" src="img/kado-mark.png" width="160" height="150" alt=""><p><b>Your own AI through KADO, free with Gemini</b><span>Sign in with KADO and ME7 AI asks your own Google Gemini account. Gemini's free tier covers questions like these, so it costs you nothing. You choose which models ME7 AI may use and can remove it at any time; ME7 AI never sees your API key.</span></p></div>
     <div><svg aria-hidden="true"><use href="#i-send"/></svg><p><b>Or any AI you like</b><span>Copy the map as text and paste it into Claude, ChatGPT or anything else.</span></p></div>
     <div><svg aria-hidden="true"><use href="#i-term"/></svg><p><b>Claude Desktop and the command line</b><span>ME7 AI runs as an MCP server, so Claude can read maps, compare files, write edited copies, summarise logs and talk to the ECU. The same tools work from a terminal:</span></p></div>
    </div>
@@ -250,7 +259,7 @@ me7ai ecu dtc --port COM3</code></pre>
     <li><b>Computer</b><span>Windows 10 or 11, 64-bit. The installer adds Start-menu and desktop shortcuts and the <code>me7ai</code> command.</span></li>
     <li><b>Cable</b><span>A KKL (K-line) USB cable with an FTDI FT232R chip.</span></li>
     <li><b>ECU</b><span>Bosch ME7.5. The built-in maps fit software 1037362999 and 1037360314 (8N0906018BH, 1.8T). Logging and diagnosis work on other ME7.5 software with an .ecu file.</span></li>
-    <li><b>Internet</b><span>Only for Ask AI. Everything else works offline, in the garage.</span></li>
+    <li><b>Internet</b><span>Only for Ask AI, through KADO (free with Gemini). Everything else works offline, in the garage.</span></li>
    </ul>
    <p class="warn">Keep a full read of your original before changing anything, and log every change. Tuning can damage an engine; you drive it at your own risk.</p>
   </div>
@@ -259,7 +268,7 @@ me7ai ecu dtc --port COM3</code></pre>
    <p class="muted">ME7 AI ships these open-source programs unchanged, so checksums and .ecu files work with nothing to set up. Thanks to their authors.</p>
    <div class="tool"><b>ME7Sum</b><span class="v">1.3.2 · BSD</span><p>Checks and corrects ME7 checksums. By nyetlabs. <a href="https://github.com/nyetlabs/ME7Sum">Source</a></p></div>
    <div class="tool"><b>me7info and me7logger</b><span class="v">0.1.3 · GPL-3.0</span><p>Finds the variables in a bin and logs over the K-line. By nyetlabs. <a href="https://github.com/nyetlabs/me7-logger">Source</a></p></div>
-   <div class="tool"><b>Kado</b><span class="v">optional</span><p>Lets apps use your own AI account, with per-app permission you can revoke. <a href="https://kado.bound.pt">kado.bound.pt</a></p></div>
+   <div class="tool"><b class="kname"><img src="img/kado-mark.png" width="160" height="150" alt="">KADO</b><span class="v">optional · free with Gemini</span><p>Lets apps use your own AI account, with per-app permission you can revoke. <a href="https://kado.bound.pt">kado.bound.pt</a></p></div>
   </div>
  </div>
 </section>
