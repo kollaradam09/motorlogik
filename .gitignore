@@ -24,3 +24,6 @@ __pycache__/
 *.kp
 *.a2l
 *.dam
+
+# pnpm owns the lockfile (pnpm-lock.yaml at the top); npm must not add its own.
+package-lock.json
