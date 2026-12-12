@@ -138,7 +138,7 @@ test("info without a definition lists the maps found in the file; files without 
   assert.equal(i.needsDefinition, true);
   assert.deepEqual([i.maps.source, i.maps.found, i.maps.definition], ["found", 0, null]);
   assert.equal(i.warning, undefined);
-  assert.match(i.note, /describes itself/);
+  assert.match(i.note, /needs the definition for this file.s software/);   // nothing found: say what to do
   const other = join(dir, "other.bin");
   writeFileSync(other, image(512 * KB, { 0x100: "0281001234", 0x120: "1037351234" }));
   const o = await ops.info(other);
@@ -198,20 +198,20 @@ function withFoundMaps(u) {
 }
 
 test("maps the file describes are found, with their real axes and raw values", async () => {
-  const { edcFind } = require("../build/core/edcfind.js");
+  const { findMaps } = require("../build/core/mapfind.js");
   const [u, a, b] = withFoundMaps(image(512 * KB, VAG));
-  const found = edcFind(u);
+  const found = findMaps(u);
   assert.deepEqual(found.map(m => [m.n, m.ny, m.nx, m.a]), [["Map_" + a.toString(16).toUpperCase(), 4, 3, a], ["Map_" + b.toString(16).toUpperCase(), 3, 2, b]]);
   assert.ok(found.every(m => m.found && !m.imported && m.c === "Found maps" && m.f === 1 && m.o === 0));
   // A curve whose input id appears nowhere else is taken as chance, not as a map.
   const lone = image(512 * KB, VAG), dv = new DataView(lone.buffer);
   [0xd9bc, 3, 10, 20, 30, 7, 8, 9].forEach((v, k) => dv.setUint16(0x50000 + 2 * k, v, true));
-  assert.deepEqual(edcFind(lone), []);
+  assert.deepEqual(findMaps(lone), []);
   [0xd9bc, 3, 5, 6, 7, 1, 2, 3].forEach((v, k) => dv.setUint16(0x50100 + 2 * k, v, true));
-  assert.deepEqual(edcFind(lone).map(m => [m.c, m.nx]), [["Found curves", 3], ["Found curves", 3]]);
+  assert.deepEqual(findMaps(lone).map(m => [m.c, m.nx]), [["Found curves", 3], ["Found curves", 3]]);
   // Input ids below 0xC000 are read as program code, not maps.
   for (const at of [0x50000, 0x50100]) dv.setUint16(at, 0x89bc, true);
-  assert.deepEqual(edcFind(lone), []);
+  assert.deepEqual(findMaps(lone), []);
 
   const f = join(dir, "found.bin");
   writeFileSync(f, u);

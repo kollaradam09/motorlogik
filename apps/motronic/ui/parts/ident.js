@@ -42,4 +42,4 @@ function ecuIdent(u) {
 function identWarnings(id) {
  return [id.diesel ? DIESEL : "", id.me7 && !/^M[35]\./.test(id.ecu) ? ME7 : "", id.vag || id.porsche ? "" : NOT_VAG].filter(Boolean);
 }
-if (typeof module === "object" && module.exports) module.exports = {M_SIZES, CHECKED_SIZES, NOT_VAG, DIESEL, ME7, sizeProblem, ecuIdent, identWarnings};
+if (typeof module === "object" && module.exports) module.exports = {SIZES: M_SIZES, M_SIZES, CHECKED_SIZES, NOT_VAG, DIESEL, ME7, sizeProblem, ecuIdent, identWarnings};

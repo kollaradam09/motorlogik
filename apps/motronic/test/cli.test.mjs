@@ -133,7 +133,7 @@ test("info without a definition lists the maps found in the file; files without 
   assert.deepEqual([i.maps.source, i.maps.found, i.maps.definition], ["found", 0, null]);
   assert.equal(i.warning, undefined);
   assert.match(i.note, /ECU M3\.8\.3/);
-  assert.match(i.note, /needs the definition for this file's exact software/);
+  assert.match(i.note, /needs the definition for this file's software/);
   const r0 = run("info", read);
   assert.equal(r0.status, 0, r0.stderr);
   assert.match(r0.stdout, /ECU {10}M3\.8\.3 {2}\(DAMOS30P\)/);

@@ -40,4 +40,4 @@ function ecuIdent(u) {
 function identWarnings(id) {
  return [id.petrol ? PETROL : "", id.vag ? "" : NOT_VAG].filter(Boolean);
 }
-if (typeof module === "object" && module.exports) module.exports = {EDC15_SIZES, NOT_VAG, PETROL, sizeProblem, ecuIdent, identWarnings};
+if (typeof module === "object" && module.exports) module.exports = {SIZES: EDC15_SIZES, EDC15_SIZES, NOT_VAG, PETROL, sizeProblem, ecuIdent, identWarnings};

@@ -1,0 +1,12 @@
+{
+  "name": "bosch-ecu-ai",
+  "private": true,
+  "description": "Map editors for Bosch engine computers in VAG and Porsche cars, one app per ECU family: ME7 AI, EDC15 AI and Motronic AI",
+  "license": "GPL-3.0-only",
+  "author": "Pedro Branco",
+  "scripts": {
+    "fonts": "node core/scripts/fetch-fonts.mjs",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test"
+  }
+}
