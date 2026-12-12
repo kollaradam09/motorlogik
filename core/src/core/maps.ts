@@ -1,26 +1,81 @@
+// @@if me7@@
+// The map engine shared by the command line and the MCP server: the same definitions and
+// decoding the editor page uses (ui/editor_defs.json, copied to build/core/defs.json).
+// @@else@@
 // The map engine shared by the command line and the MCP server (@@ABOUT@@): the
 // same decoding the editor page uses. @@NAME@@ has no built-in maps. It finds the maps a file carries
 // itself (ui/parts/mapfind.js, one per ECU family: raw values, neutral names), and a definition file the
 // user gives (XDF, WinOLS KP or CSV, A2L, DAMOS, converted by xdfkit, read by ui/parts/defmodel.js)
 // names and scales them.
+// @@end@@
 
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 
+// @@if me7@@
+export const SIZE = 0x100000;
+const SW_AT = 0x183c8, PN_AT = 0x111e7;
+/** Software the built-in map addresses were checked against. */
+export const KNOWN_SW = ["1037362999", "1037360314"];
+
+export interface AxisDef { u: string; a?: number | null; w: number; f: number; o: number; l?: string[] }
+// @@else@@
 export interface AxisDef {
   u: string; a?: number | null; w: number; f: number; o: number; l?: string[];
   /** Stored as steps (M3.8): each byte is the gap to the point before, so the points are running sums. */
   steps?: boolean;
 }
+// @@end@@
 export interface MapDef {
   n: string; p: string; t: string; c: string; u: string; a: number; nx: number; ny: number; w: 1 | 2; f: number; o: number; s: boolean;
   d: string; h: string; v: string | null; x?: AxisDef; y?: AxisDef;
+  // @@if me7@@
+  /** Set when the map was found automatically: which checks agreed. */
+  auto?: string;
+  // @@end@@
   /** Set when the map came from a definition file the user gave. */
   imported?: boolean;
+// @@if me7@@
+}
+export interface SensorCode { gain: number; offset: number; max_hPa: number; code: [number, string][] }
+export interface SensorDef { pn: string; p1: number; p2: number; u1: number; u2: number; temp: boolean; src: string }
+interface Defs { cats: string[]; maps: MapDef[]; stock: [number, string][]; sensor: SensorCode; sensors: SensorDef[] }
+
+let defs: Defs | null = null;
+function load(): Defs {
+  if (!defs) defs = JSON.parse(readFileSync(path.join(__dirname, "defs.json"), "utf8")) as Defs;
+  return defs;
+}
+export const categories = () => load().cats;
+export const allMaps = () => load().maps;
+export const sensorCode = () => load().sensor;
+export const sensorDefs = () => load().sensors;
+export function findMap(name: string): MapDef {
+  const m = allMaps().find(x => x.n.toLowerCase() === name.toLowerCase());
+  if (!m) {
+    const near = allMaps().filter(x => x.n.toLowerCase().includes(name.toLowerCase()) || x.p.toLowerCase().includes(name.toLowerCase())).map(x => x.n)
+      .sort((x, y) => Number(!x.toLowerCase().startsWith(name.toLowerCase())) - Number(!y.toLowerCase().startsWith(name.toLowerCase())));
+    throw new Error(`No map called ${name}.` + (near.length ? ` Did you mean ${near.slice(0, 6).join(", ")}?` : " List them with: @@CLI@@ maps"));
+  }
+  return m;
+// @@else@@
   /** Set when the map was found from its own description in the file: raw values, neutral name. */
   found?: boolean;
+// @@end@@
 }
 
+// @@if me7@@
+/* ---------- which maps a file has ---------- */
+// Checked software uses the built-in addresses; with a definition file (XDF, KP, A2L, DAMOS) its
+// addresses; otherwise ui/parts/me7detect.js searches the file and keeps only maps two independent
+// checks agree on. The page uses the same detector.
+export interface Missing { n: string; why: string }
+export interface Catalog { kind: "verified" | "imported" | "auto"; maps: MapDef[]; missing: Missing[]; from?: string; skipped?: Missing[]; me7info?: boolean }
+type Hits = Record<string, { d: number; x: number | null; y: number | null }>;
+interface Detector {
+  me7Detect(T: Uint8Array, maps: MapDef[], sigs: unknown, opts: { me7info?: Hits | null }): { maps: MapDef[]; missing: Missing[] };
+  me7FromModel(model: unknown, builtins: MapDef[]): { maps: MapDef[]; skipped: Missing[] };
+// @@else@@
 /* ---------- identification (ui/parts/ident.js, shared with the page) ---------- */
 interface Ident {
   /** The image sizes this ECU family comes in. */
@@ -28,21 +83,46 @@ interface Ident {
   sizeProblem(n: number, name: string): string;
   ecuIdent(u: Uint8Array): Omit<BinInfo, "size">;
   identWarnings(id: Omit<BinInfo, "size">): string[];
+// @@end@@
 }
+// @@if me7@@
+let detector: Detector | null = null, sigs: unknown = null;
+// @@end@@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
+// @@if me7@@
+const det = () => (detector ??= require(path.join(__dirname, "me7detect.js")) as Detector);
+// @@else@@
 const ident = () => require(path.join(__dirname, "ident.js")) as Ident;
 export const SIZES = (): number[] => ident().SIZES;
 /** Warnings for an image that doesn't look like a read this app is made for (ui/parts/ident.js says which).
  *  Such files still open, with the warnings shown. */
 export const identWarnings = (i: BinInfo): string[] => ident().identWarnings(i);
+// @@end@@
 
+// @@if me7@@
+export const builtinCatalog = (): Catalog => ({ kind: "verified", maps: allMaps(), missing: [] });
+export function detectCatalog(b: Uint8Array, me7info?: Hits | null): Catalog {
+  sigs ??= JSON.parse(readFileSync(path.join(__dirname, "me7sigs.json"), "utf8"));
+  const r = det().me7Detect(b, allMaps(), sigs, { me7info: me7info || null });
+  return { kind: "auto", maps: r.maps, missing: r.missing, me7info: !!me7info };
+// @@else@@
 export interface BinInfo {
   size: number; partNumber: string; hardware: string; software: string; softwareFrom: string;
   /** ECU version and data set, where the file's identification block gives them (M3.8: e.g. "M3.8.3", "DAMOS30P"). */
   ecu?: string; dataset?: string;
   /** What ui/parts/ident.js recognised: a VAG part number, and reads of another ECU family. */
   vag: boolean; porsche?: boolean; diesel?: boolean; petrol?: boolean; me7?: boolean;
+// @@end@@
 }
+// @@if me7@@
+const fits = (m: MapDef) => m.a >= 0 && m.a + m.nx * m.ny * m.w <= SIZE
+  && (["x", "y"] as const).every(k => { const ax = m[k]; return !ax || ax.a == null || ax.a + (k === "x" ? m.nx : m.ny) * ax.w <= SIZE; });
+export function importedCatalog(model: unknown, from: string): Catalog {
+  const r = det().me7FromModel(model, allMaps());
+  const ok = r.maps.filter(fits);
+  if (!ok.length) throw new Error(`${from} has no maps @@NAME@@ can show inside a 1 MB file.`);
+  return { kind: "imported", maps: ok, missing: [], from, skipped: [...r.skipped, ...r.maps.filter(m => !fits(m)).map(m => ({ n: m.n, why: "outside the file" }))] };
+// @@else@@
 export function binInfo(b: Uint8Array): BinInfo {
   return { size: b.length, ...ident().ecuIdent(b) };
 }
@@ -85,15 +165,49 @@ export function importedCatalog(model: unknown, from: string, size?: number): Ca
   const ok = size ? r.maps.filter(m => fits(m, size)) : r.maps;
   if (!ok.length) throw new Error(`${from} has no maps @@NAME@@ can show${size ? ` inside a ${Math.round(size / 1024)} KB file` : ""}.`);
   return { kind: "imported", maps: ok, missing: [], from, found: 0, skipped: [...r.skipped, ...r.maps.filter(m => !ok.includes(m)).map(m => ({ n: m.n, why: "outside the file" }))] };
+// @@end@@
 }
 /** A map of this file by name, or why it isn't there. */
 export function mapIn(cat: Catalog, name: string): MapDef {
   const m = cat.maps.find(x => x.n.toLowerCase() === name.toLowerCase());
   if (m) return m;
+  // @@if me7@@
+  const lost = cat.missing.find(x => x.n.toLowerCase() === name.toLowerCase());
+  if (lost) throw new Error(`@@NAME@@ couldn't confirm where ${lost.n} is in this software (${lost.why}), so it won't read or change it. Give a definition for this software (--def file.xdf / .kp / .a2l) to use it.`);
+  if (cat.kind === "imported" && allMaps().some(x => x.n.toLowerCase() === name.toLowerCase())) throw new Error(`${name.toUpperCase()} isn't in ${cat.from}.`);
+  if (cat.kind === "verified") return findMap(name);
+  // @@else@@
   const sk = cat.skipped.find(x => x.n.toLowerCase() === name.toLowerCase());
   if (sk) throw new Error(`${sk.n} is in ${cat.from}, but @@NAME@@ can't use it (${sk.why}).`);
+  // @@end@@
   const near = cat.maps.filter(x => x.n.toLowerCase().includes(name.toLowerCase())).map(x => x.n);
+// @@if me7@@
+  throw new Error(`No map called ${name} in this file.` + (near.length ? ` Did you mean ${near.slice(0, 6).join(", ")}?` : ""));
+}
+
+/** The built-in stock image (8N0906018BH), holding only the bytes of the known maps. */
+export function stockImage(): Uint8Array {
+  const img = new Uint8Array(SIZE).fill(255);
+  for (const [a, s] of load().stock) img.set(Buffer.from(s, "base64"), a);
+  return img;
+}
+
+export interface BinInfo { size: number; full: boolean; partNumber: string; software: string; known: boolean }
+const ascii = (b: Uint8Array, at: number, n: number) => Buffer.from(b.subarray(at, at + n)).toString("latin1");
+export function binInfo(b: Uint8Array): BinInfo {
+  let sw = ascii(b, SW_AT, 10), pn = ascii(b, PN_AT, 12).trim();
+  if (!/^10373\d{5}$/.test(sw)) sw = (ascii(b, 0, b.length).match(/10373\d{5}/) || [""])[0];
+  if (!/^[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}$/.test(pn)) pn = (ascii(b, 0, b.length).match(/[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}/) || [""])[0];
+  return { size: b.length, full: b.length === SIZE, partNumber: pn, software: sw, known: KNOWN_SW.includes(sw) };
+}
+
+export function readBin(file: string): Uint8Array {
+  const b = new Uint8Array(readFileSync(file));
+  if (b.length !== SIZE) throw new Error(`${path.basename(file)} is ${b.length} bytes. ME7.5 flash images are 1,048,576 bytes (1 MB); use a full read.`);
+  return b;
+// @@else@@
   throw new Error(`No map called ${name} in ${cat.from}.` + (near.length ? ` Did you mean ${near.slice(0, 6).join(", ")}?` : ""));
+// @@end@@
 }
 
 /* ---------- decoding ---------- */
@@ -115,12 +229,16 @@ function axis(buf: Uint8Array, m: MapDef, k: "x" | "y"): { unit: string; values:
   if (!ax || n < 2 && k === "y") return null;
   if (ax.a == null) return { unit: ax.u, values: Array.from({ length: n }, (_, i) => i + 1), index: true };
   const v: number[] = [];
+  // @@if me7@@
+  for (let i = 0; i < n; i++) { const p = ax.a + i * ax.w; v.push((ax.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8)) * ax.f + ax.o); }
+  // @@else@@
   let sum = 0;
   for (let i = 0; i < n; i++) {
     const p = ax.a + i * ax.w, r = ax.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8);
     sum += r;
     v.push((ax.steps ? sum : r) * ax.f + ax.o);
   }
+  // @@end@@
   return { unit: ax.u, values: v.map(x => +x.toFixed(4)), index: false };
 }
 /** Decimals worth showing for a factor and magnitude. */
@@ -188,8 +306,13 @@ export function mapCells(buf: Uint8Array, m: MapDef, fn: (v: number, row: number
 }
 
 export interface MapDiff { name: string; title: string; category: string; cells: number; total: number; maxChange: number; unit: string }
+// @@if me7@@
+/** The known maps that differ between two images. */
+export function compare(a: Uint8Array, b: Uint8Array, ca: Catalog = builtinCatalog(), cb: Catalog = ca): MapDiff[] {
+// @@else@@
 /** The defined maps that differ between two images. */
 export function compare(a: Uint8Array, b: Uint8Array, ca: Catalog, cb: Catalog = ca): MapDiff[] {
+// @@end@@
   const out: MapDiff[] = [];
   for (const m of ca.maps) {
     // The same map in the other file: by name, and only if it has the same size and scaling there.
@@ -204,18 +327,32 @@ export function compare(a: Uint8Array, b: Uint8Array, ca: Catalog, cb: Catalog =
   }
   return out;
 }
+// @@if me7@@
+/** Byte ranges that differ anywhere in the images, and how many fall outside the known maps. */
+export function byteDiff(a: Uint8Array, b: Uint8Array, maps: MapDef[] = allMaps()): { bytes: number; ranges: number; outsideMaps: number } {
+  const inMap = new Uint8Array(SIZE);
+// @@else@@
 /** Byte ranges that differ anywhere in the images, and how many fall outside the defined maps. */
 export function byteDiff(a: Uint8Array, b: Uint8Array, maps: MapDef[]): { bytes: number; ranges: number; outsideMaps: number; sizesDiffer: boolean } {
   const n = Math.min(a.length, b.length), inMap = new Uint8Array(n);
+// @@end@@
   for (const m of maps) {
     inMap.fill(1, m.a, m.a + m.nx * m.ny * m.w);
     for (const ax of [m.x, m.y]) if (ax?.a != null) inMap.fill(1, ax.a, ax.a + (ax === m.x ? m.nx : m.ny) * ax.w);
   }
   let bytes = 0, ranges = 0, outside = 0, prev = false;
+  // @@if me7@@
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+  // @@else@@
   for (let i = 0; i < n; i++) {
+  // @@end@@
     const d = a[i] !== b[i];
     if (d) { bytes++; if (!inMap[i]) outside++; if (!prev) ranges++; }
     prev = d;
   }
+  // @@if me7@@
+  return { bytes, ranges, outsideMaps: outside };
+  // @@else@@
   return { bytes, ranges, outsideMaps: outside, sizesDiffer: a.length !== b.length };
+  // @@end@@
 }

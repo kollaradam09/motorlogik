@@ -1,0 +1,33 @@
+{
+ "NAME": "ME7 AI",
+ "H1": "ME7 <em>AI</em>",
+ "CLI": "me7ai",
+ "PKG": "me7-ai",
+ "ENV": "ME7AI",
+ "KEY": "me7",
+ "GLOBAL": "ME7",
+ "COLOR": "#d10a0a",
+ "MCP_DEF": "Optional: a definition for this software (XDF, WinOLS KP or CSV, A2L or DAMOS). Without it, software @@NAME@@ hasn't checked gets only the maps it could find automatically.",
+ "MCP_BIN_INFO": "Part number and software version of a 1 MB ME7.5 flash image, and which maps @@NAME@@ found in it: checked built-in maps, maps from a definition, or maps found automatically (with the ones left out and why). Call this first for any file, and tell the user when maps were found automatically.",
+ "OUTSIDE": "checksums, code, or maps @@NAME@@ doesn't list",
+ "KADO_ABOUT": "a Bosch ME7.5 engine computer (VW/Audi 1.8T)",
+ "COLOUR_NOTE": "racing red on white by day, red on black by night",
+ "THEME_PRI": "--pri:light-dark(@@COLOR@@,#ff2d20);--onpri:#fff;--pc:light-dark(#ffe2de,#3a0b08);--onpc:light-dark(#5c0000,#ffd9d5);",
+ "THEME_HI": "light-dark(#b80000,#ff3b30)",
+ "features": [
+  "me7"
+ ],
+ "tools": [
+  "me7sum",
+  "me7-logger",
+  "xdfkit"
+ ],
+ "pageData": {
+  "SIGS": "ui/me7sigs.json"
+ },
+ "coreFiles": {
+  "defs.json": "ui/editor_defs.json",
+  "me7sigs.json": "ui/me7sigs.json",
+  "me7detect.js": "ui/parts/me7detect.js"
+ }
+}

@@ -4,11 +4,26 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import * as ops from "../core/ops.js";
 import { mapText, CellEdit, MapDef } from "../core/maps.js";
+// @@if me7@@
+import { readFile } from "node:fs/promises";
+// @@end@@
 
 const VERSION = (() => { try { return JSON.parse(readFileSync(path.join(__dirname, "../../package.json"), "utf8")).version as string; } catch { return "?"; } })();
 
+// @@if me7@@
+const HELP = `@@CLI@@ ${VERSION}: maps, logs and the ECU for Bosch ME7.5, from the command line.
+// @@else@@
 const HELP = `@@CLI@@ ${VERSION}: maps and the ECU for @@ABOUT@@, from the command line.
+// @@end@@
 
+// @@if me7@@
+Files
+  @@CLI@@ info <file.bin>                    part number, software, and which maps @@NAME@@ found in it
+  @@CLI@@ maps [category] [--file f.bin]     the maps @@NAME@@ knows, or the ones found in a file
+  @@CLI@@ map <file.bin> <MAP>               one map as a table, with its axes
+  @@CLI@@ diff <a.bin> <b.bin>               which maps differ, and bytes changed outside them
+  @@CLI@@ set <file.bin> <MAP> <changes> -o <out.bin>
+// @@else@@
 @@HELP_ABOUT@@
 
 Files (@@HELP_FILES@@)
@@ -18,17 +33,42 @@ Files (@@HELP_FILES@@)
   @@CLI@@ map <file.bin> <MAP> [--def d]          one map as a table, with its axes
   @@CLI@@ diff <a.bin> <b.bin> [--def d]          which maps differ, and bytes changed outside them
   @@CLI@@ set <file.bin> <MAP> <changes> [--def d] -o <out.bin>
+// @@end@@
         changes: row,col=value ...  (1-based; one index for one-row maps; a bare value for a single value)
                  or --scale 1.05, --add 2, --set 0
+  // @@if me7@@
+        The input file is never changed. Checksums are not fixed: run ME7Sum before flashing.
+  @@CLI@@ sensor <file.bin> [<part> | kPa:V,kPa:V] [-o <out.bin>]
+                                           MAP sensor scaling (DSLGRAD, DSLOFS): what the file reads now,
+                                           what a Bosch part or data-sheet end points need, and with -o, write it
+  @@CLI@@ log <log.csv>                      summary of a log and what to look at
+  @@CLI@@ ecu-def <file.bin> [-o out.ecu] [--me7info path]
+                                           .ecu logging definition, made by me7info (nyetlabs/me7-logger)
+  // @@else@@
         The input file is never changed. Checksums are NOT fixed: correct them with
         @@CHECKSUM_TOOL@@ before flashing.
+  // @@end@@
 
+// @@if me7@@
+Software @@NAME@@ hasn't checked: maps are found automatically, and only where independent checks
+agree; the rest are left out (info lists them). Add --def <definition> to info, maps, map, diff and
+set to use your own definition instead: XDF, WinOLS KP or CSV, A2L or DAMOS (read with xdfkit).
+
+ECU (--port COM3, or --port sim for the simulated ECU)
+// @@else@@
 ECU (--port COM3, or --port sim for the simulated ECU).
 @@KW1281@@
+// @@end@@
   @@CLI@@ ports                              serial ports; FTDI cables are marked
   @@CLI@@ ecu id --port P                    identification
   @@CLI@@ ecu dtc --port P [--clear]         fault codes (and clear them)
   @@CLI@@ ecu group <n> --port P             a measuring-value group
+  // @@if me7@@
+  @@CLI@@ ecu read --port P [-o folder] [--baud 124800]
+                                           full flash read to a .bin
+  @@CLI@@ ecu log --port P [--ecu file.ecu] [--seconds 30] [--sps 10] [-o folder]
+                                           log variables to CSV
+  // @@end@@
 
   @@CLI@@ mcp                                run as an MCP server (stdio) for Claude Desktop
   Add --json to any command for machine-readable output.`;
@@ -36,7 +76,11 @@ ECU (--port COM3, or --port sim for the simulated ECU).
 interface Args { pos: string[]; flags: Record<string, string | true> }
 function parse(argv: string[]): Args {
   const pos: string[] = [], flags: Record<string, string | true> = {};
+  // @@if me7@@
+  const takesValue = new Set(["o", "out", "port", "baud", "seconds", "sps", "ecu", "me7info", "scale", "add", "set", "def", "file"]);
+  // @@else@@
   const takesValue = new Set(["o", "out", "port", "scale", "add", "set", "def", "file"]);
+  // @@end@@
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const m = a.match(/^--?([a-z0-9-]+)(?:=(.*))?$/i);
@@ -80,25 +124,48 @@ async function main(argv: string[]): Promise<number> {
     case "mcp": { const { serve } = await import("./mcp.js"); await serve(VERSION); return 0; }
     case "info": {
       const r = await ops.info(need(rest[0], "the .bin file"), str(flags.def));
+      // @@if me7@@
+      const miss = r.maps.missing.map(x => `    ${x.n.padEnd(10)} ${x.why}`);
+      out(r, [`${path.basename(r.file)}`, `  Part number  ${r.partNumber || "not found"}`, `  Software     ${r.software || "not found"}`, `  Maps         ${r.maps.found}${r.maps.source === "auto" ? ` found automatically (${r.maps.auto.length})` : r.maps.source === "imported" ? " from " + r.maps.definition : " (checked)"}`,
+        `  ${r.note}`, ...(miss.length ? ["  Left out:", ...miss] : [])].join("\n"));
+      // @@else@@
       out(r, [`${path.basename(r.file)} (${r.sizeKB} KB)`, `  Part number  ${r.partNumber || "not found"}`, `  Hardware     ${r.hardware || "not found"}`,
         `  Software     ${r.software || "not found"}${r.softwareFrom === "next to the hardware number" ? "  (next to the hardware number)" : ""}`,
         ...(r.ecu !== undefined ? [`  ECU          ${r.ecu ? r.ecu + (r.dataset ? "  (" + r.dataset + ")" : "") : "not found"}`] : []),
         `  Maps         ${r.maps.definition ? `${r.maps.named} from ${r.maps.definition}, plus ${r.maps.found} found in the file` : r.maps.found ? `${r.maps.found} found in the file (${r.maps.foundMaps} maps, ${r.maps.foundCurves} curves), raw values` : "none found: give the definition for this software with --def"}`, `  ${r.note}`,
         ...(r.warning ? [`  Warning: ${r.warning}`] : [])].join("\n"));
+      // @@end@@
       return 0;
     }
     case "maps": {
+      // @@if me7@@
+      const r = await ops.listMaps(rest[0], str(flags.file), str(flags.def));
+      out(r, r.map(m => `${m.name.padEnd(10)} ${m.category.padEnd(11)} ${m.size.padStart(5)}  ${m.title}${m.unit ? ` (${m.unit})` : ""}${m.auto ? "  [auto]" : ""}`).join("\n"));
+      // @@else@@
       const r = await ops.listMaps(str(flags.def), rest[0], str(flags.file));
       out(r, r.map(m => `${m.name.padEnd(16)} ${m.category.padEnd(14)} ${m.size.padStart(5)}  ${m.address.padStart(8)}  ${m.title}${m.unit ? ` (${m.unit})` : ""}`).join("\n"));
+      // @@end@@
       return 0;
     }
     case "map": {
+      // @@if me7@@
+      const r = await ops.getMap(need(rest[0], "the .bin file"), need(rest[1], "the map name"), str(flags.def));
+      out(r, `${mapText(r)}\n\n${r.description}\nTip: ${r.advice}${"caution" in r ? `\nCaution: ${r.caution} (${r.foundBy})` : ""}`);
+      // @@else@@
       const file = need(rest[0], "the .bin file"), name = need(rest[1], "the map name");
       const r = await ops.getMap(file, name, str(flags.def));
       out(r, `${mapText(r)}\n\nAddress ${r.address}, from ${r.definition}.${r.description ? "\n" + r.description : ""}${r.foundNote ? "\n" + r.foundNote : ""}${r.warning ? "\nWarning: " + r.warning : ""}`);
+      // @@end@@
       return 0;
     }
     case "diff": {
+      // @@if me7@@
+      const r = await ops.compareFiles(need(rest[0], "the first .bin"), need(rest[1], "the second .bin"), str(flags.def));
+      const lines = [`${path.basename(r.a.file)} (${r.a.software}) → ${path.basename(r.b.file)} (${r.b.software})`];
+      if (!r.maps.length) lines.push("  No known map differs.");
+      for (const m of r.maps) lines.push(`  ${m.name.padEnd(10)} ${String(m.cells).padStart(4)}/${String(m.total).padEnd(4)} cells, largest change ${fmt(m.maxChange, 3)} ${m.unit}  ${m.title}`);
+      lines.push(`  ${r.bytes.bytes} bytes differ in ${r.bytes.ranges} place${r.bytes.ranges === 1 ? "" : "s"}; ${r.bytes.outsideMaps} of them outside the known maps${r.bytes.outsideMaps ? " (@@OUTSIDE@@)" : ""}.`);
+      // @@else@@
       const a = need(rest[0], "the first .bin"), b = need(rest[1], "the second .bin");
       const r = await ops.compareFiles(a, b, str(flags.def));
       const lines = [`${path.basename(r.a.file)} (${r.a.software || "software not found"}) → ${path.basename(r.b.file)} (${r.b.software || "software not found"}), maps from ${r.definition}`];
@@ -106,24 +173,82 @@ async function main(argv: string[]): Promise<number> {
       for (const m of r.maps) lines.push(`  ${m.name.padEnd(16)} ${String(m.cells).padStart(4)}/${String(m.total).padEnd(4)} cells, largest change ${fmt(m.maxChange, 3)} ${m.unit}  ${m.title}`);
       lines.push(`  ${r.bytes.bytes} bytes differ in ${r.bytes.ranges} place${r.bytes.ranges === 1 ? "" : "s"}; ${r.bytes.outsideMaps} of them outside the maps${r.bytes.outsideMaps ? " (@@OUTSIDE@@)" : ""}.`);
       if (r.bytes.sizesDiffer) lines.push("  The files have different sizes: only the length they share was compared.");
+      // @@end@@
       if (r.note) lines.push("  " + r.note);
       out(r, lines.join("\n"));
       return 0;
     }
     case "set": {
+      // @@if me7@@
+      const input = need(rest[0], "the .bin file"), m = await ops.mapFor(input, need(rest[1], "the map name"), str(flags.def)), output = need(str(flags.o) ?? str(flags.out), "-o <out.bin>");
+      // @@else@@
       const input = need(rest[0], "the .bin file"), name = need(rest[1], "the map name"), def = str(flags.def);
       const output = need(str(flags.o) ?? str(flags.out), "-o <out.bin>"), m = await ops.mapFor(input, name, def);
+      // @@end@@
       const change: ops.Change = { map: m.n };
       if (flags.scale != null) change.scale = +str(flags.scale)!;
       else if (flags.add != null) change.add = +str(flags.add)!;
       else if (flags.set != null) change.set = +str(flags.set)!;
       else change.cells = cellEdits(m, rest.slice(2));
       if (!change.cells?.length && change.scale == null && change.add == null && change.set == null) throw new Error("Say what to change: row,col=value, or --scale, --add or --set.");
+      // @@if me7@@
+      const r = await ops.editFile(input, output, [change], str(flags.def));
+      // @@else@@
       const r = await ops.editFile(input, output, [change], def);
+      // @@end@@
       const ch = r.results[0].changed;
       out(r, [`${m.n}: ${ch.length} cell${ch.length === 1 ? "" : "s"} changed → ${r.output}`,
         ...ch.slice(0, 20).map(c => `  row ${c.row}, col ${c.col}: ${fmt(c.from, 4)} → ${fmt(c.to, 4)}${c.clamped ? "  (clamped to the map's range)" : ""}`),
         ...(ch.length > 20 ? [`  … and ${ch.length - 20} more`] : []), r.warning].join("\n"));
+    // @@if me7@@
+      return 0;
+    }
+    case "sensor": {
+      const file = need(rest[0], "the .bin file"), q = rest[1], output = str(flags.o) ?? str(flags.out);
+      const hpa = (x: number) => `${fmt(x, 1)} hPa`;
+      if (output) {
+        const r = ops.setSensor(file, output, need(q, "the sensor: a Bosch part number, or kPa:V,kPa:V"));
+        out(r, [`MAP sensor ${r.sensor} → ${r.output}`,
+          `  DSLGRAD ${fmt(r.changed.DSLGRAD.from, 3)} → ${fmt(r.changed.DSLGRAD.to, 3)} hPa/V`,
+          `  DSLOFS  ${fmt(r.changed.DSLOFS.from, 3)} → ${fmt(r.changed.DSLOFS.to, 3)} hPa`,
+          `  Reads ${hpa(r.range.fromHpa)} to ${hpa(r.range.toHpa)}${r.range.capped ? ` (the sensor goes to ${hpa(r.range.sensorTopHpa)}; the ECU stops there)` : ""}`,
+          ...r.notes.map(n => `  ${n}`), r.warning].join("\n"));
+        return 0;
+      }
+      const r = ops.sensorInfo(file, q), n = r.now;
+      const lines = [`${path.basename(r.file)} (${r.software})`,
+        `  Now     DSLGRAD ${fmt(n.gain, 3)} hPa/V, DSLOFS ${fmt(n.offset, 3)} hPa: reads ${hpa(n.readsAt040V)} at 0.40 V and ${hpa(n.readsAt465V)} at 4.65 V${n.readsAt465V >= r.ecuCeilingHpa ? " (the ECU's limit)" : ""}`,
+        `          ${n.matches.length ? `matches ${n.matches.join(", ")}` : "matches none of the listed sensors"}`];
+      if (r.plan) {
+        const p = r.plan;
+        lines.push(`  ${p.sensor}: ${p.curve.p1} to ${p.curve.p2} kPa at ${p.curve.u1} to ${p.curve.u2} V (${p.source})`,
+          `  Needs   DSLGRAD ${fmt(p.scaling.gain, 3)} hPa/V, DSLOFS ${fmt(p.scaling.offset, 3)} hPa`,
+          `  Reads ${hpa(p.range.fromHpa)} to ${hpa(p.range.toHpa)}${p.range.capped ? ` (the sensor goes to ${hpa(p.range.sensorTopHpa)})` : ""}`,
+          `  Write it with: @@CLI@@ sensor <file.bin> "${p.sensor === "from data sheet" ? q : p.sensor}" -o <out.bin>`);
+      } else {
+        lines.push("", "  Bosch sensors @@NAME@@ knows:");
+        for (const x of r.sensors) lines.push(`    ${x.pn}  ${String(x.p1).padStart(3)} to ${x.p2} kPa, ${x.u1.toFixed(2)} to ${x.u2.toFixed(2)} V${x.temp ? ", with air temperature" : ""}`);
+      }
+      lines.push("", ...r.notes.map(t => `  ${t}`));
+      out(r, lines.join("\n"));
+      return 0;
+    }
+    case "log": {
+      const r = ops.logSummary(need(rest[0], "the log file"));
+      const s = r.stats, row = (k: string, label: string) => (s[k] ? `  ${label.padEnd(18)} ${fmt(s[k].min)} to ${fmt(s[k].max)} ${s[k].unit}` : null);
+      const mark = { ok: "ok   ", watch: "watch", problem: "FIX  " };
+      out(r, [`${path.basename(r.file)}: ${r.rows} samples over ${fmt(r.seconds, 1)} s (${fmt(r.rate, 1)} a second), ${r.channels.length} variables`,
+        row("rpm", "Engine speed"), row("boost", "Boost"), row("load", "Load"), row("lambda", "Lambda"), row("timing", "Timing"),
+        row("wastegate", "Wastegate duty"), row("intakeAir", "Intake air"),
+        r.wot ? `  Full throttle      ${r.wot.seconds} s, ${r.wot.rpmFrom} to ${r.wot.rpmTo} rpm` : null,
+        "", ...r.findings.map(f => `${mark[f.level]} ${f.text}`)].filter(x => x !== null).join("\n"));
+      return 0;
+    }
+    case "ecu-def": {
+      const bin = need(rest[0], "the .bin file"), o = str(flags.o) ?? str(flags.out) ?? path.basename(bin).replace(/\.bin$/i, "") + ".ecu";
+      const r = await ops.makeEcuDef(bin, o, str(flags.me7info));
+      out(r, `Wrote ${r.output}${r.log ? "\n" + r.log : ""}`);
+    // @@end@@
       return 0;
     }
     case "ports": {
@@ -135,15 +260,45 @@ async function main(argv: string[]): Promise<number> {
       const sub = rest[0];
       if (sub === "id") {
         const r = await ops.withEcu(port, "diag", s => s.identify(), trace);
+        // @@if me7@@
+        out(r, `Part number  ${r.partNumber}\nComponent    ${r.component}\nSoftware     ${r.software || "not reported"}`);
+        // @@else@@
         out(r, `Part number  ${r.partNumber || "not reported"}\nComponent    ${r.component || "not reported"}\nSoftware     ${r.software || "not reported"}`);
+        // @@end@@
       } else if (sub === "dtc") {
         const r = await ops.withEcu(port, "diag", s => (flags.clear ? s.clearDtcs() : s.readDtcs()), trace);
         out(r, (flags.clear ? "Cleared. Codes still stored:\n" : "") + (r.length ? r.map(d => `${d.code}  ${String(d.vag).padStart(5)}  ${d.text}`).join("\n") : "No fault codes."));
       } else if (sub === "group") {
         const n = +need(rest[1], "the group number");
         const r = await ops.withEcu(port, "diag", s => s.readGroup(n), trace);
+      // @@if me7@@
+        out(r, `Group ${n}${r.info ? ": " + r.info.name : ""}\n` + r.values.map((v, i) => `  ${(r.info?.fields[i] ?? `Field ${i + 1}`).padEnd(28)} ${v.value} ${v.unit}`).join("\n"));
+      } else if (sub === "read") {
+        const dir = str(flags.o) ?? str(flags.out) ?? ".", baud = +(str(flags.baud) ?? 124800);
+        let last = 0;
+        const r = await ops.withEcu(port, "read", s => s.readFlash(path.resolve(dir), baud, p => {
+          if (json || Date.now() - last < 1000) return;
+          last = Date.now();
+          process.stderr.write(`\r${Math.floor(p.done / 1024)} of ${Math.floor(p.total / 1024)} KB · ${(p.bytesPerSec / 1024).toFixed(1)} KB/s   `);
+        }), trace);
+        if (!json) process.stderr.write("\n");
+        out(r, `Read complete: ${r.path}\n  ${r.partNumber} · software ${r.software} · ${Math.round(r.seconds)} s${r.matchesEcu ? "" : "\n  The image's identification doesn't match what the ECU reported: check the file before using it."}`);
+      } else if (sub === "log") {
+        const ecuText = flags.ecu ? await readFile(str(flags.ecu)!, "utf8") : undefined;
+        const secs = +(str(flags.seconds) ?? 30), dir = str(flags.o) ?? str(flags.out) ?? ".";
+        const r = await ops.withEcu(port, "diag", s => new Promise<{ file: string; names: string[]; missing: string[]; rows: number }>((resolve, reject) => {
+          let rows = -3, info: Awaited<ReturnType<typeof s.startLog>> | null = null;
+          s.startLog({ ecuText, sps: +(str(flags.sps) ?? 10), dir: path.resolve(dir) }, t => { rows += t.split("\n").length - 1; if (!json) process.stderr.write(`\r${Math.max(0, rows)} samples   `); },
+            err => (err ? reject(new Error(err)) : resolve({ ...info!, rows: Math.max(0, rows) })))
+            .then(x => { info = x; setTimeout(() => s.stopLog(), secs * 1000); }, reject);
+        }), trace);
+        if (!json) process.stderr.write("\n");
+        out(r, `Logged ${r.rows} samples of ${r.names.length} variables to ${r.file}${r.missing.length ? `\n  Not in the .ecu file: ${r.missing.join(", ")}` : ""}`);
+      } else throw new Error("ecu needs id, dtc, group, read or log. See: @@CLI@@ help");
+      // @@else@@
         out(r, `Group ${n}\n` + r.values.map((v, i) => `  ${`Field ${i + 1}`.padEnd(10)} ${v.value} ${v.unit}`).join("\n"));
       } else throw new Error("ecu needs id, dtc or group. See: @@CLI@@ help");
+      // @@end@@
       return 0;
     }
     default:

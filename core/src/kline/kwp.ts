@@ -1,7 +1,12 @@
+// @@if me7@@
+// KWP2000 (ISO 14230) over the K-line, the way the ME7.5 speaks it after a 5-baud wake-up
+// of address 01. Frames: format byte 0x80|len, target 0x10, source 0xF1, data, checksum.
+// @@else@@
 // KWP2000 (ISO 14230) over the K-line after a 5-baud wake-up of address 01 (the engine ECU).
 // Frames: format byte 0x80|len, target 0x10, source 0xF1, data, checksum.
 // KWP2000 only: KW1281, which many older VAG ECUs talk, isn't supported. Not yet tested on
 // @@ECUS@@.
+// @@end@@
 
 import { ByteQueue, KlineTimeout, Transport, hex, sleep } from "./transport.js";
 
@@ -33,6 +38,32 @@ export class NegativeResponse extends Error {
     this.name = "NegativeResponse";
   }
 }
+// @@if me7@@
+
+/**
+ * ME7 security access key, ported from NefMoto's ME7 ECU Flasher (GPLv3,
+ * Communication/KWP2000Actions.cs, GenerateVAGExternalRAMSendKey): five rounds of
+ * shift left, and when the top bit was set, set bit 0 and XOR with key table entry 0x3F.
+ */
+export function me7Key(seed: number): number {
+  let key = seed >>> 0;
+  for (let i = 0; i < 5; i++) {
+    if (key >= 0x80000000) key = (((key << 1) | 1) ^ 0x5fbd5dbd) >>> 0;
+    else key = (key << 1) >>> 0;
+  }
+  return key;
+}
+
+/** KWP2000 baud byte XXXYYYYY: baud = 2^X × (Y + 32) × 6400 / 32. */
+export function baudByte(baud: number): number {
+  for (let x = 0; x < 8; x++) {
+    const y = Math.round(baud / 200 / 2 ** x) - 32;
+    if (y >= 0 && y < 32) return (x << 5) | y;
+  }
+  throw new RangeError(`${baud} baud can't be expressed as a KWP2000 baud byte.`);
+}
+export const baudFromByte = (b: number) => 2 ** (b >> 5) * ((b & 31) + 32) * 200;
+// @@end@@
 
 /** Wraps service data in a KWP2000 frame with physical addressing and checksum. */
 export function frame(data: Uint8Array, target = ECU_ADDR, source = TESTER_ADDR): Uint8Array {
@@ -153,5 +184,68 @@ export class Kwp {
   readDtcs() { return this.request([0x18, 0x02, 0xff, 0x00]); }
   clearDtcs() { return this.request([0x14, 0xff, 0x00]); }
   readGroup(n: number) { return this.request([0x21, n]).then(r => r.slice(2)); }
+  // @@if me7@@
+  readMemory(addr: number, len: number) {
+    if (len < 1 || len > 254) throw new RangeError("readMemory length must be 1 to 254 bytes.");
+    return this.request([0x23, (addr >> 16) & 0xff, (addr >> 8) & 0xff, addr & 0xff, len]).then(r => r.slice(1));
+  }
+  // @@end@@
   stopCommunication() { return this.request([0x82]); }
+  // @@if me7@@
+
+  // Services used for reading the flash.
+  /**
+   * Starts a session at a new line speed. The request goes out at the current speed; the
+   * reply says the speed the ECU switched to (no baud byte means the default, 10400), and
+   * the tester follows straight away, as NefMoto does.
+   */
+  async startSessionAt(mode: number, baud: number | null): Promise<number> {
+    const r = await this.request(baud ? [0x10, mode, baudByte(baud)] : [0x10, mode]);
+    const now = r.length >= 3 ? baudFromByte(r[2]) : 10400;
+    if (now !== this.baud) {
+      await this.t.setBaud(now);
+      this.baud = now;
+      this.trace("info", `Line speed now ${now} baud.`);
+    }
+    this.p3 = 55; // a new session starts with default timing
+    return now;
+  }
+
+  /** Seed and key login (27 01 / 27 02). Throws NegativeResponse if the ECU refuses. */
+  async securityAccess(): Promise<void> {
+    const r = await this.request([0x27, 0x01]);
+    if (r.length < 6) throw new Error("The ECU sent a seed shorter than 4 bytes.");
+    const seed = ((r[2] << 24) | (r[3] << 16) | (r[4] << 8) | r[5]) >>> 0;
+    if (seed === 0) { this.trace("info", "Seed 0: already logged in."); return; }
+    const key = me7Key(seed);
+    const ok = await this.request([0x27, 0x02, key >>> 24, (key >>> 16) & 0xff, (key >>> 8) & 0xff, key & 0xff]);
+    if (ok[2] !== 0x34) throw new Error(`The ECU answered the key with ${hex(ok)} instead of access granted.`);
+    this.trace("info", "Security access granted.");
+  }
+
+  /** Reads the timing limits (83 00) and sets them (83 03), so the gaps between messages can shrink. */
+  async negotiateTiming(): Promise<void> {
+    const lim = await this.request([0x83, 0x00]);
+    if (lim.length < 7) return;
+    const [p2min, p2max, p3min, p3max, p4min] = Array.from(lim.slice(2, 7));
+    // P2 max at least P2 min + 13 ms, P3 max at least P3 min + 13 ms (NefMoto's interval rules).
+    const p2maxSet = Math.max(p2max, Math.ceil((p2min * 0.5 + 13) / 25));
+    const p3maxSet = Math.max(p3max, Math.ceil((p3min * 0.5 + 13) / 250));
+    await this.request([0x83, 0x03, p2min, p2maxSet, p3min, p3maxSet, p4min]);
+    this.p3 = Math.max(p3min * 0.5, 5);
+    this.trace("info", `Timing set: P2 ${p2min * 0.5}–${p2maxSet * 25} ms, P3 from ${this.p3} ms.`);
+  }
+
+  /** RequestUpload (35): asks to read `size` bytes from `addr`, uncompressed. */
+  requestUpload(addr: number, size: number) {
+    return this.request([0x35, (addr >> 16) & 0xff, (addr >> 8) & 0xff, addr & 0xff, 0x00, (size >> 16) & 0xff, (size >> 8) & 0xff, size & 0xff]);
+  }
+  /** TransferData (36) during an upload: returns the next block the ECU sends. */
+  async transferData(): Promise<Uint8Array> {
+    const r = await this.request([0x36]);
+    if (r.length < 2) throw new Error("The ECU's transfer reply carried no data.");
+    return r.slice(1);
+  }
+  transferExit() { return this.request([0x37]); }
+  // @@end@@
 }

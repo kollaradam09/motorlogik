@@ -1,18 +1,34 @@
 // @@NAME@@ desktop app: main process.
+// @@if me7@@
+// The page (build/renderer/index.html) is the same one published as a Claude artifact.
+// It talks to the computer through a small "desktop" API (files, programs, folders),
+// which preload.ts exposes and this file implements over IPC.
+import { app, BrowserWindow, ipcMain, nativeImage, shell, IpcMainInvokeEvent } from "electron";
+import { ChildProcess, exec, spawn } from "node:child_process";
+import { existsSync, promises as fs } from "node:fs";
+// @@else@@
 // The page (build/renderer/index.html) also runs on its own in a browser.
 // It talks to the computer through a small "desktop" API (files, folders, the definition
 // converter, the ECU), which preload.ts exposes and this file implements over IPC.
 import { app, BrowserWindow, ipcMain, nativeImage, shell } from "electron";
 import { promises as fs } from "node:fs";
+// @@end@@
 import * as os from "node:os";
 import * as path from "node:path";
 import { EcuSession } from "../kline/session.js";
 import { explainedError, Op } from "../kline/errors.js";
 import * as kado from "./kado.js";
+// @@if me7@@
+import { convertDefinition, me7infoHits } from "../core/tools.js";
+// @@else@@
 import { convertDefinition } from "../core/tools.js";
+// @@end@@
 
 const PROTOCOL = "@@CLI@@";
 let win: BrowserWindow | null = null;
+// @@if me7@@
+const procs = new Map<string, ChildProcess>();
+// @@end@@
 
 /** Expands a leading ~ to the home folder, as the page writes "~/Documents/@@NAME@@". */
 function expand(p: unknown): string {
@@ -50,7 +66,15 @@ function createWindow(): void {
     e.preventDefault();
     if (url.startsWith("https://")) shell.openExternal(url);
   });
+  // @@if me7@@
+  win.on("closed", () => {
+    win = null;
+    for (const p of procs.values()) p.kill();
+    procs.clear();
+  });
+  // @@else@@
   win.on("closed", () => { win = null; });
+  // @@end@@
 }
 
 /* ---------- files ---------- */
@@ -78,6 +102,29 @@ ipcMain.handle("fs:list", async (_e, p: string) => {
 });
 ipcMain.handle("shell:showItemInFolder", async (_e, p: string) => shell.showItemInFolder(path.resolve(expand(p))));
 
+// @@if me7@@
+/* ---------- programs (me7logger, ME7Sum) ---------- */
+ipcMain.handle("cp:exec", (_e, cmd: string, opts?: { timeout?: number; cwd?: string }) =>
+  new Promise(resolve => {
+    exec(cmd, { timeout: opts?.timeout ?? 60000, cwd: opts?.cwd ? expand(opts.cwd) : undefined, windowsHide: true, maxBuffer: 16 << 20 }, (err, stdout, stderr) => {
+      const code = err ? (typeof (err as { code?: unknown }).code === "number" ? (err as { code: number }).code : 1) : 0;
+      resolve({ code, stdout: String(stdout), stderr: String(stderr) || (err && !stderr ? err.message : "") });
+    });
+  }));
+
+ipcMain.handle("cp:spawn", (e: IpcMainInvokeEvent, id: string, cmd: string, args: string[], opts?: { cwd?: string }) => {
+  const send = (type: string, data?: unknown) => { if (!e.sender.isDestroyed()) e.sender.send("cp:event", { id, type, data }); };
+  const p = spawn(expand(cmd), Array.isArray(args) ? args.map(String) : [], { cwd: opts?.cwd ? expand(opts.cwd) : undefined, windowsHide: true });
+  procs.set(id, p);
+  p.stdout?.on("data", d => send("stdout", d.toString("utf8")));
+  p.stderr?.on("data", d => send("stderr", d.toString("utf8")));
+  p.on("error", err => { procs.delete(id); send("error", { message: err.message }); });
+  p.on("exit", code => { procs.delete(id); send("exit", code); });
+  return { pid: p.pid ?? null };
+});
+ipcMain.handle("cp:kill", (_e, id: string) => { procs.get(id)?.kill(); });
+
+// @@end@@
 /* ---------- window ---------- */
 ipcMain.handle("app:setIcon", (_e, dataUrl: string) => { win?.setIcon(nativeImage.createFromDataURL(dataUrl)); });
 ipcMain.handle("app:info", () => ({
@@ -85,10 +132,31 @@ ipcMain.handle("app:info", () => ({
   // How Claude Desktop and the command line start @@NAME@@'s CLI / MCP server.
   exe: process.execPath, cli: path.join(app.getAppPath(), "build", "cli", "@@CLI@@.js"),
   cmd: app.isPackaged ? path.join(process.resourcesPath, "bin", "@@CLI@@.cmd") : "",
+  // @@if me7@@
+  tools: bundledTools(),
+  // @@end@@
 }));
 
+// @@if me7@@
+/** The free ME7 tools the installer ships (scripts/fetch-tools.mjs), so the page needs no paths set. */
+function bundledTools(): Record<string, string> {
+  const base = app.isPackaged ? path.join(process.resourcesPath, "tools") : path.join(app.getAppPath(), "resources", "tools");
+  const all: Record<string, string> = {
+    sum: path.join(base, "me7sum", "me7sum.exe"),
+    me7info: path.join(base, "me7-logger", "me7info.exe"),
+    exe: path.join(base, "me7-logger", "me7logger.exe"),
+  };
+  return Object.fromEntries(Object.entries(all).filter(([, p]) => existsSync(p)));
+}
+
+/* ---------- map definitions: me7info's search and definition import ---------- */
+// @@else@@
 /* ---------- map definitions: converted by the bundled xdfkit ---------- */
+// @@end@@
 const bytesOf = (v: unknown) => (v instanceof Uint8Array ? v : new Uint8Array(v as ArrayBuffer));
+// @@if me7@@
+ipcMain.handle("me7:info", (_e, image: Uint8Array) => plain(me7infoHits(bytesOf(image))));
+// @@end@@
 ipcMain.handle("defs:convert", (_e, def: Uint8Array, name: string, image?: Uint8Array) =>
   plain(convertDefinition(bytesOf(def), String(name || ""), image ? bytesOf(image) : undefined)));
 
@@ -101,7 +169,11 @@ ipcMain.handle("kado:signOut", () => kado.signOut());
 ipcMain.handle("kado:ask", (_e, text: string) => plain(kado.ask(String(text ?? ""))));
 ipcMain.handle("kado:manage", () => kado.manage());
 
+// @@if me7@@
+/** A @@CLI@@:// link: Kado's sign-in callback, or anything else for the page. */
+// @@else@@
 /** An @@CLI@@:// link: Kado's sign-in callback, or anything else for the page. */
+// @@end@@
 function openLink(link: string): void {
   if (kado.handleLink(link)) return;
   win?.webContents.send("app:link", link);
@@ -117,17 +189,36 @@ const plain = <T>(p: Promise<T>) => p.catch((e: Error) => { throw new Error(e.me
 // ECU errors go to the page explained: a title and what to do.
 const explained = <T>(op: Op, p: Promise<T>) => p.catch((e: unknown) => { throw explainedError(e, op); });
 ipcMain.handle("ecu:ports", () => plain(ecu.ports()));
+// @@if me7@@
+ipcMain.handle("ecu:connect", (_e, o: { kind: "sim" | "serial"; path?: string; flashPath?: string; flash?: Uint8Array }) =>
+  explained("connect", ecu.connect({ ...o, flashPath: o.flashPath ? expand(o.flashPath) : undefined })));
+// @@else@@
 ipcMain.handle("ecu:connect", (_e, o: { kind: "sim" | "serial"; path?: string }) =>
   explained("connect", ecu.connect({ kind: o?.kind === "serial" ? "serial" : "sim", path: o?.path })));
+// @@end@@
 ipcMain.handle("ecu:disconnect", () => plain(ecu.disconnect()));
 ipcMain.handle("ecu:identify", () => explained("diag", ecu.identify()));
 ipcMain.handle("ecu:readDtcs", () => explained("diag", ecu.readDtcs()));
 ipcMain.handle("ecu:clearDtcs", () => explained("diag", ecu.clearDtcs()));
 ipcMain.handle("ecu:readGroup", (_e, n: number) => explained("diag", ecu.readGroup(Number(n))));
+// @@if me7@@
+ipcMain.handle("ecu:readFlash", (_e, o: { dir: string; baud?: number }) =>
+  explained("read", ecu.readFlash(expand(o.dir), Number(o.baud) || 124800, p => win?.webContents.send("ecu:progress", p))));
+ipcMain.handle("ecu:abort", () => ecu.abort());
+ipcMain.handle("ecu:startLog", (_e, o: { ecuText?: string; names?: string[]; sps?: number; dir: string }) =>
+  explained("diag", ecu.startLog({ ...o, dir: expand(o.dir) },
+    text => win?.webContents.send("ecu:log", text),
+    error => win?.webContents.send("ecu:logEnd", error ? JSON.parse(explainedError(new Error(error), "diag").message.slice(6)) : null))));
+ipcMain.handle("ecu:stopLog", () => ecu.stopLog());
+// @@end@@
 app.on("before-quit", () => { void ecu.disconnect(); });
 
 /* ---------- start ---------- */
+// @@if me7@@
+// One window only; a second launch (or a @@CLI@@:// link, such as Kado's sign-in callback) focuses it.
+// @@else@@
 // One window only; a second launch (or an @@CLI@@:// link, such as Kado's sign-in callback) focuses it.
+// @@end@@
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {

@@ -1,16 +1,24 @@
 // Kado sign-in: the user lends @@NAME@@ their own AI account through Kado (kado.bound.pt).
 // OAuth authorization code + PKCE, no client secret. The consent screen opens in the
+// @@if me7@@
+// user's browser and comes back as a @@CLI@@://kado/callback link. Tokens never reach
+// @@else@@
 // user's browser and comes back as an @@CLI@@://kado/callback link. Tokens never reach
+// @@end@@
 // the page: they stay in this process, and on disk only encrypted by Windows (safeStorage).
 import { app, safeStorage, shell } from "electron";
 import { createHash, randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
 
+// @@if me7@@
+export const KADO_APP_ID = "app_3x4zxwzsnfqo";
+// @@else@@
 // @@NAME@@ needs its own Kado app (registered with the redirect below). Until its id is set here,
 // sign-in is off and the page offers copying the map instead. ME7 AI's Kado app id is not reused: its
 // consent screen would name the wrong app.
 export const KADO_APP_ID = "";
+// @@end@@
 export const KADO_REDIRECT = "@@CLI@@://kado/callback";
 const PORTAL = "https://kado.bound.pt";
 const API = "https://core.kado.bound.pt";
@@ -24,7 +32,11 @@ interface Tokens {
   expires_at: number;
   granted_model_ids: Record<string, string[]>;
 }
+// @@if me7@@
+export interface KadoStatus { signedIn: boolean; model: string | null; models: string[]; manageUrl: string }
+// @@else@@
 export interface KadoStatus { configured: boolean; signedIn: boolean; model: string | null; models: string[]; manageUrl: string }
+// @@end@@
 
 const b64url = (b: Buffer) => b.toString("base64url");
 const file = () => path.join(app.getPath("userData"), "kado.json");
@@ -85,7 +97,11 @@ function pickModel(t: Tokens | null): string | null {
 
 export async function status(): Promise<KadoStatus> {
   const t = await load();
+  // @@if me7@@
+  return { signedIn: !!t, model: pickModel(t), models: models(t), manageUrl: `${PORTAL}/apps#${KADO_APP_ID}` };
+  // @@else@@
   return { configured: !!KADO_APP_ID, signedIn: !!t, model: pickModel(t), models: models(t), manageUrl: `${PORTAL}/apps#${KADO_APP_ID}` };
+  // @@end@@
 }
 
 /** A readable message from a Kado or Google error body. */
@@ -118,7 +134,9 @@ async function tokenCall(body: Record<string, string>): Promise<Tokens> {
 
 /** Opens the consent screen in the browser; resolves once the callback link has been exchanged. */
 export function signIn(): Promise<KadoStatus> {
+  // @@if !me7@@
   if (!KADO_APP_ID) return Promise.reject(new Error("Kado sign-in isn't set up in this build of @@NAME@@ yet. Copy the map instead and paste it into any AI."));
+  // @@end@@
   pending?.done(new Error("A new sign-in was started."));
   const verifier = b64url(randomBytes(32));
   const state = b64url(randomBytes(16));
@@ -140,7 +158,11 @@ export function signIn(): Promise<KadoStatus> {
   });
 }
 
+// @@if me7@@
+/** Handles a @@CLI@@://kado/callback link. Returns false for links that aren't Kado's. */
+// @@else@@
 /** Handles an @@CLI@@://kado/callback link. Returns false for links that aren't Kado's. */
+// @@end@@
 export function handleLink(link: string): boolean {
   let u: URL;
   try { u = new URL(link); } catch { return false; }
@@ -193,11 +215,17 @@ async function access(force = false): Promise<Tokens> {
 
 const SYSTEM = [
   "You help tune @@KADO_ABOUT@@ in @@NAME@@, a map editor.",
+  // @@if !me7@@
   "@@KADO_MAPS@@",
+  // @@end@@
   "The user sends one map with its axes, values, a compare file and logged data, then a question.",
   "Answer from the data given. Say plainly when you are unsure, and never invent calibration values, sensor scaling or addresses.",
+  // @@if me7@@
+  "Point out risks to the engine (knock, lean mixture, overboost, exhaust temperature) when a change could cause them.",
+  // @@else@@
   "Point out risks when a change could cause them: @@KADO_RISKS@@",
   "Remind the user that edited files need their checksums corrected with @@CHECKSUM_TOOL@@ before flashing.",
+  // @@end@@
   "Be brief and concrete.",
 ].join(" ");
 

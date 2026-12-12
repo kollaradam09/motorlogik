@@ -38,5 +38,8 @@
  "FORMATS": "XDF, WinOLS KP or CSV, A2L or DAMOS",
  "AI_FOUND": "Found in the file from the map's own description: its size and axes are real, but @@NAME@@ doesn't know what it controls, and values and axes are raw (unscaled) numbers. Axis inputs are ECU memory addresses. Don't assume what the map is.",
  "READS": "EDC15 reads",
- "BANNER_SIZES": ".bin or .ori, usually 512 KB"
+ "BANNER_SIZES": ".bin or .ori, usually 512 KB",
+ "tools": [
+  "xdfkit"
+ ]
 }

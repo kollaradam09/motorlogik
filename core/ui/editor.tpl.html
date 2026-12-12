@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@@NAME@@</title>
+<!-- @@if me7@@ -->
+<meta name="claude:search" content="@@NAME@@ is a map editor and live log viewer for Bosch ME7.5 engine computer files (1.8T 8N0906018 software). Open a flash image, browse boost, fuel, ignition and limiter maps with plain-language explanations, edit cells in a heat grid or rotate a 3D surface, compare against stock, replay or stream ME7Logger logs onto the tables and export the edited bin. A WinOLS or TunerPro style tool in a red, black and white racing theme on Material 3 Expressive.">
+<!-- @@else@@ -->
 <meta name="claude:search" content="@@NAME@@ is a map editor for @@ABOUT@@@@META@@">
+<!-- @@end@@ -->
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700;1,900&family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0..1,0&display=block">
@@ -22,8 +26,13 @@
 --sc:light-dark(#0b0b0c,#f4f4f5);--onsc:light-dark(#fff,#0a0a0b);
 --ter:light-dark(#c99700,#ffc400);--tc:light-dark(#ffe27a,#ffc400);--ontc:#1a1400;
 --ec:light-dark(#ffdad6,#5c0a06);--onec:light-dark(#410002,#ffdad6);--ok:light-dark(#e8f5e9,#0f2a14);--onok:light-dark(#0b3d17,#c8efcf);
+<!-- @@if me7@@ -->
+--lo:light-dark(#f6f6f7,#18181b);--hi:@@THEME_HI@@;--hotink:light-dark(#fff,#0a0a0b);--neg:light-dark(#1f5fd6,#5c9bff);
+--band:#0b0b0c;--bandink:#f4f4f5;--band2:#232327}
+<!-- @@else@@ -->
 --lo:light-dark(#f6f6f7,#18181b);--hi:@@THEME_HI@@;--hotink:light-dark(#fff,#0a0a0b);--neg:light-dark(#c2410c,#ff9a5c);
 --band:#0b0b0c;--bandink:#f4f4f5;--band2:#232327;--priband:@@THEME_BAND@@}
+<!-- @@end@@ -->
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -36,11 +45,19 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{display:flex;gap:14px;align-items:center}
 .logo{width:52px;height:52px;flex:none}
 h1{font-size:clamp(32px,3.6vw,46px);line-height:1;letter-spacing:-.01em;font-weight:900;font-style:italic;margin:0}
+<!-- @@if me7@@ -->
+h1 em{color:var(--pri);font-style:italic}
+<!-- @@else@@ -->
 h1 em{color:var(--priband);font-style:italic}
+<!-- @@end@@ -->
 .files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .fchip{display:inline-flex;gap:8px;align-items:center;background:var(--band2);color:var(--bandink);border-radius:10px;padding:4px 12px;font-size:14px;max-width:100%}
 .fchip b{font-weight:700}.fchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+<!-- @@if me7@@ -->
+.fchip.live{background:var(--pri);color:#fff}
+<!-- @@else@@ -->
 .fchip.live{background:var(--pri);color:var(--onpri)}
+<!-- @@end@@ -->
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;font-weight:700;font-size:15px;cursor:pointer;transition:border-radius .18s ease;white-space:nowrap}
 .btn:active{border-radius:12px}
@@ -49,7 +66,11 @@ h1 em{color:var(--priband);font-style:italic}
 .top .tonal{background:var(--band2);color:var(--bandink)}.top .wht{background:#f4f4f5;color:#0b0b0c}
 .btn:disabled{opacity:.38;cursor:default}
 .note{max-width:1680px;margin:12px auto 0;font-size:14px;color:#c9c9cf}
+<!-- @@if me7@@ -->
+.stripe{height:8px;margin:14px calc(-1 * max(2vw,16px)) 0;background:linear-gradient(90deg,var(--pri) 0 58%,transparent 58% 59.5%,var(--pri) 59.5% 66%,transparent 66% 67.5%,var(--pri) 67.5% 71%,transparent 71%)}
+<!-- @@else@@ -->
 .stripe{height:8px;margin:14px calc(-1 * max(2vw,16px)) 0;background:linear-gradient(90deg,var(--priband) 0 58%,transparent 58% 59.5%,var(--priband) 59.5% 66%,transparent 66% 67.5%,var(--priband) 67.5% 71%,transparent 71%)}
+<!-- @@end@@ -->
 .app{display:grid;grid-template-columns:290px minmax(0,1fr) 360px;gap:16px;padding:16px max(2vw,16px) 40px;max-width:1680px;margin:0 auto;align-items:start}
 .rail{background:var(--s1);border-radius:28px;padding:12px;position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;gap:8px}
 .search{display:flex;align-items:center;gap:8px;background:var(--s3);border-radius:999px;padding:0 16px;min-height:48px}
@@ -88,7 +109,11 @@ h1 em{color:var(--priband);font-style:italic}
 .scroll{overflow-x:auto}
 [hidden]{display:none!important}
 .livebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:10px 12px;border-radius:20px;background:var(--band);color:var(--bandink)}
+<!-- @@if me7@@ -->
+.livebar .flag{background:var(--pri);color:#fff;border-radius:8px;padding:2px 10px;font-weight:900;font-style:italic;font-size:14px}
+<!-- @@else@@ -->
 .livebar .flag{background:var(--pri);color:var(--onpri);border-radius:8px;padding:2px 10px;font-weight:900;font-style:italic;font-size:14px}
+<!-- @@end@@ -->
 .livebar .flag.rep{background:#f4f4f5;color:#0b0b0c}
 .pill{display:grid;line-height:1.1;padding:2px 12px;border-left:1px solid #3a3a40}
 .pill small{font-size:12px;color:#a9a9b0}
@@ -188,7 +213,11 @@ input[type=file]{display:none}
 
 <div id="sec-tune">
 <!--#include tunefiles.html-->
+<!-- @@if me7@@ -->
+<main class="app">
+<!-- @@else@@ -->
 <main class="app" id="mainapp">
+<!-- @@end@@ -->
  <nav class="rail" aria-label="Maps">
   <label class="search"><span class="ms" aria-hidden="true">search</span><input id="q" type="search" placeholder="Search maps" aria-label="Search maps"></label>
   <div class="chips" id="filt"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="chg" aria-pressed="false">Differs from compare</button><button class="chip" data-f="edt" aria-pressed="false">Edited here</button></div>
@@ -227,22 +256,44 @@ input[type=file]{display:none}
  <aside class="side">
   <div class="card"><h2><span class="ms" aria-hidden="true">lightbulb</span>What it does</h2><p id="hd"></p><h2 style="margin-top:14px"><span class="ms" aria-hidden="true">tune</span>How it's tuned</h2><p id="hh"></p></div>
   <div class="card"><h2><span class="ms" aria-hidden="true">insights</span>This file</h2><ul class="ins" id="ins"></ul></div>
+  <!-- @@if me7@@ -->
+  <div class="card"><h2><span class="ms" aria-hidden="true">sensors</span>Logs on the maps</h2><div id="logbox"></div>
+   <div id="liveHint"></div>
+  </div>
+  <!-- @@else@@ -->
   <div class="card"><h2><span class="ms" aria-hidden="true">sensors</span>Logs on the maps</h2><div id="logbox"></div></div>
+  <!-- @@end@@ -->
   <div class="card"><h2><span class="ms" aria-hidden="true">edit_note</span>Edits</h2><ul class="chg-list" id="chg"></ul>
+   <!-- @@if me7@@ -->
+   <details><summary>Before you flash</summary><p class="muted">The exported bin has the old checksums. The ECU won't start on it until they are fixed. Run it through ME7Sum (free, open source) or WinOLS; in the desktop app @@NAME@@ can run ME7Sum for you:</p><pre><code>me7sum edited.bin fixed.bin</code></pre><p class="muted">Flash <code>fixed.bin</code> with NefMoto (K-line, KKL or K+DCAN cable). Keep a full read of the original first. If ME7Sum reports errors it can't fix, the file's checksum routine may be modified: use WinOLS.</p></details>
+   <!-- @@else@@ -->
    <details open><summary>Before you flash</summary><p class="muted">The saved bin keeps the old checksums: @@NAME@@ doesn't correct them. Fix them with @@CHECKSUM_TOOL@@ before flashing; an ECU with wrong checksums may not start. Keep a full read of the original first.</p></details>
+   <!-- @@end@@ -->
   </div>
  </aside>
 </main>
+<!-- @@if me7@@ -->
+<button class="fab" id="aiFab" aria-expanded="false" aria-controls="aiPanel"><span class="ms" aria-hidden="true">smart_toy</span>Ask AI</button>
+<!-- @@else@@ -->
 <button class="fab" id="aiFab" aria-expanded="false" aria-controls="aiPanel" hidden><span class="ms" aria-hidden="true">smart_toy</span>Ask AI</button>
+<!-- @@end@@ -->
 <section class="aipanel" id="aiPanel" aria-label="Ask an AI about this map" hidden>
  <div class="aihead"><span class="ms" aria-hidden="true">smart_toy</span><h2>Ask about <span id="aimap"></span></h2><button class="ibtn" id="aiX" title="Close" aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>
  <div class="aibody">
    <p class="muted" id="aihelp">Copies the map, its axes, the compare values, the log on this map and the notes below as text. Paste it into Claude or another AI.</p>
    <label class="muted" for="ctx">Engine notes sent with it</label>
+   <!-- @@if me7@@ -->
+   <textarea class="ctx" id="ctx" placeholder="Your car and engine: model, engine code, turbo, injectors, fuel and mods. Sent with each question."></textarea>
+   <!-- @@else@@ -->
    <textarea class="ctx" id="ctx" placeholder="Your car and engine: model, engine code, turbo, injectors or pump, clutch, gearbox and mods. Sent with each question."></textarea>
+   <!-- @@end@@ -->
    <div id="kado" hidden>
     <label class="muted" for="aiq" style="display:block;margin-top:10px">Your question</label>
+    <!-- @@if me7@@ -->
+    <textarea class="ctx" id="aiq" style="min-height:64px" placeholder="For example: is it safe to add 1° above 4000 rpm here?"></textarea>
+    <!-- @@else@@ -->
     <textarea class="ctx" id="aiq" style="min-height:64px" placeholder="For example: what does raising this between 2000 and 3000 rpm do?"></textarea>
+    <!-- @@end@@ -->
     <div class="row" style="margin-top:10px" id="kbtn"></div>
     <div class="aians" id="aians" hidden></div>
     <p class="muted" id="kst" style="font-size:13px;margin-top:8px"></p>
@@ -250,26 +301,53 @@ input[type=file]{display:none}
    <div class="row" style="margin-top:10px"><button class="btn fill" id="ai"><span class="ms" aria-hidden="true">content_copy</span>Copy map for AI</button></div>
  </div>
 </section>
+<!-- @@if me7@@ -->
+<!--#include mods.html-->
+<!-- @@end@@ -->
 </div>
+<!-- @@if me7@@ -->
+<!--#include log.html-->
+<!-- @@end@@ -->
 <!--#include flash.html-->
 <!--#include diag.html-->
 <dialog id="setDlg" class="setdlg" aria-labelledby="setT">
  <div class="aihead"><span class="ms" aria-hidden="true">settings</span><h2 id="setT">Settings</h2><button class="ibtn" id="setX" title="Close" aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>
  <div id="dsk"></div>
+  <!-- @@if me7@@ -->
+  <details><summary>Logging with me7logger</summary>
+    <p class="muted">nyetlabs me7-logger (open source) logs RAM over the K-line cable and writes ME7Logger-style CSV, which opens here.</p>
+    <p class="muted">1. Make the channel file from your original bin:</p><pre><code>me7info generate your-ori.bin</code></pre>
+    <p class="muted">2. Copy <code>examples/typical.cfg</code>, set <code>ECUCharacteristics</code> to <code>ecus/your-ori.ecu</code>, then log (add <code>-g Fuel</code> for the fuel group, <code>-s 20</code> for 20 samples a second):</p><pre><code>me7logger typical.cfg</code></pre>
+    <p class="muted">3. Open <code>logs/typical_….csv</code> here, or stream it live from the desktop app. For the tables, log at least nmot_w, rl_w, wped_w, pvdks_w, pssol_w, ldtvm, zwout, lamsoni_w, tans and the knock retards.</p>
+    <p class="muted">VCDS and Ignitron logs (CSV) open too: pick the rpm and load columns by hand if needed.</p>
+   </details>
+  <!-- @@end@@ -->
 </dialog>
 <div class="snack" id="snack" role="status"></div>
 <dialog id="dlg"><h2 style="margin:0 0 10px;font-size:20px" id="dlgt">Copy this text</h2><textarea id="dlgx" readonly></textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn fill" id="dlgc">Close</button></div></dialog>
 
 <script>
 {
+<!-- @@if me7@@ -->
+const DEF = /*DEFS*/null;
+const SIGS = /*SIGS*/null;
+/*#include me7detect.js*/
+const SIZE = 1048576, SW_AT = 0x183c8, PN_AT = 0x111e7, SWS = ["1037362999", "1037360314"];
+<!-- @@else@@ -->
 const DEF = /*DEFS*/null; // empty: @@NAME@@ ships no built-in maps
 /*#include ident.js*/
 /*#include defmodel.js*/
 /*#include mapfind.js*/
+<!-- @@end@@ -->
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+<!-- @@if me7@@ -->
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let MAPS = DEF.maps, BY = Object.fromEntries(MAPS.map(m => [m.n, m]));
+<!-- @@else@@ -->
 // The maps of the file being edited: the ones found in the file, and any from an imported definition.
 let MAPS = [], BY = {};
+<!-- @@end@@ -->
 const setCatalog = list => { MAPS = list; BY = Object.fromEntries(list.map(m => [m.n, m])); };
 // Each image knows its own maps: a map's address, size and scaling can differ between software versions.
 // The maps shown are the edited file's; other images are read through their own list, by map name.
@@ -281,16 +359,33 @@ function at(buf, m) {
  const d = L.get(m.n);
  return d && d.nx === m.nx && d.ny === m.ny ? d : null;
 }
+<!-- @@if me7@@ -->
+const STOCK = new Uint8Array(SIZE).fill(255);
+for (const [a, s] of DEF.stock) STOCK.set(b64(s), a);
+reg(STOCK, DEF.maps);
+const PED = ["wped_w", "wped"];
+<!-- @@end@@ -->
 const DEFAULT_CTX = "";
+<!-- @@if !me7@@ -->
 const NOCAT = {kind: "none", maps: [], missing: []};
 const CHK = "@@NAME@@ doesn't correct checksums. Fix them with @@CHECKSUM_TOOL@@ before flashing: an ECU with wrong checksums may not start. Keep the original read.";
+<!-- @@end@@ -->
 
+<!-- @@if !me7@@ -->
 // A: the file being edited (none until one is opened). B: the compare file, by default A as it was opened.
+<!-- @@end@@ -->
 const st = {
+ <!-- @@if me7@@ -->
+ A: {name: "Stock 8N0906018BH (built in)", bytes: reg(STOCK.slice(), DEF.maps), orig: reg(STOCK.slice(), DEF.maps), full: false, sw: "1037362999", cat: {kind: "verified", maps: DEF.maps, missing: []}},
+ B: {name: "Stock 8N0906018BH (built in)", bytes: STOCK, builtin: true, cat: {kind: "verified", maps: DEF.maps, missing: []}},
+ cur: "LDRXN", sel: new Set(), anchor: null, drag: false, view: "grid", mode: "val", undo: [], redo: [],
+ log: null, filt: false, flt: "all", q: "", ov: {x: "", y: "", v: ""}, yaw: -0.7, pitch: 0.55, live: {mode: null, speed: 2}, sec: "tune", sub: "maps", pos: -1, extra: []
+ <!-- @@else@@ -->
  A: {name: "", bytes: null, orig: null, full: false, sw: "", pn: "", hw: "", id: null, cat: NOCAT},
  B: {name: "The file as opened", bytes: null, self: true, cat: NOCAT},
  cur: "", sel: new Set(), anchor: null, drag: false, view: "grid", mode: "val", undo: [], redo: [],
  log: null, flt: "all", q: "", ov: {x: "", y: "", v: ""}, yaw: -0.7, pitch: 0.55, live: {mode: null, speed: 2}, sec: "tune", pos: -1
+ <!-- @@end@@ -->
 };
 let DL = null;
 (async () => { try { DL = await window.claude?.use?.("downloads"); } catch (e) { DL = null; } })();
@@ -319,9 +414,13 @@ function axis(buf, m, k) {
  if (!ax) return null;
  if (ax.a == null) return {v: Array.from({length: n}, (_, i) => i + 1), u: ax.u, idx: true};
  const v = [];
+ <!-- @@if me7@@ -->
+ for (let i = 0; i < n; i++) { const p = ax.a + i * ax.w; v.push((ax.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8)) * ax.f + ax.o); }
+ <!-- @@else@@ -->
  // Some ECUs store axes as steps (M3.8): each point is the running sum of the bytes so far.
  let sum = 0;
  for (let i = 0; i < n; i++) { const p = ax.a + i * ax.w, r = ax.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8); sum += r; v.push((ax.steps ? sum : r) * ax.f + ax.o); }
+ <!-- @@end@@ -->
  return {v, u: ax.u, f: ax.f, idx: false};
 }
 function decs(f, maxabs) {
@@ -362,7 +461,12 @@ function parseVCDS(lines, name) {
  const dur = durOf(cols.TIME);
  return {name, cols, idx, names: names.filter(n => n !== "col0" && !/^TIME/.test(n)), units, rows: rows.length, dur, rate: dur > 0 ? (rows.length - 1) / dur : 0, vcds: true};
 }
+<!-- @@if me7@@ -->
+const SYN = {nmot: ["engine speed"], rl: ["engine load"], wped: ["accelerator", "throttle valve angle"], lamsoni: ["lambda control bank 1 (actual)", "lambda (actual)"], lamsbg: ["lambda control bank 1 (specified)"], pvdks: ["boost pressure (actual)", "absolute pressure (actual)"], pssol: ["boost pressure (specified)", "absolute pressure (specified)"], tans: ["intake air temperature"], tmot: ["coolant temperature"], zwout: ["ignition timing angle"], ldtvm: ["charge pressure control duty", "wastegate"]};
+/* Streaming reader for ME7Logger / me7logger CSV: the same code reads a whole file, a growing file or a live process. */
+<!-- @@else@@ -->
 /* Streaming CSV reader (a header row, optional units and aliases rows, then numbers; time first). */
+<!-- @@end@@ -->
 function newStream(name) { return {name, keys: null, names: [], cols: {}, idx: {}, units: {}, rows: 0, total: 0, dur: 0, rate: 0, buf: "", extra: 0, lastT: NaN}; }
 function feed(L, chunk) {
  L.buf += chunk;
@@ -410,7 +514,12 @@ function parseLog(text, name) {
 function findCol(cands) {
  const L = st.log;
  if (!L || !cands) return "";
+ <!-- @@if me7@@ -->
+ for (const c of cands) { const k = c.toLowerCase(); if (L.idx[k]) return L.idx[k]; const k2 = k.replace(/_w$/, ""); if (L.idx[k2]) return L.idx[k2]; }
+ for (const c of cands) { const syn = SYN[c.toLowerCase().replace(/_w$/, "")] || []; for (const sy of syn) { const hit = L.names.find(n => n.toLowerCase().includes(sy)); if (hit) return hit; } }
+ <!-- @@else@@ -->
  for (const c of cands) { const k = c.toLowerCase(); if (L.idx[k]) return L.idx[k]; }
+ <!-- @@end@@ -->
  return "";
 }
 function cols(m) {
@@ -440,7 +549,13 @@ function overlay(m) {
  if ((m.nx > 1 && (!xa || xa.idx)) || (m.ny > 1 && (!ya || ya.idx))) return {err: "One of this map's axes isn't decoded, so logs can't be placed on it."};
  if ((m.nx > 1 && !c.x) || (m.ny > 1 && !c.y)) return {err: "Pick the log columns for the axes below."};
  const n = N(m), hits = new Float64Array(n), sum = new Float64Array(n), cnt = new Float64Array(n);
+ <!-- @@if me7@@ -->
+ const ped = findCol(PED);
+ <!-- @@end@@ -->
  for (let r = 0; r < L.rows; r++) {
+  <!-- @@if me7@@ -->
+  if (st.filt && ped && !(L.cols[ped][r] >= 80)) continue;
+  <!-- @@end@@ -->
   let ix = 0, iy = 0;
   if (m.nx > 1) { const v = L.cols[c.x][r]; if (!isFinite(v)) continue; ix = near(xa.v, v); }
   if (m.ny > 1) { const v = L.cols[c.y][r]; if (!isFinite(v)) continue; iy = near(ya.v, v); }
@@ -478,9 +593,17 @@ function renderList() {
    return true;
   });
   if (!vis.length) continue;
+  <!-- @@if me7@@ -->
+  html += `<h3>${esc(cat)}</h3>` + vis.map(m => `<button class="item" data-n="${m.n}" aria-current="${m.n === st.cur}"><span><b>${esc(m.p)}</b><small>${m.n}</small></span><span class="mk">${m.auto ? '<span class="autob" title="Found automatically: compare with stock before changing it">auto</span>' : ""}${differs(m, A, O) ? '<span class="ms" title="Edited here" aria-label="Edited here">edit</span>' : ""}${differs(m, A, B) ? '<span class="dot" title="Differs from compare"></span>' : ""}</span></button>`).join("");
+  <!-- @@else@@ -->
   html += `<h3>${esc(cat)}</h3>` + vis.map(m => `<button class="item" data-n="${m.n}" aria-current="${m.n === st.cur}"><span><b>${esc(m.p)}</b><small>${m.n}</small></span><span class="mk">${differs(m, A, O) ? '<span class="ms" title="Edited here" aria-label="Edited here">edit</span>' : ""}${differs(m, A, B) ? '<span class="dot" title="Differs from compare"></span>' : ""}</span></button>`).join("");
+  <!-- @@end@@ -->
  }
+ <!-- @@if me7@@ -->
+ $("#list").innerHTML = html || `<p class="muted" style="padding:0 16px">${MAPS.length ? "No maps match." : "No maps found in this file."}</p>`;
+ <!-- @@else@@ -->
  $("#list").innerHTML = html || `<p class="muted" style="padding:0 16px">${MAPS.length ? "No maps match." : "No maps yet: import a definition."}</p>`;
+ <!-- @@end@@ -->
  $("#pick").innerHTML = opts;
 }
 function renderHead(m) {
@@ -488,13 +611,23 @@ function renderHead(m) {
  $("#mt").innerHTML = `<b>${esc(m.n)}</b> · ${esc(m.t)}`;
  const size = N(m) === 1 ? "single value" : m.ny > 1 ? `${m.nx} × ${m.ny}` : `${m.nx} points`;
  $("#mtags").innerHTML = [m.c, m.u ? "unit " + m.u : "no unit", size, "0x" + m.a.toString(16).toUpperCase(), (m.w * 8) + "-bit" + (m.s ? " signed" : "")].map(t => `<span class="tag">${esc(t)}</span>`).join("")
+ <!-- @@if me7@@ -->
+  + (m.auto ? `<span class="tag warn" title="${esc("Two independent checks agree on where this map is (" + m.auto + "). Compare it with stock before you change anything.")}">Found automatically</span>` : "")
+  + (m.imported ? '<span class="tag">From your definition</span>' : "");
+ $("#hd").textContent = m.d;
+ <!-- @@else@@ -->
   + (m.imported ? '<span class="tag">From your definition</span>' : m.found ? '<span class="tag warn">Found in the file · raw values</span>' : "");
  $("#hd").textContent = m.found ? `@@FOUND_HD@@` : m.d || "Your definition has no description for this map.";
+ <!-- @@end@@ -->
  $("#hh").textContent = m.h;
 }
 function renderGrid() {
  const m = BY[st.cur], A = st.A.bytes, B = st.B.bytes, O = st.A.orig, L = layout(m), S = shown(m);
+ <!-- @@if me7@@ -->
+ const xa = axis(A, m, "x"), ya = axis(A, m, "y"), vb = vals(B, m), v = S.v;
+ <!-- @@else@@ -->
  const xa = axis(A, m, "x"), ya = axis(A, m, "y"), vb = vals(B, m), v = S.v, cmpOk = same(m, A, B);
+ <!-- @@end@@ -->
  const fin = v.filter(Number.isFinite), mx = Math.max(...fin.map(Math.abs), 0), mxa = Math.max(...vals(A, m).map(Math.abs));
  const d = S.kind === "hits" ? 0 : S.kind === "mean" ? (mx >= 100 ? 0 : mx >= 10 ? 1 : 3) : decs(m.f, mx);
  const lo = fin.length ? Math.min(...fin) : 0, hi = fin.length ? Math.max(...fin) : 0, amax = Math.max(Math.abs(lo), Math.abs(hi)) || 1;
@@ -515,22 +648,36 @@ function renderGrid() {
    const i = L.idx(r, c);
    if (i < 0) { h += '<td class="na"></td>'; continue; }
    const x = v[i], [p, neg] = heat(x), ra = rawAt(A, m, i);
+   <!-- @@if me7@@ -->
+   const cls = [p > 55 ? "hot" : "", neg, st.sel.has(i) ? "sel" : "", ra !== rawAt(B, m, i) ? "chg" : "", ra !== rawAt(O, m, i) ? "edt" : "", Number.isFinite(x) ? "" : "na", i === cur ? "cur" : trs.has(i) ? "trl" : ""].filter(Boolean).join(" ");
+   <!-- @@else@@ -->
    const cls = [p > 55 ? "hot" : "", neg, st.sel.has(i) ? "sel" : "", cmpOk && ra !== rawAt(B, m, i) ? "chg" : "", ra !== rawAt(O, m, i) ? "edt" : "", Number.isFinite(x) ? "" : "na", i === cur ? "cur" : trs.has(i) ? "trl" : ""].filter(Boolean).join(" ");
+   <!-- @@end@@ -->
    const txt = Number.isFinite(x) ? (S.kind === "hits" && !x ? "·" : fx(x, d)) : "·";
+   <!-- @@if me7@@ -->
+   h += `<td data-i="${i}" class="${cls}" style="--p:${p}" title="Compare: ${fx(vb[i], decs(m.f, mxa))}">${txt}</td>`;
+   <!-- @@else@@ -->
    h += `<td data-i="${i}" class="${cls}" style="--p:${p}" title="${cmpOk ? "Compare: " + fx(vb[i], decs(m.f, mxa)) : "No compare value"}">${txt}</td>`;
+   <!-- @@end@@ -->
   }
   h += "</tr>";
  }
  $("#gw").innerHTML = h + "</tbody></table>";
  const unit = S.kind === "hits" ? "samples" : S.kind === "mean" ? S.ov.c.v : m.u;
+ <!-- @@if me7@@ -->
+ $("#axinfo").textContent = S.err ? S.err : (m.ny > 1 && xa ? `Columns: ${xa.u}. Rows: ${ya ? ya.u : "index"}.` : xa && m.nx > 1 ? `Axis: ${xa.u}.` : "") + (st.mode === "val" ? " Pink ring: differs from compare. Bold: edited here." : st.mode === "dlt" ? " This file minus compare." : "");
+ <!-- @@else@@ -->
  $("#axinfo").textContent = S.err ? S.err : (m.ny > 1 && xa ? `Columns: ${xa.u}. Rows: ${ya ? ya.u : "index"}.` : xa && m.nx > 1 ? `Axis: ${xa.u}.` : "") + (st.mode === "val" ? " Yellow ring: differs from compare. Bold: edited here." : st.mode === "dlt" ? (cmpOk ? " This file minus compare." : " The compare file has no definition for this map.") : "");
+ <!-- @@end@@ -->
  $("#lmin").textContent = fin.length ? fx(S.kind === "div" ? -amax : lo, d) : "";
  $("#lmax").textContent = fin.length ? fx(S.kind === "div" ? amax : hi, d) + " " + (unit || "") : "";
  $("#ramp").style.background = S.kind === "div" ? "linear-gradient(90deg,var(--neg),var(--lo),var(--hi))" : "";
 }
 function renderSel() {
  const m = BY[st.cur], ids = [...st.sel], A = st.A.bytes;
+ <!-- @@if !me7@@ -->
  if (!m) return;
+ <!-- @@end@@ -->
  if (!ids.length) { $("#selinfo").textContent = "Drag across cells, or click a row or column label, to select."; return; }
  const v = ids.map(i => phys(m, rawAt(A, m, i)));
  const d = decs(m.f, Math.max(...v.map(Math.abs)));
@@ -539,6 +686,19 @@ function renderSel() {
  if (st.view === "3d") draw3d();
 }
 function insights(m) {
+ <!-- @@if me7@@ -->
+ const A = st.A.bytes, B = st.B.bytes, va = vals(A, m), vb = vals(B, m), out = [];
+ const mx = a => Math.max(...a), mn = a => Math.min(...a);
+ const nd = ndiff(m, A, B), d = decs(m.f, mx(va.map(Math.abs)));
+ out.push([nd ? `${nd} of ${N(m)} cells differ from the compare file.` : "Same as the compare file.", nd ? "" : "good"]);
+ if (N(m) > 1) out.push([`Range ${fx(mn(va), d)} to ${fx(mx(va), d)} ${m.u} (compare ${fx(mn(vb), d)} to ${fx(mx(vb), d)}).`, ""]);
+ else out.push([`Value ${fx(va[0], d)} ${m.u} (compare ${fx(vb[0], d)}).`, ""]);
+ const get = n => vals(A, BY[n]);
+ if (m.n === "KRKTE" && vb[0]) { const r = va[0] / vb[0]; out.push([`${r >= 1 ? "+" : ""}${fx((r - 1) * 100, 1)} % against compare. Higher means a longer injection for the same fuel request.`, ""]); }
+ if (m.n === "KFMIRL" || m.n === "LDRXN") {
+  const kmax = mx(get("KFMIRL")), lmax = mx(get("LDRXN"));
+  out.push(kmax < lmax ? [`KFMIRL tops out at ${fx(kmax, 0)} %, below LDRXN's ${fx(lmax, 0)} %. Requested load can't reach the LDRXN ceiling.`, "warn"] : [`KFMIRL reaches ${fx(kmax, 0)} %, above LDRXN's peak of ${fx(lmax, 0)} %.`, "good"]);
+ <!-- @@else@@ -->
  const A = st.A.bytes, B = st.B.bytes, va = vals(A, m), out = [], ok = same(m, A, B);
  const mx = a => Math.max(...a), mn = a => Math.min(...a), d = decs(m.f, mx(va.map(Math.abs)));
  const cname = st.B.self ? "the file as opened" : "the compare file";
@@ -549,28 +709,51 @@ function insights(m) {
  } else {
   out.push(["The compare file has no definition for this map, so there are no compare values.", ""]);
   out.push([N(m) > 1 ? `Range ${fx(mn(va), d)} to ${fx(mx(va), d)} ${m.u}.` : `Value ${fx(va[0], d)} ${m.u}.`, ""]);
+ <!-- @@end@@ -->
  }
+ <!-- @@if me7@@ -->
+ if (m.n === "LDRXNZK" || m.n === "LDRXN") { const gap = mx(get("LDRXN")) - mx(get("LDRXNZK")); out.push([`Knock fallback sits ${fx(gap, 0)} % under the main ceiling.`, gap < 5 ? "warn" : ""]); }
+ if (m.n === "KFURL") { const r = va.reduce((s, x) => s + x, 0) / Math.max(1e-9, vb.reduce((s, x) => s + x, 0)); out.push([`On average ${fx((r - 1) * 100, 1)} % against compare. A 2.1 L engine fills about 17 % more air per stroke than the 1.8 L this was calibrated for.`, Math.abs(r - 1) < 0.02 ? "warn" : ""]); }
+ if (m.n === "TABGBTS") out.push([va[0] < vb[0] - 50 ? `Protection enrichment starts at ${fx(va[0], 0)} °C, much earlier than the compare's ${fx(vb[0], 0)} °C. KFLBTS then sets the full-load lambda.` : `Protection starts at ${fx(va[0], 0)} °C modelled exhaust temperature.`, ""]);
+ if (m.n === "LAMFA") out.push([`Richest target λ ${fx(mn(va), 3)} (compare ${fx(mn(vb), 3)}).`, mn(va) > 0.86 ? "warn" : ""]);
+ if (st.log && N(m) > 1) { const ov = overlay(m); if (!ov.err) { const used = ov.hits.filter(Boolean).length; out.push([`The log touches ${used} of ${N(m)} cells${st.filt ? " at full throttle" : ""}.`, ""]); } }
+ <!-- @@else@@ -->
  out.push([`Address and scaling from your definition ${st.A.cat.from || ""}. Check it is for software ${st.A.sw || "of this file"} before changing anything.`, ""]);
  if (st.log && N(m) > 1) { const ov = overlay(m); if (!ov.err) { const used = ov.hits.filter(Boolean).length; out.push([`The log touches ${used} of ${N(m)} cells.`, ""]); } }
+ <!-- @@end@@ -->
  $("#ins").innerHTML = out.map(([t, c]) => `<li class="${c}">${esc(t)}</li>`).join("");
 }
 function renderChanges() {
  const A = st.A.bytes, O = st.A.orig;
  const ed = MAPS.filter(m => differs(m, A, O));
+ <!-- @@if me7@@ -->
+ $("#chg").innerHTML = ed.length ? ed.map(m => `<li><button data-n="${m.n}"><b>${m.n}</b><span class="muted">${ndiff(m, A, O)} cells</span></button></li>`).join("") : `<li class="muted">No edits yet.${st.A.full ? "" : " The built-in stock maps can be edited to try things, but only a file you open can be exported."}</li>`;
+ <!-- @@else@@ -->
  $("#chg").innerHTML = ed.length ? ed.map(m => `<li><button data-n="${m.n}"><b>${m.n}</b><span class="muted">${ndiff(m, A, O)} cells</span></button></li>`).join("") : `<li class="muted">No edits yet.</li>`;
+ <!-- @@end@@ -->
  $("#undo").disabled = !st.undo.length;
  $("#redo").disabled = !st.redo.length;
 }
 function renderLog() {
  const L = st.log, m = BY[st.cur];
+ <!-- @@if me7@@ -->
+ if (!L) { $("#logbox").innerHTML = '<p class="muted">Open an ME7Logger or me7logger CSV to see which cells the engine used, and the average of any channel in each cell (lambda, timing, boost).</p><button class="btn tonal" id="openL2"><span class="ms" aria-hidden="true">monitoring</span>Open log</button>'; return; }
+ <!-- @@else@@ -->
  if (!L) { $("#logbox").innerHTML = '<p class="muted">Open a CSV log (VCDS, or any CSV with a header row and the time first) to see which cells the engine used, and the average of any channel in each cell. Pick the log columns for the map\'s axes once it\'s open.</p><button class="btn tonal" id="openL2"><span class="ms" aria-hidden="true">monitoring</span>Open log</button>'; return; }
+ <!-- @@end@@ -->
  const c = cols(m);
  const opt = sel => `<option value="">Auto</option>` + L.names.map(n => `<option${n === sel ? " selected" : ""}>${esc(n)}</option>`).join("");
  $("#logbox").innerHTML = `<p class="muted">${esc(L.name)}: ${L.rows} samples, ${fx(L.dur, 0)} s, about ${fx(L.rate, 0)} per second.</p>
   <div class="row">${m.x && m.nx > 1 ? `<label class="sl">X: ${esc(m.x.u)}<select id="ox">${opt(st.ov.x || c.x)}</select></label>` : ""}${m.y && m.ny > 1 ? `<label class="sl">Y: ${esc(m.y.u)}<select id="oy">${opt(st.ov.y || c.y)}</select></label>` : ""}<label class="sl">Average of<select id="ovv">${opt(st.ov.v || c.v)}</select></label></div>
+  <!-- @@if me7@@ -->
+  <label class="ck"><input type="checkbox" id="wot"${st.filt ? " checked" : ""}> Full throttle only (pedal 80 % and up)</label>
+  ${st.live.mode === "proc" || st.live.mode === "file" ? "" : `<div class="row"><button class="btn ${st.live.mode === "replay" ? "tonal" : "fill"}" id="rplay"><span class="ms" aria-hidden="true">${st.live.mode === "replay" ? "stop" : "play_arrow"}</span>${st.live.mode === "replay" ? "Stop replay" : "Replay on the maps"}</button><label class="sl" style="flex:0 1 96px">Speed<select id="rspeed">${[1, 2, 5, 10].map(x => `<option value="${x}"${x === st.live.speed ? " selected" : ""}>${x}×</option>`).join("")}</select></label></div>`}`;
+  <!-- @@else@@ -->
   <div class="row"><button class="btn ${st.live.mode === "replay" ? "tonal" : "fill"}" id="rplay"><span class="ms" aria-hidden="true">${st.live.mode === "replay" ? "stop" : "play_arrow"}</span>${st.live.mode === "replay" ? "Stop replay" : "Replay on the maps"}</button><label class="sl" style="flex:0 1 96px">Speed<select id="rspeed">${[1, 2, 5, 10].map(x => `<option value="${x}"${x === st.live.speed ? " selected" : ""}>${x}×</option>`).join("")}</select></label></div>`;
+  <!-- @@end@@ -->
 }
 function setMode(md) { st.mode = md; document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === md)); }
+<!-- @@if !me7@@ -->
 /** With no map to show (no file, or no definition for it yet), the Tune screen says what to do. */
 function renderEmpty() {
  const none = !BY[st.cur];
@@ -588,15 +771,23 @@ function renderEmpty() {
   $("#emptyB").innerHTML = '<button class="btn fill" data-e="import"><span class="ms" aria-hidden="true">upload_file</span>Import definition…</button><button class="btn out" data-e="open"><span class="ms" aria-hidden="true">folder_open</span>Open another read</button>';
  }
 }
+<!-- @@end@@ -->
 function refresh() {
  const m = BY[st.cur];
+ <!-- @@if !me7@@ -->
  $("#exp").disabled = !st.A.full;
  renderSw(); renderIdWarn(); renderEmpty();
  if (!m) return;
+ <!-- @@end@@ -->
  const noLog = !st.log;
  document.querySelectorAll('[data-m="hits"],[data-m="mean"]').forEach(b => (b.disabled = noLog));
  if (noLog && (st.mode === "hits" || st.mode === "mean")) setMode("val");
  renderHead(m); renderGrid(); renderSel(); insights(m); renderChanges(); renderLog(); renderList(); pills(); aiTitle();
+ <!-- @@if me7@@ -->
+ if (st.sec === "log") dashRender();
+ if (st.sub === "mods") renderMods();
+ $("#exp").disabled = false;
+ <!-- @@end@@ -->
  if (st.view === "3d") draw3d();
 }
 function go(n) {
@@ -615,7 +806,11 @@ document.body.appendChild(probe);
 function col(v) { probe.style.color = `var(${v})`; const m = getComputedStyle(probe).color.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(Number); }
 function draw3d() {
  const cv = $("#cv"), W = cv.clientWidth, H = cv.clientHeight;
+ <!-- @@if me7@@ -->
+ if (!W || !H) return;
+ <!-- @@else@@ -->
  if (!W || !H || !BY[st.cur]) return;
+ <!-- @@end@@ -->
  const dpr = window.devicePixelRatio || 1;
  cv.width = W * dpr; cv.height = H * dpr;
  const g = cv.getContext("2d");
@@ -731,7 +926,9 @@ function commit(m, ids, before, after) {
 }
 function op(kind) {
  const m = BY[st.cur], ids = [...st.sel].sort((a, b) => a - b), A = st.A.bytes;
+ <!-- @@if !me7@@ -->
  if (!m) return;
+ <!-- @@end@@ -->
  if (!ids.length) { snack("Select cells first."); return; }
  const before = ids.map(i => rawAt(A, m, i)), cur = vals(A, m);
  const x = parseFloat(String($("#val").value).replace(",", "."));
@@ -740,10 +937,14 @@ function op(kind) {
  if (kind === "set") after = ids.map(() => toRaw(m, x));
  else if (kind === "add") after = ids.map(i => toRaw(m, cur[i] + x));
  else if (kind === "mul") after = ids.map(i => toRaw(m, cur[i] * (1 + x / 100)));
+ <!-- @@if me7@@ -->
+ else if (kind === "cmp") after = ids.map(i => rawAt(st.B.bytes, m, i));
+ <!-- @@else@@ -->
  else if (kind === "cmp") {
   if (!same(m, A, st.B.bytes)) { snack("The compare file has no definition for this map (or holds it with another size or scaling), so there's nothing to take."); return; }
   after = ids.map(i => rawAt(st.B.bytes, m, i));
  }
+ <!-- @@end@@ -->
  else if (kind === "orig") after = ids.map(i => rawAt(st.A.orig, m, i));
  else if (kind === "smooth") {
   after = ids.map(i => {
@@ -792,15 +993,28 @@ addEventListener("keydown", e => {
 });
 
 /* ---------- files ---------- */
+<!-- @@if !me7@@ -->
 /** Size check and identification (ident.js, shared with the command line). Never by fixed offsets. */
+<!-- @@end@@ -->
 function readImage(buf, name) {
  const u = new Uint8Array(buf);
+ <!-- @@if me7@@ -->
+ if (u.length !== SIZE) throw new Error(`${name} is ${u.length.toLocaleString()} bytes; an ME7.5 8N0906018 flash image is exactly 1,048,576.`);
+ let sw = String.fromCharCode(...u.slice(SW_AT, SW_AT + 10));
+ if (!/^10373\d{5}$/.test(sw)) { const m = String.fromCharCode.apply(null, u.subarray(0x10000, 0x20000)).match(/10373\d{5}/); sw = m ? m[0] : "unknown"; }
+ let pn = ""; for (let i = PN_AT; i < PN_AT + 14 && u[i] > 32 && u[i] < 127; i++) pn += String.fromCharCode(u[i]);
+ if (!/^[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}$/.test(pn)) { const m = String.fromCharCode.apply(null, u.subarray(0x10000, 0x20000)).match(/[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}/); pn = m ? m[0] : "part number not found"; }
+ return {u, sw, pn};
+ <!-- @@else@@ -->
  const why = sizeProblem(u.length, name);
  if (why) throw new Error(why);
  const id = ecuIdent(u);
  return {u, sw: id.software, pn: id.partNumber, hw: id.hardware, id};
+ <!-- @@end@@ -->
 }
+<!-- @@if !me7@@ -->
 const idLine = f => `${f.name} · ${f.pn || "part number not found"} · ${f.hw || "hardware not found"} · ${f.sw || "software not found"}${f.id && f.id.ecu ? " · " + f.id.ecu : ""}`;
+<!-- @@end@@ -->
 async function loadFile(inp, which) {
  const f = inp.files[0]; inp.value = "";
  if (!f) return;
@@ -810,13 +1024,27 @@ async function loadFile(inp, which) {
    st.log = parseLog(await f.text(), f.name);
    setMode("hits"); refresh(); snack(`Log loaded: ${st.log.rows} samples.`); return;
   }
+  <!-- @@if me7@@ -->
+  const {u, sw, pn} = readImage(await f.arrayBuffer(), f.name);
+  snack(`Reading ${f.name}…`);
+  const cat = await catalogFor(u, sw);
+  <!-- @@else@@ -->
   const {u, sw, pn, hw, id} = readImage(await f.arrayBuffer(), f.name);
+  <!-- @@end@@ -->
   if (which === "A") {
+   <!-- @@if me7@@ -->
+   if (!cat.maps.length) { st.pending = {name: f.name, bytes: u, sw, pn, cat}; renderSw(); snack(`No maps found in ${f.name}. See the note above the maps.`); return; }
+   <!-- @@end@@ -->
    if (st.undo.length && st.A.full) snack("Previous edits were dropped with the old file.");
+   <!-- @@if me7@@ -->
+   openA({name: f.name, bytes: u, sw, pn, cat});
+   <!-- @@else@@ -->
    openA({name: f.name, bytes: u, sw, pn, hw, id, cat: catalogFor(u, sw)});
    const w = identWarnings(id);
    if (w.length) snack(w.join(" "), "bad");
+   <!-- @@end@@ -->
   } else {
+   <!-- @@if !me7@@ -->
    if (!st.A.full) { snack("Open the read you want to edit first, then a file to compare it with."); return; }
    const sameSw = !!sw && sw === st.A.sw;
    let cat = catalogFor(u, sw);
@@ -824,13 +1052,23 @@ async function loadFile(inp, which) {
    if (!sameSw) cat = {...cat, maps: cat.maps.filter(m => !m.found)};
    // The same software as the edited file: its definition fits this one too.
    if (sameSw && cat.kind !== "imported" && st.A.cat.kind === "imported") cat = withFoundPage(st.A.cat.maps.filter(m => !m.found), u, st.A.cat);
+   <!-- @@end@@ -->
    st.B = {name: f.name, bytes: reg(u, cat.maps), full: true, sw, cat};
+   <!-- @@if me7@@ -->
+   $("#fb").textContent = `${f.name} · ${pn} · ${sw}`;
+   if (cat.kind === "auto" && cat.maps.length < MAPS.length) snack(`Compare file: ${cat.maps.length} of ${DEF.maps.length} maps found in software ${sw}; the others show no compare values.`);
+   <!-- @@else@@ -->
    $("#fb").textContent = idLine({name: f.name, pn, hw, sw, id});
    if (!cat.maps.length && sameSw) snack(`The compare file has the same software (${sw}). Import the definition for it to see which maps differ.`);
    else if (!cat.maps.length) snack(`The compare file has other software (${sw || "not found"}) and no definition, so it shows no compare values. Maps found in a file are only compared within the same software, and @@NAME@@ never reads a file with another software's addresses.`, "bad");
+   <!-- @@end@@ -->
   }
   refresh();
+ <!-- @@if me7@@ -->
+ } catch (err) { snack(err.message); }
+ <!-- @@else@@ -->
  } catch (err) { snack(err.message, "bad"); }
+ <!-- @@end@@ -->
 }
 $("#openA").addEventListener("click", () => $("#fA").click());
 $("#openB").addEventListener("click", () => $("#fB").click());
@@ -838,13 +1076,25 @@ $("#fA").addEventListener("change", e => loadFile(e.target, "A"));
 $("#fB").addEventListener("change", e => loadFile(e.target, "B"));
 $("#fL").addEventListener("change", e => loadFile(e.target, "L"));
 $("#fD").addEventListener("change", e => importDefs(e.target));
+<!-- @@if !me7@@ -->
 $("#empty").addEventListener("click", e => { const b = e.target.closest("[data-e]"); if (b) $(b.dataset.e === "import" ? "#fD" : "#fA").click(); });
+<!-- @@end@@ -->
 
 /* ---------- which maps a file has ---------- */
+<!-- @@if me7@@ -->
+// Checked software uses the built-in addresses. Software with a definition you imported uses that.
+// Anything else is searched (me7detect.js): only maps two checks agree on are shown.
+<!-- @@else@@ -->
 // No built-in maps. Every file shows the maps it describes itself (findMaps: raw values, names from
 // their address). A definition the user imports names and scales maps; it is remembered per software
 // number (and file size), and used again when a file with that software is opened.
+<!-- @@end@@ -->
 const defKey = sw => "@@KEY@@defs." + sw;
+<!-- @@if me7@@ -->
+function savedDefs(sw) { try { return JSON.parse(localStorage.getItem(defKey(sw)) || "null"); } catch (e) { return null; } }
+async function catalogFor(u, sw) {
+ if (SWS.includes(sw)) return {kind: "verified", maps: DEF.maps, missing: []};
+<!-- @@else@@ -->
 function savedDefs(sw) { if (!sw) return null; try { return JSON.parse(localStorage.getItem(defKey(sw)) || "null"); } catch (e) { return null; } }
 /** A definition's maps, plus the maps found in the file that they don't cover. */
 function withFoundPage(maps, u, base) {
@@ -854,15 +1104,35 @@ function withFoundPage(maps, u, base) {
  return {kind: "imported", maps: maps.concat(extra), from: base.from, skipped: base.skipped || [], missing: [], found: extra.length};
 }
 function catalogFor(u, sw) {
+<!-- @@end@@ -->
  const saved = savedDefs(sw);
+ <!-- @@if me7@@ -->
+ if (saved && saved.maps && saved.maps.length) return {kind: "imported", maps: saved.maps, from: saved.from, skipped: saved.skipped || [], missing: []};
+ let mi = null;
+ if (DSK && DSK.me7 && DSK.me7.info) { try { mi = await DSK.me7.info(u); } catch (e) { mi = null; } }
+ const r = me7Detect(u, DEF.maps, SIGS, {me7info: mi});
+ return {kind: "auto", maps: r.maps, missing: r.missing, third: !!mi};
+ <!-- @@else@@ -->
  if (saved && saved.maps && saved.maps.length && (!saved.size || saved.size === u.length)) return withFoundPage(saved.maps, u, saved);
  const maps = findMaps(u);
  return {kind: "found", maps, from: "the file itself", skipped: [], missing: [], found: maps.length};
+ <!-- @@end@@ -->
 }
 function openA(f) {
+ <!-- @@if me7@@ -->
+ st.pending = null;
+ st.A = {name: f.name, bytes: reg(f.bytes, f.cat.maps), orig: reg(f.bytes.slice(), f.cat.maps), full: true, sw: f.sw, pn: f.pn, cat: f.cat};
+ <!-- @@else@@ -->
  st.A = {name: f.name, bytes: reg(f.bytes, f.cat.maps), orig: reg(f.orig || f.bytes.slice(), f.cat.maps), full: true, sw: f.sw, pn: f.pn, hw: f.hw, id: f.id, cat: f.cat};
+ <!-- @@end@@ -->
  st.undo = []; st.redo = [];
  setCatalog(f.cat.maps);
+<!-- @@if me7@@ -->
+ if (!BY[st.cur]) st.cur = (BY.LDRXN ? "LDRXN" : MAPS[0].n);
+ $("#fa").textContent = `${f.name} · ${f.pn} · ${f.sw}`;
+ $("#banner").textContent = `Editing ${f.name}. Pink rings show cells that differ from ${st.B.name}. Save when done; Flash checks the checksums before writing.`;
+ renderSw();
+<!-- @@else@@ -->
  if (!BY[st.cur]) st.cur = MAPS.length ? MAPS[0].n : "";
  st.sel.clear(); st.anchor = null;
  if (!st.B.full) st.B = {name: "The file as opened", bytes: st.A.orig, self: true, cat: f.cat};
@@ -880,37 +1150,83 @@ function renderIdWarn() {
  if (id && id.softwareFrom === "next to the hardware number") w.push(`No 1037 software number was found; ${id.software} is the ten-digit number next to the hardware number. Check it before relying on it.`);
  box.hidden = !w.length;
  if (w.length) box.innerHTML = `<span class="ms" aria-hidden="true">warning</span><div>${w.map(esc).join("<br>")}</div>`;
+<!-- @@end@@ -->
 }
 function renderSw() {
+ <!-- @@if me7@@ -->
+ const box = $("#swalert"), P = st.pending, F = P || st.A, c = F.cat;
+ <!-- @@else@@ -->
  const box = $("#swalert"), F = st.A, c = F.cat;
+ <!-- @@end@@ -->
  const imp = '<button class="btn tonal" data-sw="import"><span class="ms" aria-hidden="true">upload_file</span>Import definition…</button>';
+ <!-- @@if me7@@ -->
+ if (!c || c.kind === "verified" && !P) { box.hidden = true; return; }
+ <!-- @@else@@ -->
  if (!F.full) { box.hidden = true; return; }
+ <!-- @@end@@ -->
  box.hidden = false;
+ <!-- @@if me7@@ -->
+ box.className = "swalert" + (c.kind === "imported" ? "" : " warn");
+ const miss = (c.missing || []).map(x => `<li><b>${esc(x.n)}</b> ${esc((BY[x.n] || DEF.maps.find(m => m.n === x.n) || {}).p || "")}: ${esc(x.why)}</li>`).join("");
+ if (P) {
+  box.innerHTML = `<span class="ms" aria-hidden="true">warning</span><div><b>No maps found in ${esc(P.name)} (software ${esc(P.sw)}).</b> @@NAME@@ has no definition for this software and couldn't confirm any of its maps by two checks, so it won't open the file: guessed addresses could damage an engine. Import a definition for software ${esc(P.sw)} (XDF, WinOLS KP or CSV, A2L, DAMOS) and the file opens with its maps.<div class="row">${imp}<button class="btn text" data-sw="cancel">Cancel</button></div></div>`;
+ <!-- @@else@@ -->
  if (c.kind === "imported") {
   box.className = "swalert";
   box.innerHTML = `<span class="ms" aria-hidden="true">description</span><div><b>Software ${esc(F.sw || "not found")}: ${c.maps.length - (c.found || 0)} maps from your definition ${esc(c.from || "")}${c.found ? `, plus ${c.found} found in the file` : ""}.</b> Check the definition is for this exact software before you change anything.${c.skipped && c.skipped.length ? ` ${c.skipped.length} entries couldn't be shown (formulas, 32-bit or floating-point values, or outside the file).` : ""}${F.sw ? "" : " The software number wasn't found, so the definition is used for this file only."}<div class="row">${imp}${savedDefs(F.sw) ? '<button class="btn txt" data-sw="forget">Stop using this definition</button>' : ""}</div></div>`;
+ <!-- @@end@@ -->
   return;
  }
+ <!-- @@if me7@@ -->
+ if (c.kind === "imported") {
+  box.innerHTML = `<span class="ms" aria-hidden="true">description</span><div><b>Software ${esc(F.sw)}: ${c.maps.length} maps from your definition ${esc(c.from || "")}.</b> ${c.maps.filter(m => !m.imported || DEF.maps.some(d => d.n === m.n)).length} of them are maps @@NAME@@ explains; the others show your definition's names.${c.skipped && c.skipped.length ? ` ${c.skipped.length} entries couldn't be shown (formulas, 32-bit or floating-point values).` : ""}<div class="row">${imp}<button class="btn text" data-sw="forget">Stop using this definition</button></div></div>`;
+  return;
+ }
+ box.innerHTML = `<span class="ms" aria-hidden="true">warning</span><div><b>Software ${esc(F.sw)} isn't one @@NAME@@ has checked.</b> It found ${c.maps.length} of its ${DEF.maps.length} maps where two independent checks agree; they're marked <span class="autob">auto</span>. Compare each with stock before you change it. ${c.missing.length} maps are hidden because @@NAME@@ couldn't confirm where they are${c.third ? "" : " (the desktop app adds a third check and finds more)"}. For all maps, import a definition for software ${esc(F.sw)}.
+  <details><summary>Hidden maps and why</summary><ul>${miss}</ul></details><div class="row">${imp}</div></div>`;
+ <!-- @@else@@ -->
  // No maps found: the empty state already says to import a definition.
  if (!c.maps.length) { box.hidden = true; return; }
  const two = c.maps.filter(m => m.ny > 1).length;
  box.className = "swalert warn";
  box.innerHTML = `<span class="ms" aria-hidden="true">travel_explore</span><div><b>Software ${esc(F.sw || "(not found)")}: ${c.maps.length} maps found in the file (${two} maps, ${c.maps.length - two} curves).</b> @@SW_FOUND@@ Import the definition for this software (@@FORMATS@@) to name and scale them and to add the rest${F.sw ? ": @@NAME@@ remembers it for this software" : ""}.${DSK && DSK.defs ? "" : " Importing needs the @@NAME@@ desktop app, which reads definitions with xdfkit."}<div class="row">${imp}</div></div>`;
+ <!-- @@end@@ -->
 }
 $("#swalert").addEventListener("click", e => {
  const b = e.target.closest("[data-sw]");
  if (!b) return;
  if (b.dataset.sw === "import") $("#fD").click();
+ <!-- @@if me7@@ -->
+ else if (b.dataset.sw === "cancel") { st.pending = null; renderSw(); }
+ else if (b.dataset.sw === "forget") { try { localStorage.removeItem(defKey(st.A.sw)); } catch (e) {} snack("Definition removed. Open the file again to search it automatically."); }
+ <!-- @@else@@ -->
  else if (b.dataset.sw === "forget") { try { localStorage.removeItem(defKey(st.A.sw)); } catch (e) {} renderSw(); snack(`Definition forgotten for software ${st.A.sw}. It's still used for this file until you open it again.`); }
+ <!-- @@end@@ -->
 });
 async function importDefs(inp) {
  const f = inp.files[0]; inp.value = "";
  if (!f) return;
+ <!-- @@if me7@@ -->
+ const F = st.pending || (st.A.full ? st.A : null);
+ if (!F) { snack("Open the tune first, then import the definition for its software."); return; }
+ if (!(DSK && DSK.defs && DSK.defs.convert)) { snack("Importing a definition needs the @@NAME@@ desktop app."); return; }
+ <!-- @@else@@ -->
  const F = st.A.full ? st.A : null;
  if (!F) { snack("Open your @@ECUS@@ read first, then import the definition for its software."); return; }
  if (!(DSK && DSK.defs && DSK.defs.convert)) { snack("Importing a definition needs the @@NAME@@ desktop app: it reads definitions with xdfkit.", "bad"); return; }
+ <!-- @@end@@ -->
  try {
   snack(`Reading ${f.name}…`);
+  <!-- @@if me7@@ -->
+  const model = await DSK.defs.convert(new Uint8Array(await f.arrayBuffer()), f.name, F.bytes);
+  const r = me7FromModel(model, DEF.maps);
+  const fits = r.maps.filter(m => m.a >= 0 && m.a + N(m) * m.w <= SIZE && ["x", "y"].every(k => !m[k] || m[k].a == null || m[k].a + (k === "x" ? m.nx : m.ny) * m[k].w <= SIZE));
+  if (!fits.length) throw new Error(`${f.name} has no maps @@NAME@@ can show inside a 1 MB file.`);
+  const keep = {from: f.name, maps: fits, skipped: r.skipped.concat(r.maps.filter(m => !fits.includes(m)).map(m => ({n: m.n, why: "outside the file"})))};
+  try { localStorage.setItem(defKey(F.sw), JSON.stringify(keep)); } catch (e) { snack("The definition is too big to remember; it's used for this file only."); }
+  const cat = {kind: "imported", maps: keep.maps, from: f.name, skipped: keep.skipped, missing: []};
+  if (st.pending) openA({...st.pending, cat}); else openA({name: st.A.name, bytes: st.A.bytes, sw: st.A.sw, pn: st.A.pn, cat});
+  <!-- @@else@@ -->
   const model = await DSK.defs.convert(new Uint8Array(await f.arrayBuffer()), f.name, F.orig);
   const r = fromModel(model), size = F.bytes.length;
   const fits = r.maps.filter(m => m.a >= 0 && m.a + N(m) * m.w <= size && ["x", "y"].every(k => !m[k] || m[k].a == null || m[k].a + (k === "x" ? m.nx : m.ny) * m[k].w <= size));
@@ -920,9 +1236,15 @@ async function importDefs(inp) {
   if (F.sw) { try { localStorage.setItem(defKey(F.sw), JSON.stringify(keep)); kept = true; } catch (e) { kept = false; } }
   const cat = withFoundPage(keep.maps, F.bytes, keep);
   openA({name: F.name, bytes: F.bytes, orig: F.orig, sw: F.sw, pn: F.pn, hw: F.hw, id: F.id, cat});
+  <!-- @@end@@ -->
   refresh();
+ <!-- @@if me7@@ -->
+  snack(`${keep.maps.length} maps from ${f.name}. @@NAME@@ remembers it for software ${F.sw}.`);
+ } catch (err) { snack(kadoMsg(err)); }
+ <!-- @@else@@ -->
   snack(`${keep.maps.length} maps from ${f.name}.` + (kept ? ` @@NAME@@ remembers it for software ${F.sw}.` : F.sw ? " It's too big to remember, so it's used for this file only." : " The software number wasn't found, so it's used for this file only."), "ok");
  } catch (err) { snack(kadoMsg(err), "bad"); }
+ <!-- @@end@@ -->
 }
 
 /* ---------- export ---------- */
@@ -946,7 +1268,11 @@ function zip(files) {
  return new Blob([...parts, ...cen, end], {type: "application/zip"});
 }
 function changeLog() {
+ <!-- @@if me7@@ -->
+ const A = st.A.bytes, O = st.A.orig, lines = [`Edited with @@NAME@@ from ${st.A.name} (software ${st.A.sw}).`, "CHECKSUMS ARE NOT FIXED. Run ME7Sum or WinOLS before flashing.", ""];
+ <!-- @@else@@ -->
  const A = st.A.bytes, O = st.A.orig, lines = [`Edited with @@NAME@@ from ${st.A.name} (part number ${st.A.pn || "not found"}, software ${st.A.sw || "not found"}), maps from ${st.A.cat.from || "no definition"}.`, "CHECKSUMS ARE NOT FIXED. Correct them with @@CHECKSUM_TOOL@@ before flashing.", ""];
+ <!-- @@end@@ -->
  for (const m of MAPS) {
   if (!differs(m, A, O)) continue;
   const L = layout(m), xa = axis(A, m, "x"), ya = axis(A, m, "y"), d = decs(m.f, Math.max(...vals(A, m).map(Math.abs)));
@@ -965,9 +1291,16 @@ function changeLog() {
 function showText(title, text) { $("#dlgt").textContent = title; $("#dlgx").value = text; $("#dlg").showModal(); $("#dlgx").select(); }
 $("#dlgc").addEventListener("click", () => $("#dlg").close());
 $("#exp").addEventListener("click", async () => {
+ <!-- @@if me7@@ -->
+ if (!st.A.full) { snack("Open your tune first: the built-in stock data only holds the maps, not a whole flash image."); return; }
+ <!-- @@else@@ -->
  if (!st.A.full) { snack("Open your @@ECUS@@ read first."); return; }
+ <!-- @@end@@ -->
  const base = st.A.name.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_").slice(0, 80) + "-edited";
  if (DSK?.fs) { await desktopExport(base); return; }
+ <!-- @@if me7@@ -->
+ if (!DL) { showText("Saving files isn't available in this view. The change list is below; open the page in claude.ai in a browser to export the bin.", changeLog()); return; }
+ <!-- @@else@@ -->
  if (!DL) {
   // A plain browser: download the bin and its change list.
   const z = zip([{name: base + ".bin", data: st.A.bytes}, {name: base + "-changes.txt", data: changeLog()}]), a = document.createElement("a");
@@ -976,8 +1309,13 @@ $("#exp").addEventListener("click", async () => {
   showText("Saved as a download. Checksums are NOT fixed.", `${base}.zip holds ${base}.bin and ${base}-changes.txt.\n\n${CHK}`);
   return;
  }
+ <!-- @@end@@ -->
  const z = zip([{name: base + ".bin", data: st.A.bytes}, {name: base + "-changes.txt", data: changeLog()}]);
+ <!-- @@if me7@@ -->
+ try { await DL.save({filename: base + ".zip", data: z}); snack("Saved. Fix the checksums before flashing."); }
+ <!-- @@else@@ -->
  try { await DL.save({filename: base + ".zip", data: z}); showText("Saved. Checksums are NOT fixed.", `${base}.zip\n\n${CHK}`); }
+ <!-- @@end@@ -->
  catch (err) { snack(err && err.code === "declined" ? "Export cancelled." : "Couldn't save: " + ((err && err.message) || "unavailable here")); }
 });
 
@@ -986,19 +1324,31 @@ function aiText(m) {
  const A = st.A.bytes, B = st.B.bytes, L = layout(m), xa = axis(A, m, "x"), ya = axis(A, m, "y");
  const va = vals(A, m), vb = vals(B, m), d = decs(m.f, Math.max(...va.map(Math.abs)));
  const grid = v => { const out = []; for (let r = 0; r < L.R; r++) { const row = []; for (let c = 0; c < L.C; c++) { const i = L.idx(r, c); if (i >= 0) row.push(Number.isFinite(v[i]) ? fx(v[i], d) : "-"); } out.push((m.ny > 1 && ya ? fx(ya.v[r], 0) + "\t" : "") + row.join("\t")); } return out.join("\n"); };
+ <!-- @@if me7@@ -->
+ const t = [`Bosch ME7.5 map ${m.n} (${m.p}): ${m.t}`, `Category: ${m.c}. Unit: ${m.u || "none"}. Size: ${m.nx} x ${m.ny}. Address 0x${m.a.toString(16).toUpperCase()}.`, `What it does: ${m.d}`, `Engine: ${$("#ctx").value.trim()}`, `File: ${st.A.name} (software ${st.A.sw}). Compare: ${st.B.name}.`];
+ if (m.auto) t.push(`Note: @@NAME@@ found this map automatically (${m.auto}) in software it hasn't checked; it hasn't been confirmed against a definition.`);
+ <!-- @@else@@ -->
  const t = [`@@BOSCH@@ map ${m.n} (${m.p})${m.t && m.t !== m.p ? ": " + m.t : ""}`, `Category: ${m.c}. Unit: ${m.u || "none"}. Size: ${m.nx} x ${m.ny}. Address 0x${m.a.toString(16).toUpperCase()}.`,
   m.found ? "@@AI_FOUND@@" : `Map definition: ${st.A.cat.from || "?"}, imported by the user (@@NAME@@ has no built-in maps or notes of its own).`, ...(m.d ? [`Description from the definition: ${m.d}`] : []),
   `Engine: ${$("#ctx").value.trim()}`, `File: ${st.A.name} (part number ${st.A.pn || "not found"}, software ${st.A.sw || "not found"}). Compare: ${st.B.self ? "the file as opened" : st.B.name}.`];
+ <!-- @@end@@ -->
  if (xa) t.push(`X axis (${xa.u}): ${xa.v.map(x => fx(x, 2)).join(", ")}`);
  if (ya) t.push(`Y axis (${ya.u}), first value of each row below: ${ya.v.map(x => fx(x, 2)).join(", ")}`);
  t.push("", "Values in this file:", grid(va));
+ <!-- @@if me7@@ -->
+ if (differs(m, A, B)) t.push("", "Values in the compare file:", grid(vb));
+ if (st.log) { const ov = overlay(m); if (!ov.err) { t.push("", `Log ${st.log.name}${st.filt ? ", full throttle only" : ""}: samples per cell:`, grid(ov.hits.map(x => x))); if (ov.c.v) t.push("", `Mean of ${ov.c.v} per cell:`, grid(ov.mean)); } }
+ <!-- @@else@@ -->
  if (same(m, A, B) && differs(m, A, B)) t.push("", "Values in the compare file:", grid(vb));
  if (st.log) { const ov = overlay(m); if (!ov.err) { t.push("", `Log ${st.log.name}: samples per cell:`, grid(ov.hits.map(x => x))); if (ov.c.v) t.push("", `Mean of ${ov.c.v} per cell:`, grid(ov.mean)); } }
+ <!-- @@end@@ -->
  t.push("", "Question: ");
  return t.join("\n");
 }
 $("#ai").addEventListener("click", async () => {
+ <!-- @@if !me7@@ -->
  if (!BY[st.cur]) return;
+ <!-- @@end@@ -->
  const text = aiText(BY[st.cur]);
  try { await navigator.clipboard.writeText(text); snack("Copied. Paste it into your AI chat and add your question."); }
  catch (e) { showText("Copy this text", text); }
@@ -1012,7 +1362,11 @@ function aiTitle() { const m = BY[st.cur]; if (m) $("#aimap").textContent = m.n;
 $("#aiFab").addEventListener("click", () => aiOpen(true));
 $("#aiX").addEventListener("click", () => aiOpen(false));
 $("#aiPanel").addEventListener("keydown", e => { if (e.key === "Escape") aiOpen(false); });
+<!-- @@if me7@@ -->
+/* Settings: tool paths, ME7Logger.exe, use from Claude */
+<!-- @@else@@ -->
 /* Settings: export folder, use from Claude */
+<!-- @@end@@ -->
 $("#setBtn").addEventListener("click", () => $("#setDlg").showModal());
 $("#setX").addEventListener("click", () => $("#setDlg").close());
 /* Markdown from the AI, rendered safely: everything is escaped first, only these tags are made. */
@@ -1064,11 +1418,18 @@ function md(src) {
 let KADO = null;
 const kadoMsg = e => String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
 function renderKado(s) {
+ <!-- @@if me7@@ -->
+ const on = !!(DSK && DSK.kado);
+ <!-- @@else@@ -->
  KADO = s || KADO;
  // Hidden until this build has its own Kado app (main/kado.ts): copying the map works without it.
  const on = !!(DSK && DSK.kado && KADO && KADO.configured);
+ <!-- @@end@@ -->
  $("#kado").hidden = !on;
  if (!on) return;
+ <!-- @@if me7@@ -->
+ KADO = s || KADO;
+ <!-- @@end@@ -->
  const inn = !!(KADO && KADO.signedIn);
  $("#aihelp").textContent = inn
   ? "Sends this map, its axes, the compare values, the log on this map, the notes below and your question to your AI through Kado. Or copy it all and paste it anywhere."
@@ -1099,7 +1460,9 @@ $("#kado").addEventListener("click", async e => {
   const q = $("#aiq").value.trim();
   if (!q) { snack("Type your question first."); $("#aiq").focus(); return; }
   const m = BY[st.cur], box = $("#aians");
+  <!-- @@if !me7@@ -->
   if (!m) return;
+  <!-- @@end@@ -->
   b.disabled = true; b.lastChild.textContent = "Asking…";
   box.hidden = false; box.innerHTML = `<b>${esc(m.n)}: ${esc(q)}</b>Waiting for the answer…`;
   try {
@@ -1114,34 +1477,79 @@ $("#aiq").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey
 try { $("#ctx").value = localStorage.getItem("@@KEY@@ctx") || DEFAULT_CTX; } catch (e) { $("#ctx").value = DEFAULT_CTX; }
 $("#ctx").addEventListener("input", e => { try { localStorage.setItem("@@KEY@@ctx", e.target.value); } catch (err) {} });
 
+<!-- @@if me7@@ -->
+/* ---------- live: replay, me7logger process, followed file ---------- */
+const CH = [["rpm", ["nmot_w", "nmot"], 0, ""], ["load", ["rl_w", "rl"], 0, "%"], ["λ", ["lamsoni_w", "lamsbg_w"], 3, ""], ["boost", ["pvdks_w", "pvds_w"], 0, "hPa"], ["timing", ["zwout", "zwist"], 1, "°"], ["pedal", ["wped_w", "wped"], 0, "%"], ["knock", ["dwkrz_0", "wkr_x"], 1, "°"]];
+let liveT = null, proc = null, follow = null, drawQ = false, DSK = null;
+<!-- @@else@@ -->
 /* ---------- replaying a log on the maps ---------- */
 let liveT = null, drawQ = false, DSK = null;
+<!-- @@end@@ -->
 const PATHS_KEY = "@@CLI@@-paths";
 let paths = {};
 try { paths = JSON.parse(localStorage.getItem(PATHS_KEY) || "{}") || {}; } catch (e) { paths = {}; }
+<!-- @@if me7@@ -->
+/* The tools the desktop app ships (ME7Sum, me7info, me7logger). A path set in Settings overrides one. */
+let TOOLS = {};
+const tool = k => paths[k] || TOOLS[k] || "";
+/* ME7Sum writes no output file when nothing needs fixing. */
+const sumClean = r => r.code === 0 && /No errors were found/i.test((r.stdout || "") + (r.stderr || ""));
+<!-- @@end@@ -->
 const savePaths = () => { try { localStorage.setItem(PATHS_KEY, JSON.stringify(paths)); } catch (e) {} };
+<!-- @@if me7@@ -->
+const dstat = t => { const e = $("#dstat"); if (e) e.textContent = t; };
+<!-- @@else@@ -->
 /** The live bar: the log columns placed on this map, at the replay's current sample. */
+<!-- @@end@@ -->
 function pills() {
+ <!-- @@if me7@@ -->
+ const L = st.log, on = !!(st.live.mode && L);
+ <!-- @@else@@ -->
  const L = st.log, m = BY[st.cur], on = !!(st.live.mode && L && m);
+ <!-- @@end@@ -->
  $("#livebar").hidden = !on;
  if (!on) return;
+ <!-- @@if me7@@ -->
+ const r = L.rows - 1, rep = st.live.mode === "replay";
+ $("#lflag").textContent = rep ? "REPLAY" : "LIVE";
+ $("#lflag").className = "flag" + (rep ? " rep" : "");
+ $("#pills").innerHTML = CH.map(([lab, cands, d, u]) => {
+  const k = findCol(cands);
+  if (!k || r < 0) return "";
+  const v = L.cols[k][r];
+  return `<span class="pill"><small>${esc(lab)}</small><b>${Number.isFinite(v) ? fx(v, d) + (u ? " " + u : "") : "–"}</b></span>`;
+ <!-- @@else@@ -->
  const r = L.rows - 1, c = cols(m), ks = [c.x, c.y, c.v].filter((k, i, a) => k && a.indexOf(k) === i);
  $("#lflag").textContent = "REPLAY";
  $("#lflag").className = "flag rep";
  $("#pills").innerHTML = ks.map(k => {
   const v = r >= 0 ? L.cols[k][r] : NaN;
   return `<span class="pill"><small>${esc(k)}</small><b>${Number.isFinite(v) ? fx(v, Math.abs(v) >= 100 ? 0 : 2) + (L.units[k] ? " " + esc(L.units[k]) : "") : "–"}</b></span>`;
+ <!-- @@end@@ -->
  }).join("");
+ <!-- @@if me7@@ -->
+ $("#lpos").textContent = rep ? `${fx(L.rows / Math.max(1, L.total) * 100, 0)} %` : `${L.total} samples`;
+ <!-- @@else@@ -->
  $("#lpos").textContent = `${fx(L.rows / Math.max(1, L.total) * 100, 0)} %`;
+ <!-- @@end@@ -->
 }
 function liveDraw() {
  if (drawQ) return;
  drawQ = true;
+ <!-- @@if me7@@ -->
+ setTimeout(() => { drawQ = false; if (st.sec === "log") { dashDraw(); return; } renderGrid(); pills(); if (st.view === "3d") draw3d(); }, 120);
+ <!-- @@else@@ -->
  setTimeout(() => { drawQ = false; if (!BY[st.cur]) return; renderGrid(); pills(); if (st.view === "3d") draw3d(); }, 120);
+ <!-- @@end@@ -->
 }
 function liveMode() { setMode(cols(BY[st.cur]).v ? "mean" : "hits"); }
 function stopLive(quiet) {
  clearInterval(liveT); liveT = null;
+ <!-- @@if me7@@ -->
+ if (follow) { clearInterval(follow); follow = null; }
+ if (proc) { const p = proc; proc = null; p.kill().catch(() => {}); }
+ if (st.live.mode === "ecu" && DSK && DSK.ecu) DSK.ecu.stopLog().catch(() => {});
+ <!-- @@end@@ -->
  if (st.log) { st.log.rows = st.log.total; st.log.follow = true; }
  const was = st.live.mode;
  st.live.mode = null;
@@ -1149,7 +1557,11 @@ function stopLive(quiet) {
 }
 function startReplay() {
  const L = st.log;
+ <!-- @@if me7@@ -->
+ if (!L) return;
+ <!-- @@else@@ -->
  if (!L || !BY[st.cur]) return;
+ <!-- @@end@@ -->
  stopLive(true);
  L.follow = false;
  L.rows = 1;
@@ -1163,6 +1575,58 @@ function startReplay() {
  }, 100);
  refresh();
 }
+<!-- @@if me7@@ -->
+function useStream(L, label) {
+ stopLive(true);
+ st.log = L; st.ov = {x: "", y: "", v: ""};
+}
+function startProc() {
+ if (!tool("exe") || !paths.cfg) { snack("Set the me7logger .cfg file first (Settings, the ⚙ at the top right)."); return; }
+ const L = newStream("me7logger live");
+ useStream(L, "me7logger live");
+ st.live.mode = "proc";
+ const dir = paths.cfg.replace(/[\\/][^\\/]*$/, "");
+ dstat("Starting me7logger. With the ignition on, connecting takes a few seconds.");
+ let first = true;
+ try { proc = DSK.childProcess.spawn(tool("exe"), ["-q", "-o", "-", paths.cfg], dir && dir !== paths.cfg ? {cwd: dir} : {}); }
+ catch (e) { dstat("me7logger didn't start: " + e.message); stopLive(); return; }
+ proc.stdout.on("data", ch => {
+  if (!feed(L, String(ch))) return;
+  if (first) { first = false; liveMode(); refresh(); dstat("Logging. Drive, and watch the cursor on the maps."); }
+  liveDraw();
+ });
+ proc.stderr.on("data", ch => { const t = String(ch).trim().split(/\r?\n|\r/).pop(); if (t) dstat(t.slice(0, 240)); });
+ proc.on("error", e => { dstat("me7logger didn't start: " + e.message); if (st.live.mode === "proc") stopLive(); });
+ proc.on("exit", code => { dstat(`me7logger stopped (exit ${code}). ${L.total} samples kept on the maps.`); proc = null; if (st.live.mode === "proc") stopLive(); });
+ refresh();
+}
+async function startFollow() {
+ const f = paths.file;
+ if (!f) { snack("Set the log file path first."); return; }
+ let L = newStream(f.split(/[\\/]/).pop());
+ useStream(L, L.name);
+ st.live.mode = "file";
+ let len = 0, busy = false, first = true;
+ const tick = async () => {
+  if (busy) return;
+  busy = true;
+  try {
+   const txt = await DSK.fs.readFile(f, "utf8");
+   if (txt.length < len) { L = newStream(L.name); st.log = L; len = 0; }
+   if (txt.length > len) {
+    const n = feed(L, txt.slice(len));
+    len = txt.length;
+    if (n) { if (first) { first = false; liveMode(); refresh(); } liveDraw(); }
+   }
+   dstat(`Following ${L.name}: ${L.total} samples.`);
+  } catch (e) { dstat("Can't read the file: " + e.message); }
+  busy = false;
+ };
+ follow = setInterval(tick, 400);
+ await tick();
+ refresh();
+}
+<!-- @@end@@ -->
 function appIcon() {
  const c = document.createElement("canvas");
  c.width = c.height = 256;
@@ -1174,20 +1638,74 @@ function appIcon() {
  g.fill();
  return c.toDataURL("image/png");
 }
+<!-- @@if me7@@ -->
+async function renderDsk() {
+<!-- @@else@@ -->
 function renderDsk() {
+<!-- @@end@@ -->
  const box = $("#dsk");
+ <!-- @@if me7@@ -->
+ $("#liveHint").innerHTML = DSK?.ecu
+  ? `<p class="sub">Live from the car</p><p class="muted">Log from the ECU in the Log tab: each sample lands on these maps as it arrives. ME7Logger.exe and other tools are under Settings.</p><button class="btn tonal" id="goLog"><span class="ms" aria-hidden="true">speed</span>Log from the car</button>`
+  : "";
+ if (DSK?.fs && DSK?.childProcess) {
+ <!-- @@else@@ -->
  if (DSK?.fs) {
+ <!-- @@end@@ -->
   const inp = (id, label, key, ph) => `<div class="row"><label class="sl">${label}<input id="${id}" data-k="${key}" value="${esc(paths[key] || "")}" placeholder="${esc(ph)}" spellcheck="false"></label></div>`;
+  <!-- @@if me7@@ -->
+  const built = (k, ph) => TOOLS[k] ? "Built in" : ph;
+  const have = ["sum", "me7info", "exe"].filter(k => TOOLS[k]).length;
+  box.innerHTML = (have ? `<p class="sub">Built-in tools</p><p class="muted">@@NAME@@ ships ME7Sum, me7info and me7logger (free, open source; licences in the install folder under resources\\tools). Checksums are fixed when you export or check a file in Flash, and the Log tab makes the .ecu file from your tune. Nothing to set up.</p>` : "")
+  <!-- @@else@@ -->
   box.innerHTML = `<p class="sub">Saving</p><p class="muted">Save bin writes the edited file and its change list to this folder. ${esc(CHK)}</p>`
+  <!-- @@end@@ -->
    + inp("pOut", "Export folder", "out", "~/Documents/@@NAME@@")
+   <!-- @@if me7@@ -->
+   + `<p class="sub">ME7Logger instead of the built-in logger (optional)</p><p class="muted">@@NAME@@ logs from the ECU itself in the Log tab. To use nyetlabs me7logger instead, give it a .cfg file; each sample is drawn on the maps as it arrives.</p>`
+   + inp("pCfg", "Config (.cfg)", "cfg", "C:\\me7-logger\\typical.cfg")
+   + `<div class="row" style="margin:8px 0"><button class="btn fill" id="goLive"><span class="ms" aria-hidden="true">sensors</span>Start live log</button><button class="btn out" id="goStop"><span class="ms" aria-hidden="true">stop</span>Stop</button></div>`
+   + inp("pFile", "Or follow a log file as it grows", "file", "C:\\me7-logger\\logs\\typical_2026….csv")
+   + `<div class="row" style="margin:8px 0"><button class="btn tonal" id="goFollow"><span class="ms" aria-hidden="true">sync</span>Follow file</button></div>`
+   + `<details><summary>Use other copies of the tools</summary><p class="muted">Leave these empty to use the built-in ones.</p>`
+   + inp("pExe", "me7logger.exe", "exe", built("exe", "C:\\me7-logger\\me7logger.exe"))
+   + inp("pSum", "me7sum.exe, fixes checksums", "sum", built("sum", "C:\\ME7Sum\\me7sum.exe"))
+   + inp("pInfo", "me7info.exe, makes .ecu logging files from a bin", "me7info", built("me7info", "C:\\me7-logger\\me7info.exe"))
+   + `</details>`
+   + `<p class="muted" id="dstat"></p><div id="claudeSetup" class="claudeset"></div>`;
+   <!-- @@else@@ -->
    + `<div id="claudeSetup" class="claudeset"></div>`;
+   <!-- @@end@@ -->
   claudeSetup();
   return;
  }
+ <!-- @@if me7@@ -->
+ let state = "unavailable";
+ try { state = (await DSK?.install?.state()) || "unavailable"; } catch (e) { state = "unavailable"; }
+ if (DSK?.fs && DSK?.childProcess) return renderDsk(); // the desktop bridge arrived meanwhile
+ box.innerHTML = `<p class="muted">Live logging runs me7logger on your laptop, so it needs @@NAME@@ installed as a desktop app from the Claude desktop app. In a browser you can replay any log you open, at real speed or faster.</p>`
+  + (state === "available" ? `<button class="btn fill" id="inst"><span class="ms" aria-hidden="true">install_desktop</span>Install as app</button>`
+   : state === "installed" && DSK?.install?.open ? `<button class="btn fill" id="instO"><span class="ms" aria-hidden="true">open_in_new</span>Open the app</button>` : "");
+ <!-- @@else@@ -->
  box.innerHTML = `<p class="muted">In a browser, @@NAME@@ edits the files you open and saves them as downloads. Importing definitions, the ECU connection, an export folder and use from Claude Desktop need the @@NAME@@ desktop app.</p>`;
+ <!-- @@end@@ -->
 }
 $("#dsk").addEventListener("input", e => { const k = e.target.dataset.k; if (k) { paths[k] = e.target.value.trim().replace(/^"|"$/g, ""); savePaths(); } });
+<!-- @@if me7@@ -->
+$("#dsk").addEventListener("click", async e => {
+ const b = e.target.closest("button");
+ if (!b) return;
+ if (b.id === "goLive") startProc();
+ else if (b.id === "goStop") stopLive();
+ else if (b.id === "goFollow") startFollow();
+ else if (b.id === "inst") { try { const r = await DSK.install.request(); if (r === "installed") snack("Installing @@NAME@@. Open it from your apps, then set the me7logger paths."); } catch (err) { snack("Couldn't install: " + err.message); } }
+ else if (b.id === "instO") { try { await DSK.install.open(); } catch (err) { snack("Couldn't open the app: " + err.message); } }
+});
+<!-- @@end@@ -->
 $("#lstop").addEventListener("click", () => stopLive());
+<!-- @@if me7@@ -->
+$("#liveHint").addEventListener("click", e => { if (e.target.closest("#goLog")) showSec("log"); });
+<!-- @@end@@ -->
 /* How to use @@NAME@@ from Claude Desktop (MCP) and the command line. */
 async function claudeSetup() {
  const box = $("#claudeSetup");
@@ -1195,10 +1713,18 @@ async function claudeSetup() {
  if (!box || !i || !i.cli) return;
  const cfg = JSON.stringify({mcpServers: {"@@PKG@@": {command: i.exe, args: [i.cli, "mcp"], env: {ELECTRON_RUN_AS_NODE: "1"}}}}, null, 2);
  box.innerHTML = `<h3><span class="ms" aria-hidden="true">smart_toy</span>Use @@NAME@@ from Claude</h3>
+  <!-- @@if me7@@ -->
+  <p class="muted">Claude Desktop can read maps, compare files, write edited copies, summarise logs and talk to the ECU through @@NAME@@. In Claude Desktop open Settings → Developer → Edit Config, add this to the file (merge it into <code>mcpServers</code> if there is one), save, and restart Claude Desktop.</p>
+  <!-- @@else@@ -->
   <p class="muted">Claude Desktop can identify @@READS@@, read and compare maps through your definition files, write edited copies (checksums not fixed) and read fault codes through @@NAME@@. In Claude Desktop open Settings → Developer → Edit Config, add this to the file (merge it into <code>mcpServers</code> if there is one), save, and restart Claude Desktop.</p>
+  <!-- @@end@@ -->
   <pre id="claudeCfg">${esc(cfg)}</pre>
   <div class="row"><button class="btn tonal" id="copyCfg"><span class="ms" aria-hidden="true">content_copy</span>Copy</button></div>
+  <!-- @@if me7@@ -->
+  <p class="muted">Command line: ${i.cmd ? `<code>@@CLI@@ help</code> in a new terminal (the installer puts <code>${esc(i.cmd.replace(/[\\/][^\\/]+$/, ""))}</code> on your PATH), or <code>"${esc(i.cmd)}" help</code>.` : `<code>node "${esc(i.cli)}" help</code> (installed copies add a <code>@@CLI@@</code> command).`}</p>`;
+  <!-- @@else@@ -->
   <p class="muted">Command line: ${i.cmd ? `<code>@@CLI@@ help</code> in a new terminal (the installer puts <code>${esc(i.cmd.replace(/[\\/][^\\/]+$/, ""))}</code> on your PATH), or <code>"${esc(i.cmd)}" help</code>.` : `<code>node "${esc(i.cli)}" help</code> (installed copies add an <code>@@CLI@@</code> command).`}</p>`;
+  <!-- @@end@@ -->
 }
 $("#dsk").addEventListener("click", async e => {
  if (!e.target.closest("#copyCfg")) return;
@@ -1213,15 +1739,31 @@ async function desktopExport(base) {
   const bin = `${dir}/${base}-${stamp}.bin`, txt = `${dir}/${base}-${stamp}-changes.txt`;
   await DSK.fs.writeFile(bin, st.A.bytes);
   await DSK.fs.writeFile(txt, changeLog(), "utf8");
+ <!-- @@if me7@@ -->
+  if (!tool("sum")) { snack(`Saved ${bin}. Fix the checksums before flashing.`); DSK.shell.showItemInFolder(bin).catch(() => {}); return; }
+  const absIn = await DSK.fs.realpath(bin), absOut = absIn.replace(/\.bin$/, "-fixed.bin");
+  const r = await DSK.childProcess.exec(`"${tool("sum")}" "${absIn}" "${absOut}"`, {timeout: 60000});
+  if (sumClean(r)) { showText("The checksums are already correct: this file is ready to flash. ME7Sum's report:", `${absIn}\n\n${(r.stdout + "\n" + r.stderr).trim()}`); DSK.shell.showItemInFolder(absIn).catch(() => {}); return; }
+  const ok = r.code === 0 && await DSK.fs.exists(absOut);
+  showText(ok ? "ME7Sum fixed the checksums. Read its report before flashing." : `ME7Sum didn't finish (exit ${r.code}). Fix the checksums another way before flashing.`, `${absOut}\n\n${(r.stdout + "\n" + r.stderr).trim()}`);
+  DSK.shell.showItemInFolder(ok ? absOut : absIn).catch(() => {});
+ } catch (err) { snack("Couldn't save: " + err.message); }
+ <!-- @@else@@ -->
   showText("Saved. Checksums are NOT fixed.", `${bin}\n${txt}\n\n${CHK}`);
   DSK.shell.showItemInFolder(bin).catch(() => {});
  } catch (err) { snack("Couldn't save: " + err.message, "bad"); }
+ <!-- @@end@@ -->
 }
 (async () => {
  try { DSK = await window.claude?.use?.("desktop"); } catch (e) { DSK = null; }
+ <!-- @@if me7@@ -->
+ if (DSK?.app?.info) TOOLS = (await DSK.app.info().catch(() => null))?.tools || {};
+ <!-- @@end@@ -->
  if (DSK?.fs) DSK.app.dock.setIcon(appIcon()).catch(() => {});
  renderDsk();
+ <!-- @@if !me7@@ -->
  refresh(); // the empty state and alerts say whether importing works here
+ <!-- @@end@@ -->
  if (DSK?.kado) {
   DSK.kado.onChange(renderKado);
   DSK.kado.onNotice?.(n => snack(n.message, n.ok ? "ok" : "bad"));
@@ -1247,6 +1789,9 @@ $("#logbox").addEventListener("change", e => {
  if (e.target.id === "ox") st.ov.x = e.target.value;
  if (e.target.id === "oy") st.ov.y = e.target.value;
  if (e.target.id === "ovv") { st.ov.v = e.target.value; if (st.mode === "hits") setMode("mean"); }
+ <!-- @@if me7@@ -->
+ if (e.target.id === "wot") st.filt = e.target.checked;
+ <!-- @@end@@ -->
  if (e.target.id === "rspeed") { st.live.speed = +e.target.value; return; }
  refresh();
 });
@@ -1262,10 +1807,18 @@ addEventListener("hashchange", () => {
  if (BY[n]) { if (st.sec !== "tune") showSec("tune"); if (n !== st.cur) go(n); }
 });
 const h0 = location.hash.slice(1), n0 = h0.replace(/-/g, "_");
+<!-- @@if me7@@ -->
+go(BY[n0] ? n0 : "LDRXN");
+<!-- @@else@@ -->
 if (BY[n0]) go(n0);
+<!-- @@end@@ -->
 showSec(SECS.includes(h0) ? h0 : "tune", true);
+<!-- @@if me7@@ -->
+window.@@GLOBAL@@ = {aiText: () => aiText(BY[st.cur]), state: st};
+<!-- @@else@@ -->
 refresh();
 window.@@GLOBAL@@ = {aiText: () => (BY[st.cur] ? aiText(BY[st.cur]) : ""), state: st};
+<!-- @@end@@ -->
 }
 </script>
 </body>

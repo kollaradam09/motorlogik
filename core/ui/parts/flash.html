@@ -1,16 +1,73 @@
 <main class="page" id="sec-flash" hidden>
  <div class="card hero">
   <h2 class="mname">Flash</h2>
+  <!-- @@if me7@@ -->
+  <p class="mtitle">Prepare the file to write, keep your reads, and read or write the ECU over the K-line with an FTDI KKL cable.</p>
+  <!-- @@else@@ -->
   <p class="mtitle">Reading and writing @@ECUS@@ over the cable isn't supported yet. Checksums aren't corrected: fix them with @@CHECKSUM_TOOL@@ before flashing.</p>
+  <!-- @@end@@ -->
  </div>
+ <!-- @@if me7@@ -->
+
+ <div class="flgrid">
+  <section class="card">
+   <h2><span class="ms" aria-hidden="true">upload_file</span>File to write</h2>
+   <div class="row">
+    <button class="btn fill" id="flOpen"><span class="ms" aria-hidden="true">folder_open</span>Open file</button>
+    <button class="btn tonal" id="flFromTune"><span class="ms" aria-hidden="true">tune</span>Use the tune being edited</button>
+   </div>
+   <div id="flFile" class="flfile"></div>
+   <div class="row" id="flActs"></div>
+   <p class="muted" id="flMsg"></p>
+   <input type="file" id="fF" accept=".bin,.ori,application/octet-stream" hidden>
+  </section>
+
+  <section class="card">
+   <h2><span class="ms" aria-hidden="true">inventory_2</span>Reads from the ECU</h2>
+   <p class="muted">Every read is saved here first, before anything is written. Keep a copy of the first one off this laptop too.</p>
+   <div id="flReads"></div>
+  </section>
+ </div>
+
+ <section class="card">
+  <h2><span class="ms" aria-hidden="true">cable</span>ECU</h2>
+  <div class="conn">
+   <label class="sl">Connect through<select id="flPort" class="sel"></select></label>
+   <label class="sl">Line speed<select id="flBaud" class="sel">
+    <option value="124800">124,800 baud (fastest)</option><option value="52800">52,800 baud</option><option value="38400">38,400 baud</option><option value="10400">10,400 baud (slowest, most robust)</option>
+   </select></label>
+   <button class="btn fill" id="flRead"><span class="ms" aria-hidden="true">download</span>Read ECU</button>
+   <button class="btn out" id="flCancel" hidden><span class="ms" aria-hidden="true">close</span>Cancel</button>
+   <button class="btn out" disabled title="Writing comes after reading is proven on a bench ECU"><span class="ms" aria-hidden="true">upload</span>Write ECU</button>
+  </div>
+  <div class="result" id="flResult" hidden></div>
+  <div class="prog" id="flProgW" hidden><div class="pbar"><i id="flBar"></i></div><span id="flProg"></span></div>
+  <p class="muted" id="flEcuMsg">Reading copies the whole 1 MB flash into the reads list and changes nothing in the ECU. Ignition on, engine off. If the ECU refuses, it may need its ignition cycled; a few wrong logins lock it out for about 10 minutes.</p>
+  <p class="muted" id="flSimMsg" hidden></p>
+ </section>
+
+ <!-- @@end@@ -->
  <div class="card">
+  <!-- @@if me7@@ -->
+  <h2><span class="ms" aria-hidden="true">checklist</span>Before writing</h2>
+  <!-- @@else@@ -->
   <h2><span class="ms" aria-hidden="true">checklist</span>Before writing with another tool</h2>
+  <!-- @@end@@ -->
   <ul class="ticks">
+   <!-- @@if me7@@ -->
+   <li>Practise on a bench ECU before the car.</li>
+   <li>Keep a battery charger on the car: a voltage dip mid-write leaves an ECU that won't start.</li>
+   <!-- @@end@@ -->
    <li>Keep the original read somewhere safe, off this laptop too.</li>
+   <!-- @@if !me7@@ -->
    <li>Correct the checksums of the edited file with @@CHECKSUM_TOOL@@. @@NAME@@ saves files with the old checksums.</li>
    <li>Practise on a bench ECU before the car.</li>
    <li>Keep a battery charger on the car: a voltage dip mid-write can leave an ECU that won't start.</li>
+   <!-- @@end@@ -->
    <li>Laptop on mains power, sleep off.</li>
   </ul>
  </div>
 </main>
+<!-- @@if !me7@@ -->
+
+<!-- @@end@@ -->

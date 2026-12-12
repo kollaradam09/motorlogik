@@ -45,8 +45,23 @@ export function decodeGroup(bytes: Uint8Array): Value[] {
   return out;
 }
 
+// @@if me7@@
+/** Labels for the groups that matter on a 1.8T ME7.5. Other groups are shown with numbered fields. */
+export const GROUPS: Record<number, { name: string; fields: string[] }> = {
+  1: { name: "Idle and warm-up", fields: ["Engine speed", "Coolant temperature", "Lambda control", "Basic setting conditions"] },
+  2: { name: "Load and injection", fields: ["Engine speed", "Engine load", "Injection time", "Intake air mass"] },
+  3: { name: "Air and timing", fields: ["Engine speed", "Intake air mass", "Throttle angle", "Ignition timing"] },
+  20: { name: "Knock retard", fields: ["Cylinder 1", "Cylinder 2", "Cylinder 3", "Cylinder 4"] },
+  31: { name: "Lambda", fields: ["Lambda actual", "Lambda requested", "", ""] },
+  32: { name: "Fuel trims", fields: ["Trim at idle", "Trim at part load", "", ""] },
+  60: { name: "Throttle adaptation", fields: ["Throttle sensor 1", "Throttle sensor 2", "Learning step", "Adaptation status"] },
+  91: { name: "Camshaft adjustment", fields: ["Engine speed", "Cam control duty", "Cam angle requested", "Cam angle actual"] },
+  115: { name: "Boost", fields: ["Engine speed", "Engine load", "Boost requested", "Boost actual"] },
+};
+// @@else@@
 // Measuring groups are shown by number with numbered fields: @@NAME@@ has no labels for what
 // each field means on a given @@ECUS@@, and doesn't guess them.
+// @@end@@
 
 // ---------- Fault codes ----------
 export interface Dtc { code: string; vag: number; status: number; text: string }
@@ -63,8 +78,10 @@ export function vagNumber(code: string): number {
   return 16384 + 1024 * Number(code[1]) + Number(code.slice(2));
 }
 
+// @@if !me7@@
 // Generic SAE (P0) meanings only. Manufacturer codes (P1…) mean different things on different ECUs,
 // so they're shown without a description rather than with a guessed one.
+// @@end@@
 const DTC_TEXT: Record<string, string> = {
   P0030: "Front O2 sensor heater circuit", P0036: "Rear O2 sensor heater circuit",
   P0101: "Air mass meter: range or performance", P0102: "Air mass meter: signal too low", P0103: "Air mass meter: signal too high",
@@ -79,6 +96,10 @@ const DTC_TEXT: Record<string, string> = {
   P0351: "Ignition coil A circuit", P0352: "Ignition coil B circuit", P0353: "Ignition coil C circuit", P0354: "Ignition coil D circuit",
   P0410: "Secondary air system", P0420: "Catalyst efficiency below threshold", P0441: "EVAP purge flow incorrect",
   P0507: "Idle speed higher than expected", P0560: "System voltage", P0601: "ECU memory checksum error",
+  // @@if me7@@
+  P1297: "Pressure hose between turbo and throttle body", P1545: "Throttle valve control malfunction",
+  P1555: "Boost control: upper limit exceeded", P1556: "Boost control: negative deviation", P1557: "Boost control: positive deviation",
+  // @@end@@
 };
 
 export function decodeDtcs(resp: Uint8Array): Dtc[] {
@@ -88,7 +109,11 @@ export function decodeDtcs(resp: Uint8Array): Dtc[] {
   for (let i = 0; i < n && 2 + i * 3 + 2 < resp.length; i++) {
     const hi = resp[2 + i * 3], lo = resp[3 + i * 3], status = resp[4 + i * 3];
     const code = dtcCode(hi, lo);
+    // @@if me7@@
+    out.push({ code, vag: vagNumber(code), status, text: DTC_TEXT[code] ?? "No description in @@NAME@@ yet" });
+    // @@else@@
     out.push({ code, vag: vagNumber(code), status, text: DTC_TEXT[code] ?? "No description in @@NAME@@" });
+    // @@end@@
   }
   return out;
 }
@@ -106,7 +131,11 @@ export async function identify(k: Kwp): Promise<EcuId> {
     catch (e) { if (!(e instanceof NegativeResponse)) throw e; }
   }
   const v = raw["9b"] ?? "";
+  // @@if me7@@
+  const pn = (v.match(/\b[0-9][A-Z0-9]{2}9\d{5}[A-Z]{0,2}\b/) ?? [""])[0];
+  // @@else@@
   const pn = (v.match(/\b[0-9][A-Z0-9]{2}9\d{5}[A-Z]{0,3}\b/) ?? [""])[0];
+  // @@end@@
   const component = v.replace(pn, "").replace(/\s{2,}/g, " ").trim();
   return { partNumber: pn, component, software: (raw["94"] ?? "").trim(), raw };
 }
