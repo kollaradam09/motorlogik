@@ -1,4 +1,4 @@
-/* Finding the built-in maps in ME7.5 software ME7 AI has no definition for.
+/* Finding the built-in maps in ME7.5 software @@NAME@@ has no definition for.
    Shared by the page (included into its script) and the command line (build/core/me7detect.js).
    A map counts as found only when two independent checks agree on where it is:
      code    the ECU code that loads the map, matched against stock code (ui/me7sigs.json)
@@ -131,8 +131,8 @@ function me7Detect(T, maps, sigs, opts) {
  }
  return {maps: out, missing};
 }
-/* A definition converted by xdfkit (xdfkit-model/1 JSON) as ME7 AI maps. Maps ME7 AI knows by name
-   keep its explanations; the definition decides addresses, sizes and scaling. Objects ME7 AI can't
+/* A definition converted by xdfkit (xdfkit-model/1 JSON) as @@NAME@@ maps. Maps @@NAME@@ knows by name
+   keep its explanations; the definition decides addresses, sizes and scaling. Objects @@NAME@@ can't
    show (32-bit, floating point, big-endian, formulas, axes computed from other data) are listed in skipped. */
 function me7FromModel(model, builtins) {
  const by = {}, cats = {}, maps = [], skipped = [];
@@ -160,7 +160,7 @@ function me7FromModel(model, builtins) {
   const m = {n: id, p: b ? b.p : (o.description || id), t: b ? b.t : (o.description || id),
    c: b ? b.c : (cats[(o.categories || [])[0]] || "Other maps"), u: b ? b.u : u, a, nx, ny, w, f: c.f, o: c.o, s: !!(o.data && o.data.signed),
    d: b ? b.d : (o.comment && !/^map_interp/.test(o.comment) ? o.comment : ""),
-   h: b ? b.h : "ME7 AI has no notes on this map. Check it against your definition and a log before changing it.",
+   h: b ? b.h : "@@NAME@@ has no notes on this map. Check it against your definition and a log before changing it.",
    v: b ? b.v : null, imported: true};
   if (shape !== "value") m.x = ax("x", nx);
   if (shape === "2d") m.y = ax("y", ny);

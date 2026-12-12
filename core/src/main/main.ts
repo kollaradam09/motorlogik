@@ -24,7 +24,7 @@ import { convertDefinition, me7infoHits } from "../core/tools.js";
 import { convertDefinition } from "../core/tools.js";
 // @@end@@
 
-const PROTOCOL = "@@CLI@@";
+const PROTOCOL = "@@ID@@";
 let win: BrowserWindow | null = null;
 // @@if me7@@
 const procs = new Map<string, ChildProcess>();
@@ -170,9 +170,9 @@ ipcMain.handle("kado:ask", (_e, text: string) => plain(kado.ask(String(text ?? "
 ipcMain.handle("kado:manage", () => kado.manage());
 
 // @@if me7@@
-/** A @@CLI@@:// link: Kado's sign-in callback, or anything else for the page. */
+/** A @@ID@@:// link: Kado's sign-in callback, or anything else for the page. */
 // @@else@@
-/** An @@CLI@@:// link: Kado's sign-in callback, or anything else for the page. */
+/** An @@ID@@:// link: Kado's sign-in callback, or anything else for the page. */
 // @@end@@
 function openLink(link: string): void {
   if (kado.handleLink(link)) return;
@@ -215,9 +215,9 @@ app.on("before-quit", () => { void ecu.disconnect(); });
 
 /* ---------- start ---------- */
 // @@if me7@@
-// One window only; a second launch (or a @@CLI@@:// link, such as Kado's sign-in callback) focuses it.
+// One window only; a second launch (or a @@ID@@:// link, such as Kado's sign-in callback) focuses it.
 // @@else@@
-// One window only; a second launch (or an @@CLI@@:// link, such as Kado's sign-in callback) focuses it.
+// One window only; a second launch (or an @@ID@@:// link, such as Kado's sign-in callback) focuses it.
 // @@end@@
 if (!app.requestSingleInstanceLock()) {
   app.quit();

@@ -4,7 +4,7 @@
 // the Claude desktop app, so one page runs in both places. Everything goes through IPC
 // to main.ts; the page itself has no Node access.
 // @@else@@
-// Gives the page a small `claude.use("desktop")` API (the same shape ME7 AI's page uses), so one
+// Gives the page a small `claude.use("desktop")` API (the same shape Motorlogik ME7's page uses), so one
 // page runs in the app and in a browser. Everything goes through IPC to main.ts; the page itself
 // has no Node access and can't start programs.
 // @@end@@
@@ -24,7 +24,7 @@ ipcRenderer.on("cp:event", (_e, m: { id: string; type: string; data: unknown }) 
 // @@end@@
 
 const desktop = {
-  host: "@@CLI@@-app",
+  host: "@@ID@@-app",
   fs: {
     readFile: (p: string, enc?: string) => ipcRenderer.invoke("fs:readFile", p, enc),
     writeFile: (p: string, data: string | Uint8Array, enc?: string) => ipcRenderer.invoke("fs:writeFile", p, data, enc),

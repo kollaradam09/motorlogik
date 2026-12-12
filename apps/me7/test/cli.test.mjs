@@ -1,4 +1,4 @@
-// The shared map engine, log summaries, the me7ai command line and the MCP server.
+// The shared map engine, log summaries, the motorlogik-me7 command line and the MCP server.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -17,7 +17,7 @@ const { csvHead, csvRow, pickVars } = require("../build/kline/logger.js");
 const dir = mkdtempSync(join(tmpdir(), "me7ai-"));
 const stock = join(dir, "stock.bin");
 writeFileSync(stock, maps.stockImage());
-const CLI = join(import.meta.dirname, "../build/cli/me7ai.js");
+const CLI = join(import.meta.dirname, "../build/cli/motorlogik-me7.js");
 const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: "utf8" });
 
 test("maps decode with axes", async () => {
@@ -53,7 +53,7 @@ test("files that aren't 1 MB are refused", async () => {
   await assert.rejects(ops.info(small), /1,048,576 bytes/);
 });
 
-test("software ME7 AI hasn't checked: only confirmed maps, the rest refused with a reason", async () => {
+test("software Motorlogik ME7 hasn't checked: only confirmed maps, the rest refused with a reason", async () => {
   // The built-in image with another software number and one map moved by 0x40: the stock bytes still
   // find maps, but there's no code to confirm them, so nothing should pass two checks.
   const img = maps.stockImage();

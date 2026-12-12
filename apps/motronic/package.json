@@ -1,6 +1,6 @@
 {
-  "name": "motronic-ai",
-  "productName": "Motronic AI",
+  "name": "motorlogik-m38",
+  "productName": "Motorlogik M3.8",
   "version": "0.1.0",
   "description": "Map editor for Bosch Motronic M3.8.x and M5.x for VW, Audi, Seat, Skoda and Porsche, with maps from your own definition file",
   "license": "GPL-3.0-only",
@@ -16,12 +16,12 @@
     "tools": "node ../../core/scripts/fetch-tools.mjs"
   },
   "build": {
-    "appId": "app.motronicai",
-    "productName": "Motronic AI",
+    "appId": "app.motorlogik.motronic",
+    "productName": "Motorlogik M3.8",
     "copyright": "Copyright © 2026 Pedro Branco. Licensed under GPL-3.0-only.",
     "directories": {
       "buildResources": "resources",
-      "output": "D:/tk-build/motronic-ai"
+      "output": "D:/tk-build/motorlogik-m38"
     },
     "files": [
       "build/main/**",
@@ -55,7 +55,7 @@
     ],
     "protocols": [
       {
-        "name": "Motronic AI",
+        "name": "Motorlogik M3.8",
         "schemes": [
           "motronicai"
         ]
@@ -81,10 +81,10 @@
       "include": "resources/installer/installer.nsh",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Motronic AI",
+      "shortcutName": "Motorlogik M3.8",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "uninstallDisplayName": "Motronic AI ${version}",
+      "uninstallDisplayName": "Motorlogik M3.8 ${version}",
       "artifactName": "Motronic-AI-Setup-${version}.${ext}"
     }
   },

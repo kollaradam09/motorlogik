@@ -58,7 +58,7 @@ function findMaps(T, opts) {
   // second one, so it becomes the columns.
   const m = {n: name, p: (c.id2 ? "Map at " : "Curve at ") + hex(c.d),
    t: "Found in the file", c: c.id2 ? "Found maps" : "Found curves", u: "raw", a: c.d, w: 2, f: 1, o: 0, s: false, d: "",
-   h: "Found from the map's own description in the file. EDC15 AI doesn't know what it controls or its scaling, so values are raw numbers. Check it against a definition and a stock file before changing it.",
+   h: "Found from the map's own description in the file. @@NAME@@ doesn't know what it controls or its scaling, so values are raw numbers. Check it against a definition and a stock file before changing it.",
    v: null, found: true, head: c.p, end: c.end};
   if (c.id2) { m.nx = c.n2; m.ny = c.n1; m.x = ax(c.a2, c.id2); m.y = ax(c.a1, c.id1); }
   else { m.nx = c.n1; m.ny = 1; m.x = ax(c.a1, c.id1); }

@@ -1,9 +1,9 @@
 // Kado sign-in: the user lends @@NAME@@ their own AI account through Kado (kado.bound.pt).
 // OAuth authorization code + PKCE, no client secret. The consent screen opens in the
 // @@if me7@@
-// user's browser and comes back as a @@CLI@@://kado/callback link. Tokens never reach
+// user's browser and comes back as a @@ID@@://kado/callback link. Tokens never reach
 // @@else@@
-// user's browser and comes back as an @@CLI@@://kado/callback link. Tokens never reach
+// user's browser and comes back as an @@ID@@://kado/callback link. Tokens never reach
 // @@end@@
 // the page: they stay in this process, and on disk only encrypted by Windows (safeStorage).
 import { app, safeStorage, shell } from "electron";
@@ -15,11 +15,11 @@ import * as path from "node:path";
 export const KADO_APP_ID = "app_3x4zxwzsnfqo";
 // @@else@@
 // @@NAME@@ needs its own Kado app (registered with the redirect below). Until its id is set here,
-// sign-in is off and the page offers copying the map instead. ME7 AI's Kado app id is not reused: its
+// sign-in is off and the page offers copying the map instead. Motorlogik ME7's Kado app id is not reused: its
 // consent screen would name the wrong app.
 export const KADO_APP_ID = "";
 // @@end@@
-export const KADO_REDIRECT = "@@CLI@@://kado/callback";
+export const KADO_REDIRECT = "@@ID@@://kado/callback";
 const PORTAL = "https://kado.bound.pt";
 const API = "https://core.kado.bound.pt";
 const PROVIDER = "google"; // Kado's id for Gemini: the pass-through @@NAME@@ uses
@@ -159,14 +159,14 @@ export function signIn(): Promise<KadoStatus> {
 }
 
 // @@if me7@@
-/** Handles a @@CLI@@://kado/callback link. Returns false for links that aren't Kado's. */
+/** Handles a @@ID@@://kado/callback link. Returns false for links that aren't Kado's. */
 // @@else@@
-/** Handles an @@CLI@@://kado/callback link. Returns false for links that aren't Kado's. */
+/** Handles an @@ID@@://kado/callback link. Returns false for links that aren't Kado's. */
 // @@end@@
 export function handleLink(link: string): boolean {
   let u: URL;
   try { u = new URL(link); } catch { return false; }
-  if (u.protocol !== "@@CLI@@:" || u.host !== "kado" || u.pathname !== "/callback") return false;
+  if (u.protocol !== "@@ID@@:" || u.host !== "kado" || u.pathname !== "/callback") return false;
   void finish(u.searchParams);
   return true;
 }

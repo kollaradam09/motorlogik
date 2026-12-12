@@ -1,6 +1,6 @@
 {
-  "name": "me7-ai",
-  "productName": "ME7 AI",
+  "name": "motorlogik-me7",
+  "productName": "Motorlogik ME7",
   "version": "0.1.5",
   "description": "Map editor, live logger and flasher for Bosch ME7.5 engine computers",
   "license": "GPL-3.0-only",
@@ -17,12 +17,12 @@
     "tools": "node ../../core/scripts/fetch-tools.mjs"
   },
   "build": {
-    "appId": "app.me7ai",
-    "productName": "ME7 AI",
+    "appId": "app.motorlogik.me7",
+    "productName": "Motorlogik ME7",
     "copyright": "Copyright © 2026 Pedro Branco. Licensed under GPL-3.0-only.",
     "directories": {
       "buildResources": "resources",
-      "output": "D:/tk-build/me7-ai"
+      "output": "D:/tk-build/motorlogik-me7"
     },
     "files": [
       "build/main/**",
@@ -56,7 +56,7 @@
     ],
     "protocols": [
       {
-        "name": "ME7 AI",
+        "name": "Motorlogik ME7",
         "schemes": [
           "me7ai"
         ]
@@ -82,10 +82,10 @@
       "include": "resources/installer/installer.nsh",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "ME7 AI",
+      "shortcutName": "Motorlogik ME7",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "uninstallDisplayName": "ME7 AI ${version}",
+      "uninstallDisplayName": "Motorlogik ME7 ${version}",
       "artifactName": "ME7-AI-Setup-${version}.${ext}"
     }
   },

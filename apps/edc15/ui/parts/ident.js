@@ -3,7 +3,7 @@
    for ASCII patterns, never at fixed offsets: where these strings sit differs between ECUs and
    software versions. Anything not found is reported as not found, never guessed. */
 const EDC15_SIZES = [0x40000, 0x80000, 0x100000];
-const NOT_VAG = "This doesn't look like a VAG EDC15 read (no VAG part number found). EDC15 AI is made for VW, Audi, Seat and Skoda TDI.";
+const NOT_VAG = "This doesn't look like a VAG EDC15 read (no VAG part number found). @@NAME@@ is made for VW, Audi, Seat and Skoda TDI.";
 const PETROL = "This looks like a petrol (Motronic) read, not EDC15.";
 /** Why an image of n bytes isn't accepted, or "" when its size is one EDC15 flash chips have. */
 function sizeProblem(n, name) {

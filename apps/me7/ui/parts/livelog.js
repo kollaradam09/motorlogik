@@ -1,4 +1,4 @@
-/* ---------- Log: live from the ECU through ME7 AI's own logger ---------- */
+/* ---------- Log: live from the ECU through @@NAME@@'s own logger ---------- */
 const LG_KEY = "me7ai-ecu";
 let lgDef = (() => { try { return JSON.parse(localStorage.getItem(LG_KEY) || "null"); } catch (e) { return null; } })(); // {name, text, sw, pn}
 let lgL = null, lgFirst = true;
@@ -18,19 +18,19 @@ function lgMsg() {
 }
 async function lgToggle() {
  const box = $("#lgSetup");
- if (!(DSK && DSK.ecu)) { if (tool("exe") && paths.cfg) { st.pos = -1; startProc(); } else snack("Live logging needs the ME7 AI desktop app."); return; }
+ if (!(DSK && DSK.ecu)) { if (tool("exe") && paths.cfg) { st.pos = -1; startProc(); } else snack("Live logging needs the @@NAME@@ desktop app."); return; }
  box.hidden = !box.hidden;
  if (!box.hidden) { await ecuSetup(); lgMsg(); }
 }
 $("#lgEcuBtn").addEventListener("click", () => $("#fEcu").click());
 /* Makes the .ecu for the open tune with me7info (nyetlabs/me7-logger, shipped with the app). */
 $("#lgMake").addEventListener("click", async () => {
- if (!(DSK && DSK.fs && DSK.childProcess)) { snack("Making .ecu files needs the ME7 AI desktop app.", "bad"); return; }
+ if (!(DSK && DSK.fs && DSK.childProcess)) { snack("Making .ecu files needs the @@NAME@@ desktop app.", "bad"); return; }
  if (!st.A.full) { snack("Open a full 1 MB read of this ECU in Tune first: the .ecu is made from its software.", "bad"); return; }
  if (!tool("me7info")) { snack("Set the path of me7info.exe first (Settings, the ⚙ at the top right). It comes with the open-source me7-logger tools.", "bad"); return; }
  const btn = $("#lgMake"); btn.disabled = true;
  try {
-  const dir = "~/Documents/ME7 AI/ecu";
+  const dir = "~/Documents/@@NAME@@/ecu";
   await DSK.fs.mkdir(dir, {recursive: true});
   const base = `${(st.A.pn || "ecu").trim()}-${st.A.sw || "sw"}`.replace(/[^\w.-]+/g, "_");
   await DSK.fs.writeFile(`${dir}/${base}.bin`, st.A.bytes);
@@ -76,7 +76,7 @@ $("#lgStart").addEventListener("click", async () => {
  lgL = L; lgFirst = true;
  dstat("Connecting to the ECU's memory…");
  try {
-  const r = await DSK.ecu.startLog({ecuText: sim && !lgDef ? "" : lgDef.text, sps: Number($("#lgSps").value), dir: paths.logs || "~/Documents/ME7 AI/Logs"});
+  const r = await DSK.ecu.startLog({ecuText: sim && !lgDef ? "" : lgDef.text, sps: Number($("#lgSps").value), dir: paths.logs || "~/Documents/@@NAME@@/Logs"});
   L.name = r.file.split(/[\\/]/).pop();
   L.file = r.file;
   $("#lgSetup").hidden = true;

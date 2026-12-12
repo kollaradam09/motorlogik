@@ -96,7 +96,7 @@ function findMaps(B, opts) {
    const two = o.k === 3, data = two ? o.y.end : o.x.end;
    const m = {n: "Map_" + hex(o.p), p: (two ? "Map at " : "Curve at ") + hex(o.p), t: "Found in the file", c: two ? "Found maps" : "Found curves",
     u: "raw", a: data, w: 1, f: 1, o: 0, s: false, d: "",
-    h: "Found from its own header in the file. Motronic AI doesn't know what it controls or its scaling, so values and axes are raw numbers.",
+    h: "Found from its own header in the file. @@NAME@@ doesn't know what it controls or its scaling, so values and axes are raw numbers.",
     v: null, found: true, head: o.p, end: o.end};
    if (two) { m.nx = o.y.n; m.ny = o.x.n; m.x = ax(o.y); m.y = ax(o.x); }
    else { m.nx = o.x.n; m.ny = 1; m.x = ax(o.x); }

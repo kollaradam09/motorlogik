@@ -1,6 +1,6 @@
 {
-  "name": "edc15-ai",
-  "productName": "EDC15 AI",
+  "name": "motorlogik-edc15",
+  "productName": "Motorlogik EDC15",
   "version": "0.1.0",
   "description": "Map editor for Bosch EDC15 for VW, Audi, Seat and Skoda TDI, with maps from your own definition file",
   "license": "GPL-3.0-only",
@@ -16,12 +16,12 @@
     "tools": "node ../../core/scripts/fetch-tools.mjs"
   },
   "build": {
-    "appId": "app.edc15ai",
-    "productName": "EDC15 AI",
+    "appId": "app.motorlogik.edc15",
+    "productName": "Motorlogik EDC15",
     "copyright": "Copyright © 2026 Pedro Branco. Licensed under GPL-3.0-only.",
     "directories": {
       "buildResources": "resources",
-      "output": "D:/tk-build/edc15-ai"
+      "output": "D:/tk-build/motorlogik-edc15"
     },
     "files": [
       "build/main/**",
@@ -55,7 +55,7 @@
     ],
     "protocols": [
       {
-        "name": "EDC15 AI",
+        "name": "Motorlogik EDC15",
         "schemes": [
           "edc15ai"
         ]
@@ -81,10 +81,10 @@
       "include": "resources/installer/installer.nsh",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "EDC15 AI",
+      "shortcutName": "Motorlogik EDC15",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "uninstallDisplayName": "EDC15 AI ${version}",
+      "uninstallDisplayName": "Motorlogik EDC15 ${version}",
       "artifactName": "EDC15-AI-Setup-${version}.${ext}"
     }
   },

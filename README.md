@@ -1,13 +1,14 @@
-# Bosch ECU AI
+# Motorlogik
 
 Map editors for Bosch engine computers in VW, Audi, Seat, Skoda and Porsche cars, one desktop app per
-ECU family. Each one is an Electron app with a command line and an MCP server for Claude.
+ECU family. Each one is an Electron app with a command line (`motorlogik-me7`, `motorlogik-edc15`,
+`motorlogik-m38`) and an MCP server for Claude.
 
 | App | ECUs | Folder |
 |---|---|---|
-| ME7 AI (red) | ME7.5 petrol | `apps/me7` |
-| EDC15 AI (blue) | EDC15 TDI | `apps/edc15` |
-| Motronic AI (grey) | M3.8.x and M5.x petrol | `apps/motronic` |
+| Motorlogik ME7 (red) | ME7.5 petrol | `apps/me7` |
+| Motorlogik EDC15 (blue) | EDC15 TDI | `apps/edc15` |
+| Motorlogik M3.8 (grey) | M3.8.x and M5.x petrol | `apps/motronic` |
 
 ## Layout
 
@@ -16,10 +17,10 @@ ECU family. Each one is an Electron app with a command line and an MCP server fo
   that differ per family are written as `@@KEY@@`.
 - `apps/<family>/` holds only what differs: `family.json` (the value of every key, the family's
   features and bundled tools), how it identifies a read and finds maps (`ui/parts`), its own tests,
-  icon and installer settings. ME7 AI also keeps its built-in maps, logging, flash reading and mods
+  icon and installer settings. Motorlogik ME7 also keeps its built-in maps, logging, flash reading and mods
   here (`src`, `ui`).
 - Code only some families have sits in the core between `@@if me7@@` and `@@end@@` (or `@@else@@`),
-  kept for the families whose `features` list it. Most of ME7 AI's differences are still in such
+  kept for the families whose `features` list it. Most of ME7's differences are still in such
   blocks; moving them into shared code or named features is ongoing.
 
 `core/scripts/build.mjs`, run in an app's folder, keeps the family's blocks and fills in its keys

@@ -1,8 +1,9 @@
 {
- "NAME": "EDC15 AI",
- "H1": "EDC15 <em>AI</em>",
- "CLI": "edc15ai",
- "PKG": "edc15-ai",
+ "NAME": "Motorlogik EDC15",
+ "H1": "Motorlogik <em>EDC15</em>",
+ "CLI": "motorlogik-edc15",
+ "PKG": "motorlogik-edc15",
+ "ID": "edc15ai",
  "ENV": "EDC15AI",
  "KEY": "edc15",
  "GLOBAL": "EDC15",

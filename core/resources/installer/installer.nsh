@@ -9,6 +9,6 @@
 !macro customUnInstall
   nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\installer\user-path.ps1" remove "$INSTDIR\resources\bin"'
   Pop $0
-  ; @@CLI@@:// links (Kado sign-in). The app registers them itself each start, so they outlive a plain uninstall.
-  DeleteRegKey HKCU "Software\Classes\@@CLI@@"
+  ; @@ID@@:// links (Kado sign-in). The app registers them itself each start, so they outlive a plain uninstall.
+  DeleteRegKey HKCU "Software\Classes\@@ID@@"
 !macroend

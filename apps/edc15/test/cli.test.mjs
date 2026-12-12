@@ -1,4 +1,4 @@
-// Identification, definitions, the shared map engine, the edc15ai command line and the MCP server.
+// Identification, definitions, the shared map engine, the motorlogik-edc15 command line and the MCP server.
 // Every image here is synthetic: 0xFF filled, with made-up identification strings planted in it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ const { fromModel } = require("../build/core/defmodel.js");
 const ident = require("../build/core/ident.js");
 
 const dir = mkdtempSync(join(tmpdir(), "edc15ai-"));
-const CLI = join(import.meta.dirname, "../build/cli/edc15ai.js");
+const CLI = join(import.meta.dirname, "../build/cli/motorlogik-edc15.js");
 const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: "utf8" });
 const KB = 1024;
 
@@ -42,7 +42,7 @@ const XDF = `<?xml version="1.0" encoding="UTF-8"?>
 <XDFFORMAT version="1.60">
   <XDFHEADER>
     <flags>0x1</flags>
-    <deftitle>EDC15 AI test definition</deftitle>
+    <deftitle>Motorlogik EDC15 test definition</deftitle>
     <BASEOFFSET offset="0" subtract="0" />
     <DEFAULTS datasizeinbits="16" sigdigits="2" outputtype="1" signed="0" lsbfirst="1" float="0" />
     <REGION type="0xFFFFFFFF" startaddress="0x0" size="0x80000" regionflags="0x0" name="Binary File" desc="" />
@@ -301,7 +301,7 @@ test("command line talks to the simulated ECU", { timeout: 20000 }, () => {
   const n = run("ecu", "id");
   assert.equal(n.status, 1);
   assert.match(n.stderr, /port/);
-  const rd = run("ecu", "read", "--port", "sim");   // no flash reading in EDC15 AI
+  const rd = run("ecu", "read", "--port", "sim");   // no flash reading in Motorlogik EDC15
   assert.equal(rd.status, 1);
   assert.match(rd.stderr, /id, dtc or group/);
 });
@@ -316,7 +316,7 @@ test("MCP server: handshake, tools, calls and errors", { timeout: 30000 }, async
   ask(1, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } });
   const init = (await wait(1)).result;
   assert.equal(init.protocolVersion, "2025-03-26");
-  assert.equal(init.serverInfo.name, "edc15-ai");
+  assert.equal(init.serverInfo.name, "motorlogik-edc15");
   assert.match(init.instructions, /EDC15/);
   p.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
   ask(2, "tools/list", {});

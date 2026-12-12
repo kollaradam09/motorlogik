@@ -1,4 +1,4 @@
-// Reads ME7Logger-style CSV logs (ME7Logger, me7logger, ME7 AI's own) and summarises them:
+// Reads ME7Logger-style CSV logs (ME7Logger, me7logger, @@NAME@@'s own) and summarises them:
 // the figures a tuner checks after a pull.
 
 import { readFileSync } from "node:fs";

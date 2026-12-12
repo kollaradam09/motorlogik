@@ -1,4 +1,4 @@
-// Builds ui/me7sigs.json: how to find each built-in map in ME7.5 software ME7 AI has no
+// Builds ui/me7sigs.json: how to find each built-in map in ME7.5 software Motorlogik ME7 has no
 // definition for. It also refreshes the stock bytes embedded in ui/editor_defs.json, so every
 // built-in map, axis and axis count is there. Run it with the stock 8N0906018BH flash (software 1037362999), whose map
 // addresses in ui/editor_defs.json are checked against its DAMOS:

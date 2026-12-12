@@ -385,9 +385,9 @@ $("#srcbar").addEventListener("click", e => {
  else if (d === "live") lgToggle();
  else if (d === "follow") { st.pos = -1; startFollow(); }
  else if (d === "stop") stopLive();
- else if (d === "explain") { st.explain = !st.explain; try { localStorage.setItem("@@CLI@@-explain", st.explain ? "1" : "0"); } catch (e) {} dashRender(); }
+ else if (d === "explain") { st.explain = !st.explain; try { localStorage.setItem("@@ID@@-explain", st.explain ? "1" : "0"); } catch (e) {} dashRender(); }
 });
-st.explain = (() => { try { return localStorage.getItem("@@CLI@@-explain") !== "0"; } catch (e) { return true; } })();
+st.explain = (() => { try { return localStorage.getItem("@@ID@@-explain") !== "0"; } catch (e) { return true; } })();
 $("#srcbar").addEventListener("change", e => { if (e.target.id === "dspeed") st.live.speed = +e.target.value; });
 $("#addch").addEventListener("change", e => { const v = e.target.value; if (v && !st.extra.includes(v)) { st.extra.push(v); dashRender(); } });
 $("#gauges").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) { st.extra = st.extra.filter(x => x !== b.dataset.rm); dashRender(); } });

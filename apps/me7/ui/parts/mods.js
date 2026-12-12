@@ -6,7 +6,7 @@ const MODS = [
   what: "Works out the injector constant KRKTE from engine size, injector flow and the fuel you run, the way ME7 defines it, then writes it. Do this whenever injectors, displacement or fuel change.",
   maps: ["TVUB"], note: "Dead times (TVUB) come from the injector's data sheet: open the map and enter them by battery voltage."},
  {id: "mapsensor", name: "MAP sensor", type: "wizard", icon: "speed",
-  what: "Pick the boost sensor you fitted by its Bosch part number, or enter its data sheet's end points, and ME7 AI sets how the ECU converts its voltage into pressure (DSLGRAD and DSLOFS)."},
+  what: "Pick the boost sensor you fitted by its Bosch part number, or enter its data sheet's end points, and @@NAME@@ sets how the ECU converts its voltage into pressure (DSLGRAD and DSLOFS)."},
  {id: "revlim", name: "Rev limiter", type: "maps", icon: "speed",
   what: "Where the engine cuts out, and the raised limit for warm engines and low speeds.",
   values: ["NMAX", "NMAXOG", "DNMAXH", "TNMXH", "ITNMXH", "VNMX", "TMOTNMX"]},
@@ -49,7 +49,7 @@ function renderMods() {
   let body = "";
   const need = md.type === "patch" ? [] : md.id === "inj" ? ["KRKTE"] : md.id === "mapsensor" ? ["DSLGRAD", "DSLOFS"] : [...(md.values || []), ...(md.cw || [])];
   const lost = need.filter(n => !BY[n]);
-  if (lost.length) return `<article class="card mod patch"><div class="mhead"><span class="ms mic" aria-hidden="true">${md.icon}</span><h3>${esc(md.name)}</h3><span class="mbadge off">Not available</span></div><p class="muted">${esc(md.what)}</p><p class="muted">ME7 AI couldn't confirm where ${lost.join(", ")} ${lost.length > 1 ? "are" : "is"} in this software, so this is off. Import a definition for software ${esc(st.A.sw)} to use it.</p></article>`;
+  if (lost.length) return `<article class="card mod patch"><div class="mhead"><span class="ms mic" aria-hidden="true">${md.icon}</span><h3>${esc(md.name)}</h3><span class="mbadge off">Not available</span></div><p class="muted">${esc(md.what)}</p><p class="muted">@@NAME@@ couldn't confirm where ${lost.join(", ")} ${lost.length > 1 ? "are" : "is"} in this software, so this is off. Import a definition for software ${esc(st.A.sw)} to use it.</p></article>`;
   if (md.type === "wizard") body += md.id === "inj" ? injWizard() : sensorWizard();
   if (md.values) body += `<div class="mvals">${md.values.map(scalar).filter(Boolean).map(m => {
    const v = phys(m, rawAt(A, m, 0)), sv = phys(m, rawAt(STOCK, m, 0)), d = Math.max(decs(m.f, Math.max(Math.abs(v), 1)), 0), ed = rawAt(A, m, 0) !== rawAt(st.A.orig, m, 0);
@@ -149,7 +149,7 @@ function hwOut() {
  const eth = hw.fuel === "lpg" ? 0 : hw.eth;
  const notes = [];
  if (hw.fuel === "lpg") notes.push(`<b>LPG:</b> set KRKTE for petrol as usual. ME7 doesn't know when it's on gas: the LPG controller reads the petrol injection times and works out the gas from them, so the gas side is calibrated in the LPG controller's software until fuel trims stay near zero on both fuels. Ignition stays on the petrol maps, so any timing change for gas is done by the LPG system's timing advancer, if it has one.`);
- if (eth >= 20) notes.push(`<b>Ethanol ${fx(eth, 0)} %:</b> KRKTE covers fuelling once the engine is warm. Cold starts and warm-up need more enrichment as well, in maps ME7 AI hasn't decoded yet. ME7 has no ethanol sensor, so this works for one fixed blend: the fuel trims only stretch about 25 %, not between petrol and E85.`);
+ if (eth >= 20) notes.push(`<b>Ethanol ${fx(eth, 0)} %:</b> KRKTE covers fuelling once the engine is warm. Cold starts and warm-up need more enrichment as well, in maps @@NAME@@ hasn't decoded yet. ME7 has no ethanol sensor, so this works for one fixed blend: the fuel trims only stretch about 25 %, not between petrol and E85.`);
  else if (eth > 0) notes.push(`Pump fuel with up to 10 % ethanol is what ME7 is built for; the fuel trims absorb the difference, so writing it here is optional.`);
  notes.push(`<b>Octane</b> doesn't change fuelling. It sets how much ignition advance the engine tolerates: on lower octane ME7's knock control pulls timing and power drops. Write the timing maps (KFZW) for the lowest octane you'll fill with${hw.ron >= 105 ? ". E85's extra power comes from advancing timing, which it tolerates, and from its cooling" : ""}.`);
  return `<div class="hwrow"><span>Injector flow at your fuel pressure</span><b>${fx(flow, 0)} cc/min</b></div>
@@ -211,7 +211,7 @@ function snsCurve() {
 }
 function sensorWizard() {
  if (!SC || !BY.DSLGRAD) return "";
- if (!snsRoutine()) return `<p class="muted">This file doesn't have the sensor conversion routine ME7 AI checked in software 1037362999 and 1037360314, so DSLGRAD may sit elsewhere in ${esc(st.A.sw || "it")}. Nothing here will change it.</p>`;
+ if (!snsRoutine()) return `<p class="muted">This file doesn't have the sensor conversion routine @@NAME@@ checked in software 1037362999 and 1037360314, so DSLGRAD may sit elsewhere in ${esc(st.A.sw || "it")}. Nothing here will change it.</p>`;
  const opt = (v, t) => `<option value="${esc(v)}"${sns.pick === v ? " selected" : ""}>${esc(t)}</option>`;
  const num = (k, lab, unit) => `<label class="sl">${lab}<span class="mvin"><input data-sns="${k}" value="${sns[k]}" inputmode="decimal"><i>${unit}</i></span></label>`;
  return `<div class="hwgrid">
@@ -224,7 +224,7 @@ function snsOut() {
  const now = snsNow(st.A.bytes), mt = snsMatch(now), pick = snsCurve(), top = SC.max_hPa;
  const rows = [`<div class="hwrow"><span>This file reads</span><b>${fx(snsReads(now, 0.4), 0)} hPa at 0.40 V, ${fx(snsReads(now, 4.65), 0)} hPa at 4.65 V</b></div>`,
   `<div class="hwrow"><span>Which is</span><b>${mt.length ? (mt[0].p2 === 250 ? "a 2.5 bar sensor, as stock" : `the ${esc(mt[0].pn)}`) + ` <small>(${mt[0].p1}–${mt[0].p2} kPa)</small>` : "none of the listed sensors"}</b></div>`];
- const notes = [`<b>Limit:</b> this software can't hold boost above ${fx(top, 0)} hPa absolute (about ${fx((top - 1013) / 1000, 2)} bar over sea-level air), whatever sensor is fitted; higher boost reads as ${fx(top, 0)} hPa. The stock 2.5 bar sensor already reads up to about there, so a bigger sensor only helps once that limit is lifted, which takes a code change ME7 AI doesn't have yet.`];
+ const notes = [`<b>Limit:</b> this software can't hold boost above ${fx(top, 0)} hPa absolute (about ${fx((top - 1013) / 1000, 2)} bar over sea-level air), whatever sensor is fitted; higher boost reads as ${fx(top, 0)} hPa. The stock 2.5 bar sensor already reads up to about there, so a bigger sensor only helps once that limit is lifted, which takes a code change @@NAME@@ doesn't have yet.`];
  if (pick) {
   const s = snsFor(pick.curve);
   if (s.err) rows.push(`<p class="muted">${esc(s.err)}</p>`);

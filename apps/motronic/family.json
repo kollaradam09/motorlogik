@@ -1,8 +1,9 @@
 {
- "NAME": "Motronic AI",
- "H1": "Motronic <em>AI</em>",
- "CLI": "motronicai",
- "PKG": "motronic-ai",
+ "NAME": "Motorlogik M3.8",
+ "H1": "Motorlogik <em>M3.8</em>",
+ "CLI": "motorlogik-m38",
+ "PKG": "motorlogik-m38",
+ "ID": "motronicai",
  "ENV": "MOTRONICAI",
  "KEY": "motronic",
  "GLOBAL": "MOTRONIC",

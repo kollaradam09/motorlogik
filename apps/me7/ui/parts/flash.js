@@ -1,7 +1,7 @@
 /* ---------- Flash: file to write, checksum check, reads ---------- */
 // st.F = {name, bytes, sw, pn, known, sum: "unknown" | "ok" | "fixed" | "failed", src}
 st.F = null;
-const READS_DEFAULT = "~/Documents/ME7 AI/Reads";
+const READS_DEFAULT = "~/Documents/@@NAME@@/Reads";
 /** Part number and software of any 1 MB ME7.5 image; unlike readImage it accepts unknown software. */
 function identify(u, name) {
  if (u.length !== SIZE) throw new Error(`${name} is ${u.length.toLocaleString()} bytes; an ME7.5 flash image is exactly 1,048,576.`);
@@ -19,10 +19,10 @@ function renderFlash() {
  $("#flFile").innerHTML = !F ? `<p class="muted">No file yet. Open a .bin, or take the tune you're editing in Tune.</p>`
   : `<div class="hwrow"><span>File</span><b>${esc(F.name)}</b></div>
    <div class="hwrow"><span>Part number</span><b>${esc(F.pn)}</b></div>
-   <div class="hwrow"><span>Software</span><b>${esc(F.sw)}${F.known ? "" : " · not one ME7 AI knows"}</b></div>
+   <div class="hwrow"><span>Software</span><b>${esc(F.sw)}${F.known ? "" : " · not one @@NAME@@ knows"}</b></div>
    <div class="hwrow ${F.sum === "ok" || F.sum === "fixed" ? "" : "big"}"><span>Checksums</span><b>${{unknown: "Not checked", ok: "Correct", fixed: "Fixed by ME7Sum", failed: "ME7Sum couldn't fix them"}[F.sum]}</b></div>`;
  $("#flActs").innerHTML = !F ? "" : (desk ? `<button class="btn fill" id="flCheck"><span class="ms" aria-hidden="true">fact_check</span>Check checksums</button><button class="btn tonal" id="flSave"><span class="ms" aria-hidden="true">save</span>Save file</button>` : "");
- if (!desk) $("#flMsg").textContent = "Checking checksums runs ME7Sum on this computer, so it needs the ME7 AI desktop app.";
+ if (!desk) $("#flMsg").textContent = "Checking checksums runs ME7Sum on this computer, so it needs the @@NAME@@ desktop app.";
  else if (F && !tool("sum")) $("#flMsg").textContent = "Set the path to me7sum.exe under Settings (⚙ at the top right) to check checksums here.";
  renderReads();
 }
@@ -32,7 +32,7 @@ async function flashCheck() {
  if (!tool("sum")) { snack("Set the path to me7sum.exe first (Settings, the ⚙ at the top right)."); return; }
  $("#flMsg").textContent = "Running ME7Sum…";
  try {
-  const dir = (paths.out || "~/Documents/ME7 AI").replace(/[\\/]+$/, "") + "/checks";
+  const dir = (paths.out || "~/Documents/@@NAME@@").replace(/[\\/]+$/, "") + "/checks";
   await DSK.fs.mkdir(dir, {recursive: true});
   const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
   const inP = await (async () => { const p = `${dir}/${stamp}-in.bin`; await DSK.fs.writeFile(p, F.bytes); return DSK.fs.realpath(p); })();
@@ -53,7 +53,7 @@ async function flashSave() {
  const F = st.F;
  if (!F || !DSK) return;
  try {
-  const dir = (paths.out || "~/Documents/ME7 AI").replace(/[\\/]+$/, "");
+  const dir = (paths.out || "~/Documents/@@NAME@@").replace(/[\\/]+$/, "");
   await DSK.fs.mkdir(dir, {recursive: true});
   const p = `${dir}/${F.name.replace(/\.(bin|ori)$/i, "")}${F.sum === "fixed" ? "-fixed" : ""}.bin`;
   await DSK.fs.writeFile(p, F.bytes);
@@ -63,7 +63,7 @@ async function flashSave() {
 }
 async function renderReads() {
  const box = $("#flReads");
- if (!(DSK && DSK.fs && DSK.fs.list)) { box.innerHTML = `<p class="muted">Reads are kept by the ME7 AI desktop app.</p>`; return; }
+ if (!(DSK && DSK.fs && DSK.fs.list)) { box.innerHTML = `<p class="muted">Reads are kept by the @@NAME@@ desktop app.</p>`; return; }
  const dir = paths.reads || READS_DEFAULT;
  const items = (await DSK.fs.list(dir)).filter(f => !f.dir && /\.(bin|ori)$/i.test(f.name)).sort((a, b) => b.mtime - a.mtime);
  box.innerHTML = `<p class="muted">Folder: <code>${esc(dir)}</code></p>` + (items.length

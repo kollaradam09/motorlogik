@@ -8,9 +8,9 @@
    400303/DAMOS30P/…". Porsche part numbers (9xx 618 xxx xx) are not yet checked on a real Porsche file. */
 const M_SIZES = [0x8000, 0x10000, 0x20000, 0x40000, 0x80000];
 const CHECKED_SIZES = [0x20000, 0x40000];
-const NOT_VAG = "No VAG or Porsche part number found in this file. Motronic AI is made for Bosch M3.8.x and M5.x reads from VW, Audi, Seat, Skoda and Porsche.";
+const NOT_VAG = "No VAG or Porsche part number found in this file. @@NAME@@ is made for Bosch M3.8.x and M5.x reads from VW, Audi, Seat, Skoda and Porsche.";
 const DIESEL = "This looks like a diesel (EDC) read, not Motronic M3.8 or M5.";
-const ME7 = "This looks like an ME7 read, not M3.8 or M5: ME7 AI is made for those.";
+const ME7 = "This looks like an ME7 read, not M3.8 or M5: Motorlogik ME7 is made for those.";
 /** Why an image of n bytes isn't accepted, or "" when its size is one these flash chips have. */
 function sizeProblem(n, name) {
  if (M_SIZES.includes(n)) return "";

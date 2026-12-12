@@ -4,7 +4,7 @@
 
 import { parseEcu, toRaw, Measurement } from "./ecufile.js";
 
-export const SIM_ECU = `; ME7 AI simulated ECU. Addresses are the simulator's own.
+export const SIM_ECU = `; @@NAME@@ simulated ECU. Addresses are the simulator's own.
 [Version]
 Version = 1.20
 [Communication]

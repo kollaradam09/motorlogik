@@ -1,8 +1,9 @@
 {
- "NAME": "ME7 AI",
- "H1": "ME7 <em>AI</em>",
- "CLI": "me7ai",
- "PKG": "me7-ai",
+ "NAME": "Motorlogik ME7",
+ "H1": "Motorlogik <em>ME7</em>",
+ "CLI": "motorlogik-me7",
+ "PKG": "motorlogik-me7",
+ "ID": "me7ai",
  "ENV": "ME7AI",
  "KEY": "me7",
  "GLOBAL": "ME7",

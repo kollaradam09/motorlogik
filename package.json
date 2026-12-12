@@ -1,7 +1,7 @@
 {
-  "name": "bosch-ecu-ai",
+  "name": "motorlogik",
   "private": true,
-  "description": "Map editors for Bosch engine computers in VAG and Porsche cars, one app per ECU family: ME7 AI, EDC15 AI and Motronic AI",
+  "description": "Motorlogik: map editors for Bosch engine computers in VAG and Porsche cars, one app per ECU family (ME7, EDC15, M3.8 and M5)",
   "license": "GPL-3.0-only",
   "author": "Pedro Branco",
   "scripts": {
