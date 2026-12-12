@@ -1,0 +1,24 @@
+node_modules/
+build/
+dist-web/
+*.log
+
+# Tune files, WinOLS projects and drive logs stay private: never commit them.
+*.bin
+*.ols
+*.ecu
+logs/
+__pycache__/
+*.pyc
+
+# Bundled third-party tools: fetched by scripts/fetch-tools.mjs, never committed.
+.cache/
+resources/tools/
+.firebase/
+site/*.exe
+
+# Map definitions are the user's own (and often licensed): never commit them.
+*.xdf
+*.kp
+*.a2l
+*.dam
