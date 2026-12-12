@@ -1,0 +1,30 @@
+<main class="page" id="sec-diag" hidden>
+ <div class="card hero">
+  <h2 class="mname">Diagnose</h2>
+  <p class="mtitle">Identification, fault codes and measuring values from the engine ECU (address 01) over the K-line.</p>
+  <p class="soon"><span class="ms" aria-hidden="true">science</span>Only KWP2000 is supported on the K-line so far, and it isn't tested on M3.8 or M5 ECUs yet: many older VAG ECUs talk KW1281 instead, which isn't supported.</p>
+  <div class="conn">
+   <label class="sl">Connect through<select id="ecuPort" class="sel"></select></label>
+   <button class="btn fill" id="ecuGo"><span class="ms" aria-hidden="true">power</span>Connect</button>
+   <button class="btn out" id="ecuStop" hidden><span class="ms" aria-hidden="true">power_off</span>Disconnect</button>
+   <span class="cstate" id="ecuState">Not connected</span>
+  </div>
+  <p class="muted" id="ecuHint">Switch the ignition on (engine off is fine), plug the cable in, then connect. The simulated ECU needs nothing and is there to try every screen safely; its values are made up.</p>
+ </div>
+ <div class="dgroups">
+  <section class="card"><h2><span class="ms" aria-hidden="true">badge</span>Identification</h2>
+   <p class="muted">What the ECU says it is: part number, software version and component.</p>
+   <div id="ecuId" class="flfile"><p class="muted">Connect to read it.</p></div></section>
+  <section class="card"><h2><span class="ms" aria-hidden="true">error</span>Fault codes</h2>
+   <p class="muted">Each code with the VCDS number, and its meaning for generic (P0) codes. Clear them after a repair, then read again to see what comes back.</p>
+   <div class="row"><button class="btn tonal" id="dtcRead" disabled><span class="ms" aria-hidden="true">refresh</span>Read codes</button><button class="btn out" id="dtcClear" disabled><span class="ms" aria-hidden="true">delete_sweep</span>Clear codes</button></div>
+   <div id="dtcList"></div></section>
+  <section class="card mvcard"><h2><span class="ms" aria-hidden="true">table_rows</span>Measuring values</h2>
+   <p class="muted">The ECU's own value groups, by number. Motronic AI has no labels for their fields yet, so each shows as Field 1 to 4 with its unit.</p>
+   <div class="row"><label class="sl" style="flex:0 0 auto;min-width:0">Group<input id="mvNum" class="sel num" inputmode="numeric" value="1" aria-label="Group number"></label>
+    <button class="btn tonal" id="mvRead" disabled><span class="ms" aria-hidden="true">refresh</span>Read</button>
+    <button class="btn out" id="mvLive" disabled><span class="ms" aria-hidden="true">play_arrow</span>Live</button></div>
+   <div id="mvOut"></div></section>
+ </div>
+ <details class="card trace"><summary><span class="ms" aria-hidden="true">terminal</span>Connection log</summary><pre id="ecuTrace"></pre></details>
+</main>
