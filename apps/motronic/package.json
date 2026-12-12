@@ -18,6 +18,7 @@
   "build": {
     "appId": "app.motorlogik.motronic",
     "productName": "Motorlogik M3.8",
+    "electronVersion": "45.6.1",
     "copyright": "Copyright © 2026 Pedro Branco. Licensed under GPL-3.0-only.",
     "directories": {
       "buildResources": "resources",
@@ -85,12 +86,12 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "uninstallDisplayName": "Motorlogik M3.8 ${version}",
-      "artifactName": "Motronic-AI-Setup-${version}.${ext}"
+      "artifactName": "Motorlogik-M3.8-Setup-${version}.${ext}"
     }
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "electron": "^45.6.1",
+    "electron": "45.6.1",
     "electron-builder": "^26.18.0",
     "typescript": "^7.0.2"
   },

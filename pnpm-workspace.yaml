@@ -1,2 +1,6 @@
 packages:
   - "apps/*"
+
+# Electron unpacks its binary on install (from the local cache when it has it).
+onlyBuiltDependencies:
+  - electron

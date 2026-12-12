@@ -18,6 +18,7 @@
   "build": {
     "appId": "app.motorlogik.edc15",
     "productName": "Motorlogik EDC15",
+    "electronVersion": "45.6.1",
     "copyright": "Copyright © 2026 Pedro Branco. Licensed under GPL-3.0-only.",
     "directories": {
       "buildResources": "resources",
@@ -85,12 +86,12 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "uninstallDisplayName": "Motorlogik EDC15 ${version}",
-      "artifactName": "EDC15-AI-Setup-${version}.${ext}"
+      "artifactName": "Motorlogik-EDC15-Setup-${version}.${ext}"
     }
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "electron": "^45.6.1",
+    "electron": "45.6.1",
     "electron-builder": "^26.18.0",
     "typescript": "^7.0.2"
   },
