@@ -13,7 +13,9 @@ const include = s => s.replace(/<!--#include ([\w.-]+)-->|\/\*#include ([\w.-]+)
 const tpl = include(readFileSync(join(root, "ui/editor.tpl.html"), "utf8"));
 const defs = readFileSync(join(root, "ui/editor_defs.json"), "utf8").trim().replaceAll("<", "\\u003c");
 if (!tpl.includes("/*DEFS*/null")) throw new Error("ui/editor.tpl.html has no /*DEFS*/null marker");
-const web = tpl.replace("/*DEFS*/null", () => defs);
+const sigs = readFileSync(join(root, "ui/me7sigs.json"), "utf8").trim();
+if (!tpl.includes("/*SIGS*/null")) throw new Error("ui/editor.tpl.html has no /*SIGS*/null marker");
+const web = tpl.replace("/*DEFS*/null", () => defs).replace("/*SIGS*/null", () => sigs);
 
 // Syntax-check every inline script, so a broken page never ships.
 for (const [, js] of web.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(js, { filename: "index.html" });
@@ -34,5 +36,7 @@ cpSync(join(root, "resources/icon.png"), join(root, "build/renderer/icon.png"));
 // The command line and MCP server read the same map definitions.
 mkdirSync(join(root, "build/core"), { recursive: true });
 cpSync(join(root, "ui/editor_defs.json"), join(root, "build/core/defs.json"));
+cpSync(join(root, "ui/me7sigs.json"), join(root, "build/core/me7sigs.json"));
+cpSync(join(root, "ui/parts/me7detect.js"), join(root, "build/core/me7detect.js"));
 
 console.log(`page ok: app ${app.length} bytes, web ${web.length} bytes`);

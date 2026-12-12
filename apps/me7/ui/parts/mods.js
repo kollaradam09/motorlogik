@@ -15,7 +15,7 @@ const MODS = [
   values: ["PSSOLPGRD", "PSSOLNGRD"], maps: ["LDRXN", "KFLDHBN", "KFDLULS", "KFLDIMX", "KFLDRL"],
   note: "This software can't read boost above 2560 hPa absolute (about 1.55 bar over sea-level air), whatever sensor is fitted. Keep requested boost below that."},
  {id: "mafless", name: "MAF-less (speed-density)", type: "maps", icon: "compress",
-  what: "Runs fuelling from manifold pressure instead of the MAF. Your test-2 tune already does this.",
+  what: "Runs fuelling from manifold pressure instead of the MAF.",
   values: ["KISRM"], maps: ["KFURL", "KFPRG", "MLHFM", "KFKHFM"]},
  {id: "egt", name: "Component protection", type: "maps", icon: "local_fire_department",
   what: "When the ECU adds fuel to cool the exhaust, based on its modelled exhaust temperature.",
@@ -47,6 +47,9 @@ function renderMods() {
  $("#modlist").innerHTML = MODS.map(md => {
   const badge = md.type === "patch" ? `<span class="mbadge off">Code patch · not ported yet</span>` : md.type === "soon" ? `<span class="mbadge off">Coming</span>` : md.type === "wizard" ? `<span class="mbadge">Wizard</span>` : md.type === "switch" ? `<span class="mbadge">Setting</span>` : `<span class="mbadge">Maps and values</span>`;
   let body = "";
+  const need = md.type === "patch" ? [] : md.id === "inj" ? ["KRKTE"] : md.id === "mapsensor" ? ["DSLGRAD", "DSLOFS"] : [...(md.values || []), ...(md.cw || [])];
+  const lost = need.filter(n => !BY[n]);
+  if (lost.length) return `<article class="card mod patch"><div class="mhead"><span class="ms mic" aria-hidden="true">${md.icon}</span><h3>${esc(md.name)}</h3><span class="mbadge off">Not available</span></div><p class="muted">${esc(md.what)}</p><p class="muted">ME7 AI couldn't confirm where ${lost.join(", ")} ${lost.length > 1 ? "are" : "is"} in this software, so this is off. Import a definition for software ${esc(st.A.sw)} to use it.</p></article>`;
   if (md.type === "wizard") body += md.id === "inj" ? injWizard() : sensorWizard();
   if (md.values) body += `<div class="mvals">${md.values.map(scalar).filter(Boolean).map(m => {
    const v = phys(m, rawAt(A, m, 0)), sv = phys(m, rawAt(STOCK, m, 0)), d = Math.max(decs(m.f, Math.max(Math.abs(v), 1)), 0), ed = rawAt(A, m, 0) !== rawAt(st.A.orig, m, 0);

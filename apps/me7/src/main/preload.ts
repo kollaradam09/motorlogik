@@ -77,6 +77,9 @@ const desktop = {
     onChange: (f: Fn) => { ipcRenderer.on("kado:changed", (_e, s) => f(s)); },
     onNotice: (f: Fn) => { ipcRenderer.on("kado:notice", (_e, n) => f(n)); },
   },
+  // ME7 AI only: the bundled me7info and xdfkit, for software without built-in maps.
+  me7: { info: (image: Uint8Array) => ipcRenderer.invoke("me7:info", image) },
+  defs: { convert: (def: Uint8Array, name: string, image?: Uint8Array) => ipcRenderer.invoke("defs:convert", def, name, image) },
   app: {
     dock: { setIcon: (dataUrl: string) => ipcRenderer.invoke("app:setIcon", dataUrl) },
     info: () => ipcRenderer.invoke("app:info"),

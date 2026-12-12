@@ -1,7 +1,7 @@
 {
   "name": "me7-ai",
   "productName": "ME7 AI",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Map editor, live logger and flasher for Bosch ME7.5 engine computers",
   "license": "GPL-3.0-only",
   "author": "Pedro Branco",
@@ -13,7 +13,7 @@
     "ui": "node scripts/assemble.mjs",
     "build": "node scripts/assemble.mjs && tsc -p tsconfig.json",
     "start": "pnpm build && electron .",
-    "test": "tsc -p tsconfig.json && node --test \"test/*.test.mjs\"",
+    "test": "node scripts/assemble.mjs && tsc -p tsconfig.json && node --test \"test/*.test.mjs\"",
     "dist": "pnpm build && pnpm tools && electron-builder --win",
     "tools": "node scripts/fetch-tools.mjs"
   },

@@ -10,6 +10,7 @@ import * as path from "node:path";
 import { EcuSession } from "../kline/session.js";
 import { explainedError, Op } from "../kline/errors.js";
 import * as kado from "./kado.js";
+import { convertDefinition, me7infoHits } from "../core/tools.js";
 
 const PROTOCOL = "me7ai";
 let win: BrowserWindow | null = null;
@@ -124,6 +125,12 @@ function bundledTools(): Record<string, string> {
   };
   return Object.fromEntries(Object.entries(all).filter(([, p]) => existsSync(p)));
 }
+
+/* ---------- map definitions: me7info's search and definition import ---------- */
+const bytesOf = (v: unknown) => (v instanceof Uint8Array ? v : new Uint8Array(v as ArrayBuffer));
+ipcMain.handle("me7:info", (_e, image: Uint8Array) => plain(me7infoHits(bytesOf(image))));
+ipcMain.handle("defs:convert", (_e, def: Uint8Array, name: string, image?: Uint8Array) =>
+  plain(convertDefinition(bytesOf(def), String(name || ""), image ? bytesOf(image) : undefined)));
 
 /* ---------- Kado: the user's own AI account ---------- */
 kado.setChangeListener(() => { void kado.status().then(s => win?.webContents.send("kado:changed", s)); });

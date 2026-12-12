@@ -50,6 +50,14 @@ nav .wrap{display:flex;align-items:center;gap:20px;min-height:64px;padding:0 max
 .links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .links a{padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--ink2);font-weight:600}
 .links a:hover{color:var(--ink);background:var(--s2)}
+.mmenu{display:none;position:relative}
+.mmenu summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;cursor:pointer;color:var(--ink);box-shadow:inset 0 0 0 1.5px #4a4a52}
+.mmenu summary::-webkit-details-marker{display:none}
+.mmenu[open] summary{background:var(--s2)}
+.mlinks{position:absolute;right:0;top:calc(100% + 8px);min-width:230px;display:grid;padding:8px;border-radius:16px;background:var(--s1);border:1px solid var(--line);box-shadow:0 18px 50px rgb(0 0 0/.6)}
+.mlinks a{padding:12px 14px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600}
+.mlinks a:hover,.mlinks a:focus-visible{background:var(--s3)}
+[id]{scroll-margin-top:76px}
 .nav-dl{min-height:42px;padding:0 18px;font-size:15px}
 /* hero */
 .hero{padding-bottom:0}
@@ -109,6 +117,19 @@ nav .wrap{display:flex;align-items:center;gap:20px;min-height:64px;padding:0 max
 .dl .sha{font-size:12px;opacity:.85;word-break:break-all}.dl .sha code{font-size:12px}
 pre{background:var(--s2);border-radius:12px;padding:14px 16px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace;margin:10px 0 0;color:#e8e8ec}
 /* tools + needs */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.steps .num{width:36px;height:36px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:700}
+.steps p{margin:0;font-size:16px}
+.src{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.src li{font-size:15px}.src b{font-weight:600}.src span:not(.testpill){display:block;color:var(--ink2)}.src .testpill.sm{margin-left:6px}
+.aiways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.aiways ol{margin:12px 0 0;padding-left:20px;color:var(--ink2);font-size:16px}.aiways li{margin:6px 0}.aiways li b{color:var(--ink)}
+.aiways p{font-size:16px}
+.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:24px}
+.notes h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.notes .v{color:var(--ink2);font-size:15px;font-weight:400;margin-left:auto}
+.notes ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);font-size:16px}.notes li{margin:6px 0}.notes li b{color:var(--ink);font-weight:600}
+@media (max-width:1000px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.aiways,.notes{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .panel{background:var(--s1);border-radius:24px;padding:clamp(22px,3vw,32px)}
 .panel h3{margin-bottom:12px}
@@ -132,7 +153,7 @@ footer{padding:28px max(5vw,16px) 40px;color:var(--ink2);font-size:15px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
 footer a{color:var(--ink)}
 @media(max-width:980px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.mapband,.aigrid{grid-template-columns:minmax(0,1fr)}.aigrid .frame{max-width:380px}}
-@media(max-width:760px){.hero .top,.head,.two,.mods,.dl .wrap{grid-template-columns:minmax(0,1fr)}.links{display:none}nav .nav-dl{margin-left:auto}}
+@media(max-width:760px){.hero .top,.head,.two,.mods,.dl .wrap{grid-template-columns:minmax(0,1fr)}.links{display:none}nav .wrap{gap:10px;flex-wrap:nowrap}nav .nav-dl{margin-left:auto;padding:0 14px}.mmenu{display:block}}
 @media(max-width:600px){.grid4{grid-template-columns:minmax(0,1fr)}body{font-size:16px}.shot{border-radius:12px 12px 0 0}.shot img{aspect-ratio:4/3}.need li{grid-template-columns:minmax(0,1fr)}.tool{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
 </style>
@@ -153,10 +174,32 @@ footer a{color:var(--ink)}
 <nav aria-label="Main">
  <div class="wrap">
   <a class="brand" href="#top"><svg width="38" height="38" aria-hidden="true"><use href="#i-logo"/></svg><span>ME7 <em>AI</em></span></a>
-  <div class="links"><a href="#screens">Features</a><a href="#maps">Maps and mods</a><a href="#ai">Ask AI</a><a href="#needs">What you need</a></div>
+  <div class="links"><a href="#screens">Features</a><a href="#how">How it works</a><a href="#ai">AI</a><a href="#needs">What you need</a><a href="#notes">Release notes</a></div>
   <a class="btn fill nav-dl" href="#download"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download</a>
+  <details class="mmenu" id="mmenu">
+   <summary aria-label="Sections"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></summary>
+   <div class="mlinks" role="list">
+    <a role="listitem" href="#screens">Features</a>
+    <a role="listitem" href="#how">How it works</a>
+    <a role="listitem" href="#maps">Maps and mods</a>
+    <a role="listitem" href="#ai">Ask AI</a>
+    <a role="listitem" href="#aisetup">Use it with your AI</a>
+    <a role="listitem" href="#needs">What you need</a>
+    <a role="listitem" href="#notes">Release notes</a>
+    <a role="listitem" href="#download">Download</a>
+   </div>
+  </details>
  </div>
 </nav>
+<script>
+// Phone menu: close it after picking a section, or on a tap outside it or Escape.
+(() => {
+ const m = document.getElementById("mmenu");
+ m.addEventListener("click", e => { if (e.target.closest(".mlinks a")) m.open = false; });
+ document.addEventListener("click", e => { if (m.open && !m.contains(e.target)) m.open = false; });
+ document.addEventListener("keydown", e => { if (e.key === "Escape" && m.open) { m.open = false; m.querySelector("summary").focus(); } });
+})();
+</script>
 
 <header class="band hero" id="top">
  <div class="wrap">
@@ -171,7 +214,7 @@ footer a{color:var(--ink)}
      <a class="btn fill" href="#download"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
      <a class="btn out" href="#screens">See what it does</a>
     </div>
-    <p class="fine">Version 0.1.4, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0)</p>
+    <p class="fine">Version 0.1.5, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0)</p>
     <p class="testnote"><b>Still being tested.</b> Reading the ECU and the files you flash are not proven yet. Use them at your own risk, on a bench ECU first. <a href="#download">Read before you download</a></p>
     <a class="kbadge" href="#ai"><span>AI through</span><img src="img/kado-mark.png" width="160" height="150" alt=""><img src="img/kado-wordmark.png" width="300" height="68" alt="KADO"><span class="kfree">free with Gemini</span></a>
    </div>
@@ -235,12 +278,29 @@ footer a{color:var(--ink)}
   <div class="frame"><img src="img/grid.webp" width="1048" height="851" loading="lazy" alt="Close-up of the KFZW grid: rpm down the side, load across the top, each cell coloured by its ignition angle."></div>
   <div>
    <h2>Every map, with what it does</h2>
-   <p class="muted" style="margin-top:14px">Open your read (.bin or .ori, 1 MB) and the maps are already there, grouped the way a tuner thinks about them. Each one carries a short note on what it controls and how to change it safely.</p>
+   <p class="muted" style="margin-top:14px">Open your read (.bin or .ori, 1 MB) and the maps are already there, grouped the way a tuner thinks about them. Each one carries a short note on what it controls and how to change it safely. <a href="#how">How ME7 AI finds them</a></p>
    <ul class="cats"><li>Boost</li><li>Fuel</li><li>Air model</li><li>Ignition</li><li>Torque</li><li>Protection</li><li>Limits</li><li>Idle</li><li>Diagnostics</li></ul>
    <div class="mods">
     <div><h3>Mods ready to use</h3><ul><li>Injectors and engine size</li><li>MAP sensor (bigger sensor)</li><li>Rev limiter and boost limits</li><li>MAF-less, speed-density</li><li>Component protection</li><li>Rear O2 checks off</li></ul></div>
     <div><h3>Code patches being ported</h3><ul><li>Multimap</li><li>No-lift shift and launch control</li><li>Load above 191 %</li><li>Wideband λ input</li></ul><p class="muted" style="font-size:15px;margin-top:8px">Each is switched on only after it's ported to the software and tested on a bench ECU.</p></div>
    </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="how">
+ <div class="wrap">
+  <div class="head"><h2>How it works</h2><p class="muted">ME7 AI never guesses where a map is. A map in the wrong place, read with the wrong scaling, can damage an engine, so every map comes from one of three places, and you always see which.</p></div>
+  <div class="steps">
+   <div class="card"><span class="num">1</span><h3>Read or open your file</h3><p class="muted">Read the ECU over a KKL cable on the Flash screen, or open a full read you already have (.bin or .ori, 1 MB). ME7 AI reads the part number and software version from it. Nothing leaves your computer.</p></div>
+   <div class="card"><span class="num">2</span><h3>It finds the maps</h3>
+    <ul class="src">
+     <li><b>Checked software</b><span>1037362999, with every map checked against Bosch's own definition (DAMOS), and 1037360314, which uses the same map layout. All 66 maps show.</span></li>
+     <li><b>Your definition</b> <span class="testpill sm">New</span><span>Have an XDF, WinOLS KP or CSV, A2L or DAMOS for your software? Import it once; ME7 AI remembers it for that software and adds its notes to the maps it knows.</span></li>
+     <li><b>Found automatically</b> <span class="testpill sm">New</span><span>For other ME7.5 software ME7 AI searches the file three ways: the code that uses each map, the stock bytes around it, and nyetlabs' me7info. A map shows only where two of them agree, marked <i>auto</i>. The rest are hidden, with the reason, and if nothing can be confirmed the file isn't opened at all.</span></li>
+    </ul></div>
+   <div class="card"><span class="num">3</span><h3>Change, compare, ask</h3><p class="muted">Edit cells or use a mod, compare against stock or another tune, lay a log over the map, and ask AI about the map in front of you. Compare every <i>auto</i> map with a stock file of the same software before you change it.</p></div>
+   <div class="card"><span class="num">4</span><h3>Save and flash</h3><p class="muted">Save a new file; the original stays as it was. ME7Sum fixes the checksums before anything is written. Flashing is still being tested: use a bench ECU first and keep your original read.</p></div>
   </div>
  </div>
 </section>
@@ -264,6 +324,34 @@ me7ai ecu dtc --port COM3</code></pre>
  </div>
 </section>
 
+<section class="band" id="aisetup" style="padding-top:0">
+ <div class="wrap">
+  <div class="head"><h2>Use it with your AI</h2><p class="muted">Any AI can help, as long as it gets the real numbers from your file. These are the ways to give them to it, from the one with the most access to the one with the least.</p></div>
+  <div class="aiways">
+   <div class="panel"><h3>Claude Desktop</h3>
+    <p class="muted">Claude gets ME7 AI's tools: read maps, compare files, write edited copies, summarise logs and talk to the ECU.</p>
+    <ol><li>In ME7 AI open Settings. <b>Use ME7 AI from Claude</b> shows the setup for your computer: press Copy.</li><li>In Claude Desktop open Settings → Developer → Edit Config, paste it in (merge it into <code>mcpServers</code> if there is one), save and restart Claude.</li><li>Ask, with full paths:</li></ol>
+<pre><code>Using me7-ai, compare C:\Tunes\stock.bin with C:\Tunes\stage1.bin
+and explain what the boost changes do.</code></pre></div>
+   <div class="panel"><h3>AI agents in a terminal</h3>
+    <p class="muted">Claude Code, Gemini CLI, Codex, Grok Build and other agents that run commands can use the <code>me7ai</code> command the installer adds. Open the agent in the folder with your files and tell it:</p>
+<pre><code>Run "me7ai help" to see what it does, then run
+"me7ai info stage1.bin" and "me7ai diff stock.bin stage1.bin"
+and tell me what changed. Never flash anything.</code></pre>
+    <p class="muted">Or add ME7 AI as a local (stdio) MCP server: the command is <code>cmd</code> with the arguments <code>/c me7ai mcp</code>. For example:</p>
+<pre><code>claude mcp add me7-ai -- cmd /c me7ai mcp
+grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
+    <p class="muted" style="font-size:15px">Gemini CLI and the ChatGPT desktop app add local servers in their own MCP settings, with the same command and arguments. Check your tool's MCP documentation: these change often.</p></div>
+   <div class="panel"><h3>Grok, ChatGPT, Gemini or any chat</h3>
+    <p class="muted">Chat apps on the web can't open files on your computer, so give them the map as text.</p>
+    <ol><li>In ME7 AI pick the map and press <b>Copy map for AI</b>: you get the map with its axes and units, what it does, the compare values, your logged samples on it and your engine notes, as text.</li><li>Paste it into the chat with your question and your car's details.</li></ol>
+    <p class="muted">From a terminal, <code>me7ai map stage1.bin KFZW</code> prints the same table.</p>
+    <p class="muted">Inside ME7 AI, Ask AI does this for you through KADO, free with Gemini.</p></div>
+  </div>
+  <p class="warn" style="margin-top:16px">An AI can be wrong with great confidence. Treat its answer as a second opinion: check it against your logs, change one thing at a time, and never flash a file you haven't compared with your original.</p>
+ </div>
+</section>
+
 <section class="band" id="needs" style="padding-top:0">
  <div class="wrap two">
   <div class="panel">
@@ -271,7 +359,7 @@ me7ai ecu dtc --port COM3</code></pre>
    <ul class="need">
     <li><b>Computer</b><span>Windows 10 or 11, 64-bit. The installer adds Start-menu and desktop shortcuts and the <code>me7ai</code> command.</span></li>
     <li><b>Cable</b><span>A KKL (K-line) USB cable with an FTDI FT232R chip.</span></li>
-    <li><b>ECU</b><span>Bosch ME7.5. The built-in maps fit software 1037362999 and 1037360314 (8N0906018BH, 1.8T). Logging and diagnosis work on other ME7.5 software with an .ecu file.</span></li>
+    <li><b>ECU</b><span>Bosch ME7.5. Software 1037362999 and 1037360314 (8N0906018BH and 8N0906018J, 1.8T) are fully checked. Other ME7.5 software works with your own definition file, or with the maps ME7 AI can confirm by itself. Logging and diagnosis work on any ME7.5 with an .ecu file.</span></li>
     <li><b>Internet</b><span>Only for Ask AI, through KADO (free with Gemini). Everything else works offline, in the garage.</span></li>
    </ul>
    <p class="warn">Keep a full read of your original before changing anything, and log every change. Tuning can damage an engine; you drive it at your own risk.</p>
@@ -281,7 +369,37 @@ me7ai ecu dtc --port COM3</code></pre>
    <p class="muted">ME7 AI ships these open-source programs unchanged, so checksums and .ecu files work with nothing to set up. Thanks to their authors.</p>
    <div class="tool"><b>ME7Sum</b><span class="v">1.3.2 · BSD</span><p>Checks and corrects ME7 checksums. By nyetlabs. <a href="https://github.com/nyetlabs/ME7Sum">Source</a></p></div>
    <div class="tool"><b>me7info and me7logger</b><span class="v">0.1.3 · GPL-3.0</span><p>Finds the variables in a bin and logs over the K-line. By nyetlabs. <a href="https://github.com/nyetlabs/me7-logger">Source</a></p></div>
+   <div class="tool"><b>xdfkit</b><span class="v">0.1.7 · LGPL-3.0</span><p>Reads XDF, WinOLS KP and CSV, A2L and DAMOS definitions. By nyetlabs. <a href="https://github.com/nyetlabs/xdfkit">Source</a></p></div>
    <div class="tool"><b class="kname"><img src="img/kado-mark.png" width="160" height="150" alt="">KADO</b><span class="v">optional · free with Gemini</span><p>Lets apps use your own AI account, with per-app permission you can revoke. <a href="https://kado.bound.pt">kado.bound.pt</a></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="notes" style="padding-top:0">
+ <div class="wrap">
+  <h2>Release notes</h2>
+  <div class="notes">
+   <article class="panel"><h3>0.1.5 <span class="v">12 December 2026</span></h3>
+    <p class="muted">Test version: more ME7.5 software.</p>
+    <ul>
+     <li><b>More ME7.5 software.</b> Import a definition (XDF, WinOLS KP or CSV, A2L, DAMOS), read by the bundled xdfkit 0.1.7. ME7 AI remembers it for that software version.</li>
+     <li><b>Automatic map search</b> for software without a definition. A map shows only where two independent checks agree, marked <i>auto</i>; the rest are hidden with the reason, and you're told when a file can't be opened safely.</li>
+     <li>Mods that need a map ME7 AI couldn't confirm are switched off for that file, with the reason.</li>
+     <li>The command line and the MCP server use the same search. <code>me7ai info</code> lists the maps found and the ones left out; <code>--def</code> uses your definition.</li>
+     <li>Built-in maps checked against the Bosch DAMOS for 1037362999: corrected the data size of KFDPVL, KMLTESG, DLDUVES, KISRM, PSSOLNGRD, PSSOLPF and CIDSHKM2, the sign of KFLDRL, KFDLBTS and the PSSOL values, and added the stored axes of TVUB, TLDOBAN, KFPRG and KFURL.</li>
+     <li>Engine notes for Ask AI start empty, for you to describe your car.</li>
+    </ul></article>
+   <article class="panel"><h3>0.1.4 <span class="v">10 December 2026</span></h3>
+    <p class="muted">First public test version.</p>
+    <ul>
+     <li><b>Tune:</b> 66 maps for software 1037362999 and 1037360314 with notes on each; compare, grid and 3D views, log overlay; mods for injectors and engine size, MAP sensor, limits, MAF-less, component protection and rear O2 checks.</li>
+     <li><b>Log:</b> live logging over the K-line, with gauges and charts.</li>
+     <li><b>Flash:</b> full reads over the K-line, ported from NefMoto's ME7 ECU Flasher; checksums with ME7Sum. In testing.</li>
+     <li><b>Diagnose:</b> identification, fault codes and measuring blocks, plus a simulated ECU to try things safely.</li>
+     <li><b>Ask AI</b> through KADO, free with Gemini.</li>
+     <li><b>Command line and MCP server</b> (<code>me7ai</code>) for Claude Desktop and other AI tools.</li>
+     <li>Ships ME7Sum, me7info and me7logger, so nothing needs setting up.</li>
+    </ul></article>
   </div>
  </div>
 </section>
@@ -289,12 +407,12 @@ me7ai ecu dtc --port COM3</code></pre>
 <section class="band dl" id="download">
  <div class="wrap">
   <div>
-   <h2>Download ME7 AI 0.1.4 <span class="testpill inv">Test version</span></h2>
+   <h2>Download ME7 AI 0.1.5 <span class="testpill inv">Test version</span></h2>
    <p class="risk"><b>Use at your own risk.</b> ME7 AI is still being tested, especially reading the ECU and preparing files to flash. A wrong read or a wrong file can leave a car that won't start or damage an engine. Keep a full backup of your ECU made with a proven tool, try ME7 AI on a bench ECU first, and check every file before you flash it. It comes with no warranty.</p>
-   <p>Free for Windows 10 and 11, 64-bit. About 125 MB. The installer isn't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway.</p>
-   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/me7-ai-releases/releases">all releases</a> · SHA-256 <code>007061c713e3e9f401a1eb6ece4e6ed17206a2c62b40d784746294dabc6d307e</code></p>
+   <p>Free for Windows 10 and 11, 64-bit. About 130 MB. The installer isn't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway.</p>
+   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/me7-ai-releases/releases">all releases</a> · SHA-256 <code>71e28a49a7a72b3ebcea7bf9f1a62bf4c66cebd7493421925bb527c397a43b16</code></p>
   </div>
-  <a class="btn" href="https://github.com/pedrogbranco/me7-ai-releases/releases/download/v0.1.4/ME7-AI-Setup-0.1.4.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
+  <a class="btn" href="https://github.com/pedrogbranco/me7-ai-releases/releases/download/v0.1.5/ME7-AI-Setup-0.1.5.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
  </div>
 </section>
 

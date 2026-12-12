@@ -5,7 +5,7 @@
 import * as path from "node:path";
 import * as readline from "node:readline";
 import * as ops from "../core/ops.js";
-import { mapText, findMap } from "../core/maps.js";
+import { mapText } from "../core/maps.js";
 import { readFile } from "node:fs/promises";
 
 type Json = Record<string, unknown>;
@@ -18,28 +18,28 @@ const obj = (props: Json, required: string[] = []) => ({ type: "object", propert
 const str = (a: Json, k: string) => { const v = a[k]; if (typeof v !== "string" || !v) throw new Error(`${k} is required.`); return v; };
 const abs = (a: Json, k: string) => { const v = str(a, k); if (!path.isAbsolute(v)) throw new Error(`${k} must be an absolute path.`); return v; };
 const RO = { readOnlyHint: true, openWorldHint: false };
+const DEF = FILE("Optional: a definition for this software (XDF, WinOLS KP or CSV, A2L or DAMOS). Without it, software ME7 AI hasn't checked gets only the maps it could find automatically.");
+const opt = (a: Json, k: string) => (typeof a[k] === "string" && a[k] ? abs(a, k) : undefined);
 
 const TOOLS: Tool[] = [
-  { name: "bin_info", title: "Identify a flash image", description: "Part number and software version of a 1 MB ME7.5 flash image, and whether ME7 AI's built-in map addresses were checked against that software.",
-    inputSchema: obj({ file: FILE("the .bin file") }, ["file"]), annotations: RO, run: async a => ops.info(abs(a, "file")) },
+  { name: "bin_info", title: "Identify a flash image", description: "Part number and software version of a 1 MB ME7.5 flash image, and which maps ME7 AI found in it: checked built-in maps, maps from a definition, or maps found automatically (with the ones left out and why). Call this first for any file, and tell the user when maps were found automatically.",
+    inputSchema: obj({ file: FILE("the .bin file"), definition: DEF }, ["file"]), annotations: RO, run: async a => ops.info(abs(a, "file"), opt(a, "definition")) },
   { name: "list_maps", title: "List known maps", description: "The calibration maps ME7 AI knows (name, title, category, unit, size, and the log variable that shows it working). Categories: Boost, Fuel, Air model, Ignition, Torque, Protection, Limits, Idle, Diagnostics.",
-    inputSchema: obj({ category: S("Optional category to filter by") }), annotations: RO, run: async a => ops.listMaps(a.category as string | undefined) },
+    inputSchema: obj({ category: S("Optional category to filter by"), file: FILE("Optional: a .bin, to list only the maps found in it"), definition: DEF }), annotations: RO,
+    run: async a => ops.listMaps(a.category as string | undefined, opt(a, "file"), opt(a, "definition")) },
   { name: "read_map", title: "Read a map", description: "One map from a flash image: values with axes, what it does, and tuning advice. Rows follow the y axis and columns the x axis, both 1-based in edit_map.",
-    inputSchema: obj({ file: FILE("the .bin file"), map: S("Map name, for example LDRXN, KFZW, KRKTE") }, ["file", "map"]), annotations: RO,
-    run: async a => { const r = ops.getMap(abs(a, "file"), str(a, "map")); return { table: mapText(r), ...r }; } },
+    inputSchema: obj({ file: FILE("the .bin file"), map: S("Map name, for example LDRXN, KFZW, KRKTE"), definition: DEF }, ["file", "map"]), annotations: RO,
+    run: async a => { const r = await ops.getMap(abs(a, "file"), str(a, "map"), opt(a, "definition")); return { table: mapText(r), ...r }; } },
   { name: "compare_bins", title: "Compare two flash images", description: "Which known maps differ between two images (cells changed, largest change), and how many bytes differ outside the known maps.",
-    inputSchema: obj({ a: FILE("the first (usually original) .bin"), b: FILE("the second (usually modified) .bin") }, ["a", "b"]), annotations: RO,
-    run: async a => ops.compareFiles(abs(a, "a"), abs(a, "b")) },
+    inputSchema: obj({ a: FILE("the first (usually original) .bin"), b: FILE("the second (usually modified) .bin"), definition: DEF }, ["a", "b"]), annotations: RO,
+    run: async a => ops.compareFiles(abs(a, "a"), abs(a, "b"), opt(a, "definition")) },
   { name: "edit_map", title: "Edit a map into a new file", description: "Changes one map and writes the result to a NEW file; the input is never modified. Give either cells (1-based row/col with new values), or scale (multiply every cell), add (add to every cell) or set (every cell to one value). Values are clamped to what the map can hold. Checksums are NOT fixed: the user must run ME7Sum (or ME7 AI's Flash screen) before flashing. Show the user what changed.",
     inputSchema: obj({
       input: FILE("the .bin to start from"), output: FILE("the new .bin to write (must differ from input)"), map: S("Map name"),
       cells: { type: "array", items: obj({ row: { type: "integer", minimum: 1 }, col: { type: "integer", minimum: 1 }, value: { type: "number" } }, ["row", "col", "value"]) },
-      scale: { type: "number" }, add: { type: "number" }, set: { type: "number" },
+      scale: { type: "number" }, add: { type: "number" }, set: { type: "number" }, definition: DEF,
     }, ["input", "output", "map"]), annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-    run: async a => {
-      const m = findMap(str(a, "map"));
-      return ops.editFile(abs(a, "input"), abs(a, "output"), [{ map: m.n, cells: a.cells as ops.Change["cells"], scale: a.scale as number, add: a.add as number, set: a.set as number }]);
-    } },
+    run: async a => ops.editFile(abs(a, "input"), abs(a, "output"), [{ map: str(a, "map"), cells: a.cells as ops.Change["cells"], scale: a.scale as number, add: a.add as number, set: a.set as number }], opt(a, "definition")) },
   { name: "map_sensor", title: "MAP sensor scaling", description: "The boost (MAP) sensor scaling, DSLGRAD and DSLOFS: what the file reads now and which known sensor that matches, and for a sensor (a Bosch part number from the returned list, or data-sheet end points as \"kPa:V,kPa:V\", e.g. \"20:0.4,300:4.65\") the values it needs. With output, writes them to a NEW file. Never invent sensor figures: use a listed part or the user's data sheet. Tell the user the notes, above all that this software can't read boost above about 2560 hPa absolute with any sensor. Checksums are NOT fixed.",
     inputSchema: obj({ file: FILE("the .bin"), sensor: S("Bosch part number from the list, or kPa:V,kPa:V from the sensor's data sheet"), output: FILE("Optional: the new .bin to write the scaling to (must differ from file)") }, ["file"]),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -80,6 +80,7 @@ const TOOLS: Tool[] = [
 ];
 
 const INSTRUCTIONS = `ME7 AI tools for Bosch ME7.5 engine computers (VW/Audi 1.8T and similar). Files are 1 MB flash images (.bin) and ME7Logger-style CSV logs; give absolute paths.
+Start with bin_info for each file: it says which maps ME7 AI found. Software it hasn't checked gets only maps found automatically (two independent checks agree); say so to the user and suggest comparing with stock. If the user has a definition for the software (XDF, WinOLS KP or CSV, A2L, DAMOS), pass it as definition. Never guess a map's address or scaling.
 Edits always go to a new file and never fix checksums: tell the user to fix them (ME7Sum, or ME7 AI's Flash screen) before flashing, and to keep the original read. Flashing is done in the ME7 AI app, not here.
 ECU tools use a KKL cable on a COM port, or "sim" for the simulated ECU. Ask before clearing fault codes. Explain changes in terms of what the engine will do, and recommend logging after each change.`;
 

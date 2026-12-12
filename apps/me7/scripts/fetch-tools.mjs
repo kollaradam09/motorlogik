@@ -3,6 +3,7 @@
 // Zips are cached in .cache/tools; the unpacked tools are not committed (see .gitignore).
 //   ME7Sum 1.3.2 (nyetlabs, BSD): me7sum.exe fixes checksums, ME7Check.exe checks them.
 //   me7-logger 0.1.3 (nyetlabs, GPL-3.0-or-later): me7info.exe makes .ecu files, me7logger.exe logs.
+//   xdfkit 0.1.7 (nyetlabs, LGPL-3.0): xdfkit.exe reads XDF, WinOLS KP and CSV, A2L and DAMOS definitions.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, cpSync, readdirSync } from "node:fs";
@@ -26,6 +27,13 @@ const TOOLS = [
     url: "https://github.com/nyetlabs/me7-logger/releases/download/v0.1.3/me7-logger-0.1.3-windows-amd64.zip",
     sha256: "df32a76f20b3ed9dfb04f9af79869925f4d5629c5e29fe6c45928be3bd91a5ff",
     strip: "me7-logger-0.1.3-windows-amd64",
+  },
+  {
+    dir: "xdfkit", version: "0.1.7", licence: "LGPL-3.0 (COPYING, COPYING.LESSER)",
+    source: "https://github.com/nyetlabs/xdfkit/tree/v0.1.7",
+    url: "https://github.com/nyetlabs/xdfkit/releases/download/v0.1.7/xdfkit-0.1.7-windows-amd64.zip",
+    sha256: "1f69feb98efbe35d6cfa296763230c47c272f140e2cff2ac72d90326b2decafe",
+    strip: "xdfkit-0.1.7-windows-amd64",
   },
 ];
 // Windows' own tar reads zip files; Git Bash's GNU tar doesn't.

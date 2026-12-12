@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import * as ops from "../core/ops.js";
-import { findMap, mapText, CellEdit, MapDef } from "../core/maps.js";
+import { mapText, CellEdit, MapDef } from "../core/maps.js";
 import { readFile } from "node:fs/promises";
 
 const VERSION = (() => { try { return JSON.parse(readFileSync(path.join(__dirname, "../../package.json"), "utf8")).version as string; } catch { return "?"; } })();
@@ -11,8 +11,8 @@ const VERSION = (() => { try { return JSON.parse(readFileSync(path.join(__dirnam
 const HELP = `me7ai ${VERSION}: maps, logs and the ECU for Bosch ME7.5, from the command line.
 
 Files
-  me7ai info <file.bin>                    part number, software, whether the built-in maps fit
-  me7ai maps [category]                    the maps ME7 AI knows
+  me7ai info <file.bin>                    part number, software, and which maps ME7 AI found in it
+  me7ai maps [category] [--file f.bin]     the maps ME7 AI knows, or the ones found in a file
   me7ai map <file.bin> <MAP>               one map as a table, with its axes
   me7ai diff <a.bin> <b.bin>               which maps differ, and bytes changed outside them
   me7ai set <file.bin> <MAP> <changes> -o <out.bin>
@@ -25,6 +25,10 @@ Files
   me7ai log <log.csv>                      summary of a log and what to look at
   me7ai ecu-def <file.bin> [-o out.ecu] [--me7info path]
                                            .ecu logging definition, made by me7info (nyetlabs/me7-logger)
+
+Software ME7 AI hasn't checked: maps are found automatically, and only where independent checks
+agree; the rest are left out (info lists them). Add --def <definition> to info, maps, map, diff and
+set to use your own definition instead: XDF, WinOLS KP or CSV, A2L or DAMOS (read with xdfkit).
 
 ECU (--port COM3, or --port sim for the simulated ECU)
   me7ai ports                              serial ports; FTDI cables are marked
@@ -42,7 +46,7 @@ ECU (--port COM3, or --port sim for the simulated ECU)
 interface Args { pos: string[]; flags: Record<string, string | true> }
 function parse(argv: string[]): Args {
   const pos: string[] = [], flags: Record<string, string | true> = {};
-  const takesValue = new Set(["o", "out", "port", "baud", "seconds", "sps", "ecu", "me7info", "scale", "add", "set"]);
+  const takesValue = new Set(["o", "out", "port", "baud", "seconds", "sps", "ecu", "me7info", "scale", "add", "set", "def", "file"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const m = a.match(/^--?([a-z0-9-]+)(?:=(.*))?$/i);
@@ -85,38 +89,41 @@ async function main(argv: string[]): Promise<number> {
   switch (cmd) {
     case "mcp": { const { serve } = await import("./mcp.js"); await serve(VERSION); return 0; }
     case "info": {
-      const r = ops.info(need(rest[0], "the .bin file"));
-      out(r, `${path.basename(r.file)}\n  Part number  ${r.partNumber || "not found"}\n  Software     ${r.software || "not found"}\n  ${r.note}`);
+      const r = await ops.info(need(rest[0], "the .bin file"), str(flags.def));
+      const miss = r.maps.missing.map(x => `    ${x.n.padEnd(10)} ${x.why}`);
+      out(r, [`${path.basename(r.file)}`, `  Part number  ${r.partNumber || "not found"}`, `  Software     ${r.software || "not found"}`, `  Maps         ${r.maps.found}${r.maps.source === "auto" ? ` found automatically (${r.maps.auto.length})` : r.maps.source === "imported" ? " from " + r.maps.definition : " (checked)"}`,
+        `  ${r.note}`, ...(miss.length ? ["  Left out:", ...miss] : [])].join("\n"));
       return 0;
     }
     case "maps": {
-      const r = ops.listMaps(rest[0]);
-      out(r, r.map(m => `${m.name.padEnd(10)} ${m.category.padEnd(11)} ${m.size.padStart(5)}  ${m.title}${m.unit ? ` (${m.unit})` : ""}`).join("\n"));
+      const r = await ops.listMaps(rest[0], str(flags.file), str(flags.def));
+      out(r, r.map(m => `${m.name.padEnd(10)} ${m.category.padEnd(11)} ${m.size.padStart(5)}  ${m.title}${m.unit ? ` (${m.unit})` : ""}${m.auto ? "  [auto]" : ""}`).join("\n"));
       return 0;
     }
     case "map": {
-      const r = ops.getMap(need(rest[0], "the .bin file"), need(rest[1], "the map name"));
-      out(r, `${mapText(r)}\n\n${r.description}\nTip: ${r.advice}`);
+      const r = await ops.getMap(need(rest[0], "the .bin file"), need(rest[1], "the map name"), str(flags.def));
+      out(r, `${mapText(r)}\n\n${r.description}\nTip: ${r.advice}${"caution" in r ? `\nCaution: ${r.caution} (${r.foundBy})` : ""}`);
       return 0;
     }
     case "diff": {
-      const r = ops.compareFiles(need(rest[0], "the first .bin"), need(rest[1], "the second .bin"));
+      const r = await ops.compareFiles(need(rest[0], "the first .bin"), need(rest[1], "the second .bin"), str(flags.def));
       const lines = [`${path.basename(r.a.file)} (${r.a.software}) → ${path.basename(r.b.file)} (${r.b.software})`];
       if (!r.maps.length) lines.push("  No known map differs.");
       for (const m of r.maps) lines.push(`  ${m.name.padEnd(10)} ${String(m.cells).padStart(4)}/${String(m.total).padEnd(4)} cells, largest change ${fmt(m.maxChange, 3)} ${m.unit}  ${m.title}`);
       lines.push(`  ${r.bytes.bytes} bytes differ in ${r.bytes.ranges} place${r.bytes.ranges === 1 ? "" : "s"}; ${r.bytes.outsideMaps} of them outside the known maps${r.bytes.outsideMaps ? " (checksums, code, or maps ME7 AI doesn't list)" : ""}.`);
+      if (r.note) lines.push("  " + r.note);
       out(r, lines.join("\n"));
       return 0;
     }
     case "set": {
-      const input = need(rest[0], "the .bin file"), m = findMap(need(rest[1], "the map name")), output = need(str(flags.o) ?? str(flags.out), "-o <out.bin>");
+      const input = need(rest[0], "the .bin file"), m = await ops.mapFor(input, need(rest[1], "the map name"), str(flags.def)), output = need(str(flags.o) ?? str(flags.out), "-o <out.bin>");
       const change: ops.Change = { map: m.n };
       if (flags.scale != null) change.scale = +str(flags.scale)!;
       else if (flags.add != null) change.add = +str(flags.add)!;
       else if (flags.set != null) change.set = +str(flags.set)!;
       else change.cells = cellEdits(m, rest.slice(2));
       if (!change.cells?.length && change.scale == null && change.add == null && change.set == null) throw new Error("Say what to change: row,col=value, or --scale, --add or --set.");
-      const r = ops.editFile(input, output, [change]);
+      const r = await ops.editFile(input, output, [change], str(flags.def));
       const ch = r.results[0].changed;
       out(r, [`${m.n}: ${ch.length} cell${ch.length === 1 ? "" : "s"} changed → ${r.output}`,
         ...ch.slice(0, 20).map(c => `  row ${c.row}, col ${c.col}: ${fmt(c.from, 4)} → ${fmt(c.to, 4)}${c.clamped ? "  (clamped to the map's range)" : ""}`),

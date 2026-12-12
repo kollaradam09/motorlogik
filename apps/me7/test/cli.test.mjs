@@ -20,39 +20,76 @@ writeFileSync(stock, maps.stockImage());
 const CLI = join(import.meta.dirname, "../build/cli/me7ai.js");
 const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: "utf8" });
 
-test("maps decode with axes", () => {
-  const m = ops.getMap(stock, "ldrxn");
+test("maps decode with axes", async () => {
+  assert.equal((await ops.info(stock)).maps.source, "verified");
+  const m = await ops.getMap(stock, "ldrxn");
   assert.equal(m.name, "LDRXN");
   assert.equal(m.rows, 1);
   assert.equal(m.values[0].length, 16);
   assert.equal(m.x.values.length, 16);
   assert.ok(m.x.values[0] < m.x.values[15]);
-  assert.throws(() => ops.getMap(stock, "LDRX"), /Did you mean LDRXN/);
+  await assert.rejects(ops.getMap(stock, "LDRX"), /Did you mean LDRXN/);
 });
 
-test("edits go to a new file and only change what was asked", () => {
+test("edits go to a new file and only change what was asked", async () => {
   const out = join(dir, "edit.bin");
-  assert.throws(() => ops.editFile(stock, stock, [{ map: "LDRXN", set: 100 }]), /new file/);
-  const r = ops.editFile(stock, out, [{ map: "LDRXN", cells: [{ row: 1, col: 16, value: 200 }] }]);
+  await assert.rejects(ops.editFile(stock, stock, [{ map: "LDRXN", set: 100 }]), /new file/);
+  const r = await ops.editFile(stock, out, [{ map: "LDRXN", cells: [{ row: 1, col: 16, value: 200 }] }]);
   assert.equal(r.results[0].changed.length, 1);
   assert.match(r.warning, /Checksums are NOT fixed/);
-  assert.ok(Math.abs(ops.getMap(out, "LDRXN").values[0][15] - 200) < 0.03);
-  const d = ops.compareFiles(stock, out);
+  assert.ok(Math.abs((await ops.getMap(out, "LDRXN")).values[0][15] - 200) < 0.03);
+  const d = await ops.compareFiles(stock, out);
   assert.deepEqual(d.maps.map(m => [m.name, m.cells]), [["LDRXN", 1]]);
   assert.equal(d.bytes.outsideMaps, 0);
   assert.deepEqual([...readFileSync(stock)].slice(0, 16), [...maps.stockImage()].slice(0, 16));
-  assert.throws(() => ops.editFile(stock, out, [{ map: "LDRXN", cells: [{ row: 2, col: 1, value: 1 }] }]), /outside it/);
-  const big = ops.editFile(stock, out, [{ map: "LDRXN", set: 1e9 }]);
+  await assert.rejects(ops.editFile(stock, out, [{ map: "LDRXN", cells: [{ row: 2, col: 1, value: 1 }] }]), /outside it/);
+  const big = await ops.editFile(stock, out, [{ map: "LDRXN", set: 1e9 }]);
   assert.equal(big.clamped.length, 16);
 });
 
-test("files that aren't 1 MB are refused", () => {
+test("files that aren't 1 MB are refused", async () => {
   const small = join(dir, "small.bin");
   writeFileSync(small, new Uint8Array(512 * 1024));
-  assert.throws(() => ops.info(small), /1,048,576 bytes/);
+  await assert.rejects(ops.info(small), /1,048,576 bytes/);
 });
 
-test("MAP sensor scaling: stock matches Bosch curve 1, a 3 bar part rescales, the ECU's ceiling is reported", () => {
+test("software ME7 AI hasn't checked: only confirmed maps, the rest refused with a reason", async () => {
+  // The built-in image with another software number and one map moved by 0x40: the stock bytes still
+  // find maps, but there's no code to confirm them, so nothing should pass two checks.
+  const img = maps.stockImage();
+  img.set(Buffer.from("1037369999"), 0x183c8);
+  const f = join(dir, "other.bin");
+  writeFileSync(f, img);
+  process.env.ME7INFO = "none"; // keep the test independent of the bundled tool
+  const i = await ops.info(f);
+  assert.equal(i.software, "1037369999");
+  assert.equal(i.maps.source, "auto");
+  assert.equal(i.maps.found + i.maps.missing.length, maps.allMaps().length);
+  for (const x of i.maps.missing) assert.ok(x.why.length > 0);
+  const lost = i.maps.missing[0].n;
+  await assert.rejects(ops.getMap(f, lost), /couldn't confirm/);
+  await assert.rejects(ops.editFile(f, join(dir, "o.bin"), [{ map: lost, set: 1 }]), /couldn't confirm/);
+  delete process.env.ME7INFO;
+});
+
+test("a definition in xdfkit's model becomes maps; builtin names keep their notes", () => {
+  const { me7FromModel } = require("../build/core/me7detect.js");
+  const model = { categories: [{ id: 1, name: "Extra" }], objects: [
+    { id: "LDRXN", shape: "1d", cols: 16, address: "0x1eab4", data: { bits: 16, endian: "little" }, value: { conversion: { factor: 0.0234375, offset: 0 }, units: "%" },
+      x: { source: "image", address: "0x1ea94", data: { bits: 16 }, value: { conversion: { factor: 0.25, offset: 0 }, units: "U/min" } } },
+    { id: "NEWMAP", shape: "value", address: "0x10000", data: { bits: 8 }, value: { conversion: { factor: 1, offset: 0 } }, categories: [1] },
+    { id: "BIG", shape: "value", address: "0x10002", data: { bits: 32 }, value: { conversion: { factor: 1, offset: 0 } } },
+  ] };
+  const r = me7FromModel(model, maps.allMaps());
+  assert.deepEqual(r.maps.map(m => m.n), ["LDRXN", "NEWMAP"]);
+  assert.equal(r.maps[0].p, maps.findMap("LDRXN").p);
+  assert.equal(r.maps[0].a, 0x1eab4);
+  assert.equal(r.maps[0].x.a, 0x1ea94);
+  assert.equal(r.maps[1].c, "Extra");
+  assert.deepEqual(r.skipped.map(s => s.n), ["BIG"]);
+});
+
+test("MAP sensor scaling: stock matches Bosch curve 1, a 3 bar part rescales, the ECU's ceiling is reported", async () => {
   const sensor = require("../build/core/sensor.js");
   const img = maps.stockImage();
   const noCode = join(dir, "nocode.bin"), withCode = join(dir, "sensor.bin"), out = join(dir, "sensor437.bin");
@@ -73,7 +110,7 @@ test("MAP sensor scaling: stock matches Bosch curve 1, a 3 bar part rescales, th
   const w = ops.setSensor(withCode, out, "437");
   assert.match(w.warning, /Checksums are NOT fixed/);
   assert.deepEqual(ops.sensorInfo(out).now.matches, ["0 281 002 437"]);
-  assert.deepEqual(ops.compareFiles(withCode, out).maps.map(m => m.name).sort(), ["DSLGRAD", "DSLOFS"]);
+  assert.deepEqual((await ops.compareFiles(withCode, out)).maps.map(m => m.name).sort(), ["DSLGRAD", "DSLOFS"]);
   const ds = ops.sensorInfo(withCode, "50:0.5,400:4.5").plan;   // 0 281 002 257's printed formula, as end points
   assert.deepEqual([ds.scaling.gain, ds.scaling.offset], [875, 62.5]);
   assert.throws(() => sensor.curveFrom("999"), /No sensor/);

@@ -64,6 +64,11 @@ h1 em{color:var(--pri);font-style:italic}
 .item b{font-weight:700;font-size:16px;line-height:1.2;display:block}
 .item small{display:block;color:var(--ink2);font:500 12px/1.3 "Roboto Flex",system-ui,sans-serif;letter-spacing:.03em;margin-top:2px}
 .item[aria-current=true] small{color:inherit;opacity:.75}
+.autob{font:700 11px/1 "Roboto Flex",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:3px 6px;border-radius:6px;background:#ffe08a;color:#3a2a00}
+.tag.warn{background:#ffe08a;color:#3a2a00}
+.swalert{display:flex;gap:12px;align-items:flex-start;margin:4px 0 12px;padding:12px 16px;border-radius:16px;background:var(--s2);font-size:15px;line-height:1.45}
+.swalert.warn{background:#fff3cd;color:#3a2a00}
+.swalert>.ms{flex:none;margin-top:1px}.swalert .row{margin-top:10px;gap:8px}.swalert details{margin-top:6px;background:none;padding:0;border-radius:0}.swalert summary{cursor:pointer;font-weight:600}.swalert ul{margin:6px 0 0;padding:8px 12px 8px 28px;background:rgba(0,0,0,.06);color:inherit;border-radius:10px;list-style:disc;max-height:220px;overflow:auto;font-size:14px}
 .mk{display:flex;gap:4px;align-items:center}.dot{width:10px;height:10px;border-radius:50%;background:var(--ter)}
 .picker{display:none;gap:8px;flex-wrap:wrap}
 .picker select{flex:1;min-height:48px;border-radius:16px;border:1px solid var(--outline);background:var(--s1);padding:0 12px;font-size:16px}
@@ -178,7 +183,7 @@ input[type=file]{display:none}
  </div>
  <!--#include tabs.html-->
  <div class="stripe"></div>
- <input type="file" id="fA" accept=".bin,.ori,application/octet-stream"><input type="file" id="fB" accept=".bin,.ori,application/octet-stream"><input type="file" id="fL" accept=".csv,.txt,text/csv">
+ <input type="file" id="fA" accept=".bin,.ori,application/octet-stream"><input type="file" id="fB" accept=".bin,.ori,application/octet-stream"><input type="file" id="fL" accept=".csv,.txt,text/csv"><input type="file" id="fD" accept=".xdf,.kp,.a2l,.dam,.csv,.json,.yaml,.yml">
 </header>
 
 <div id="sec-tune">
@@ -236,7 +241,7 @@ input[type=file]{display:none}
  <div class="aibody">
    <p class="muted" id="aihelp">Copies the map, its axes, the compare values, the log on this map and the notes below as text. Paste it into Claude or another AI.</p>
    <label class="muted" for="ctx">Engine notes sent with it</label>
-   <textarea class="ctx" id="ctx"></textarea>
+   <textarea class="ctx" id="ctx" placeholder="Your car and engine: model, engine code, turbo, injectors, fuel and mods. Sent with each question."></textarea>
    <div id="kado" hidden>
     <label class="muted" for="aiq" style="display:block;margin-top:10px">Your question</label>
     <textarea class="ctx" id="aiq" style="min-height:64px" placeholder="For example: is it safe to add 1° above 4000 rpm here?"></textarea>
@@ -269,19 +274,33 @@ input[type=file]{display:none}
 <script>
 {
 const DEF = /*DEFS*/null;
+const SIGS = /*SIGS*/null;
+/*#include me7detect.js*/
 const SIZE = 1048576, SW_AT = 0x183c8, PN_AT = 0x111e7, SWS = ["1037362999", "1037360314"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const MAPS = DEF.maps, BY = Object.fromEntries(MAPS.map(m => [m.n, m]));
+let MAPS = DEF.maps, BY = Object.fromEntries(MAPS.map(m => [m.n, m]));
+const setCatalog = list => { MAPS = list; BY = Object.fromEntries(list.map(m => [m.n, m])); };
+// Each image knows its own maps: a map's address, size and scaling can differ between software versions.
+// The maps shown are the edited file's; other images are read through their own list, by map name.
+const REG = new WeakMap();
+const reg = (buf, list) => { REG.set(buf, new Map(list.map(m => [m.n, m]))); return buf; };
+function at(buf, m) {
+ const L = REG.get(buf);
+ if (!L) return m;
+ const d = L.get(m.n);
+ return d && d.nx === m.nx && d.ny === m.ny ? d : null;
+}
 const STOCK = new Uint8Array(SIZE).fill(255);
 for (const [a, s] of DEF.stock) STOCK.set(b64(s), a);
+reg(STOCK, DEF.maps);
 const PED = ["wped_w", "wped"];
-const DEFAULT_CTX = "Audi A3 8L, 1.8T (AJQ) built to 2.1 L stroker, AGU big-port head, BAM loom for VVT, R8 coils, TTE360 K04 hybrid, 630 cc injectors, Haldex quattro. ECU ME7.5 8N0906018J, MAF-less speed-density tune.";
+const DEFAULT_CTX = "";
 
 const st = {
- A: {name: "Stock 8N0906018BH (built in)", bytes: STOCK.slice(), orig: STOCK.slice(), full: false, sw: "1037362999"},
- B: {name: "Stock 8N0906018BH (built in)", bytes: STOCK, builtin: true},
+ A: {name: "Stock 8N0906018BH (built in)", bytes: reg(STOCK.slice(), DEF.maps), orig: reg(STOCK.slice(), DEF.maps), full: false, sw: "1037362999", cat: {kind: "verified", maps: DEF.maps, missing: []}},
+ B: {name: "Stock 8N0906018BH (built in)", bytes: STOCK, builtin: true, cat: {kind: "verified", maps: DEF.maps, missing: []}},
  cur: "LDRXN", sel: new Set(), anchor: null, drag: false, view: "grid", mode: "val", undo: [], redo: [],
  log: null, filt: false, flt: "all", q: "", ov: {x: "", y: "", v: ""}, yaw: -0.7, pitch: 0.55, live: {mode: null, speed: 2}, sec: "tune", sub: "maps", pos: -1, extra: []
 };
@@ -290,12 +309,14 @@ let DL = null;
 
 /* ---------- decoding ---------- */
 function rawAt(buf, m, i) {
- const p = m.a + i * m.w;
- let v = m.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8);
- if (m.s) { if (m.w === 1 && v > 127) v -= 256; else if (m.w === 2 && v > 32767) v -= 65536; }
+ const d = at(buf, m);
+ if (!d) return NaN;
+ const p = d.a + i * d.w;
+ let v = d.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8);
+ if (d.s) { if (d.w === 1 && v > 127) v -= 256; else if (d.w === 2 && v > 32767) v -= 65536; }
  return v;
 }
-function putRaw(buf, m, i, v) { const p = m.a + i * m.w; buf[p] = v & 255; if (m.w === 2) buf[p + 1] = (v >> 8) & 255; }
+function putRaw(buf, m, i, v) { const d = at(buf, m); if (!d) return; const p = d.a + i * d.w; buf[p] = v & 255; if (d.w === 2) buf[p + 1] = (v >> 8) & 255; }
 const phys = (m, r) => r * m.f + m.o;
 function toRaw(m, v) {
  const r = Math.round((v - m.o) / m.f);
@@ -303,8 +324,9 @@ function toRaw(m, v) {
  return Math.min(hi, Math.max(lo, r));
 }
 const N = m => m.nx * m.ny;
-const vals = (buf, m) => Array.from({length: N(m)}, (_, i) => phys(m, rawAt(buf, m, i)));
+const vals = (buf, m) => { const d = at(buf, m) || m; return Array.from({length: N(m)}, (_, i) => phys(d, rawAt(buf, m, i))); };
 function axis(buf, m, k) {
+ m = at(buf, m) || m;
  const ax = m[k], n = k === "x" ? m.nx : m.ny;
  if (!ax) return null;
  if (ax.a == null) return {v: Array.from({length: n}, (_, i) => i + 1), u: ax.u, idx: true};
@@ -324,8 +346,10 @@ function layout(m) {
  if (m.nx > 16 && !(m.x && m.x.a != null)) { const C = 16; return {R: Math.ceil(m.nx / C), C, wrap: true, idx: (r, c) => (r * C + c < m.nx ? r * C + c : -1), pos: i => [Math.floor(i / C), i % C]}; }
  return {R: 1, C: m.nx, idx: (r, c) => c, pos: i => [0, i]};
 }
-const differs = (m, X, Y) => { for (let i = 0; i < N(m); i++) if (rawAt(X, m, i) !== rawAt(Y, m, i)) return true; return false; };
-const ndiff = (m, X, Y) => { let k = 0; for (let i = 0; i < N(m); i++) if (rawAt(X, m, i) !== rawAt(Y, m, i)) k++; return k; };
+// Maps another file doesn't have (or holds with another size or scaling) count as not differing.
+const same = (m, X, Y) => { const a = at(X, m), b = at(Y, m); return a && b && a.f === b.f && a.o === b.o && a.w === b.w && a.s === b.s; };
+const differs = (m, X, Y) => { if (!same(m, X, Y)) return false; for (let i = 0; i < N(m); i++) if (rawAt(X, m, i) !== rawAt(Y, m, i)) return true; return false; };
+const ndiff = (m, X, Y) => { if (!same(m, X, Y)) return 0; let k = 0; for (let i = 0; i < N(m); i++) if (rawAt(X, m, i) !== rawAt(Y, m, i)) k++; return k; };
 
 /* ---------- logs ---------- */
 function durOf(t) { let d = 0; for (let i = 1; i < t.length; i++) { const x = t[i] - t[i - 1]; if (x > 0 && x < 10) d += x; } return d; }
@@ -456,8 +480,10 @@ function shown(m) {
 function renderList() {
  const q = st.q.toLowerCase(), A = st.A.bytes, B = st.B.bytes, O = st.A.orig;
  let html = "", opts = "";
- for (const cat of DEF.cats) {
+ const cats = [...DEF.cats, ...new Set(MAPS.map(m => m.c).filter(c => !DEF.cats.includes(c)))];
+ for (const cat of cats) {
   const ms = MAPS.filter(m => m.c === cat);
+  if (!ms.length) continue;
   opts += `<optgroup label="${esc(cat)}">` + ms.map(m => `<option value="${m.n}"${m.n === st.cur ? " selected" : ""}>${esc(m.p)} · ${m.n}</option>`).join("") + "</optgroup>";
   const vis = ms.filter(m => {
    if (q && !(m.n + " " + m.p + " " + m.t + " " + m.d).toLowerCase().includes(q)) return false;
@@ -466,16 +492,18 @@ function renderList() {
    return true;
   });
   if (!vis.length) continue;
-  html += `<h3>${esc(cat)}</h3>` + vis.map(m => `<button class="item" data-n="${m.n}" aria-current="${m.n === st.cur}"><span><b>${esc(m.p)}</b><small>${m.n}</small></span><span class="mk">${differs(m, A, O) ? '<span class="ms" title="Edited here" aria-label="Edited here">edit</span>' : ""}${differs(m, A, B) ? '<span class="dot" title="Differs from compare"></span>' : ""}</span></button>`).join("");
+  html += `<h3>${esc(cat)}</h3>` + vis.map(m => `<button class="item" data-n="${m.n}" aria-current="${m.n === st.cur}"><span><b>${esc(m.p)}</b><small>${m.n}</small></span><span class="mk">${m.auto ? '<span class="autob" title="Found automatically: compare with stock before changing it">auto</span>' : ""}${differs(m, A, O) ? '<span class="ms" title="Edited here" aria-label="Edited here">edit</span>' : ""}${differs(m, A, B) ? '<span class="dot" title="Differs from compare"></span>' : ""}</span></button>`).join("");
  }
- $("#list").innerHTML = html || '<p class="muted" style="padding:0 16px">No maps match.</p>';
+ $("#list").innerHTML = html || `<p class="muted" style="padding:0 16px">${MAPS.length ? "No maps match." : "No maps found in this file."}</p>`;
  $("#pick").innerHTML = opts;
 }
 function renderHead(m) {
  $("#mn").textContent = m.p;
  $("#mt").innerHTML = `<b>${esc(m.n)}</b> · ${esc(m.t)}`;
  const size = N(m) === 1 ? "single value" : m.ny > 1 ? `${m.nx} × ${m.ny}` : `${m.nx} points`;
- $("#mtags").innerHTML = [m.c, m.u ? "unit " + m.u : "no unit", size, "0x" + m.a.toString(16).toUpperCase(), (m.w * 8) + "-bit" + (m.s ? " signed" : "")].map(t => `<span class="tag">${esc(t)}</span>`).join("");
+ $("#mtags").innerHTML = [m.c, m.u ? "unit " + m.u : "no unit", size, "0x" + m.a.toString(16).toUpperCase(), (m.w * 8) + "-bit" + (m.s ? " signed" : "")].map(t => `<span class="tag">${esc(t)}</span>`).join("")
+  + (m.auto ? `<span class="tag warn" title="${esc("Two independent checks agree on where this map is (" + m.auto + "). Compare it with stock before you change anything.")}">Found automatically</span>` : "")
+  + (m.imported ? '<span class="tag">From your definition</span>' : "");
  $("#hd").textContent = m.d;
  $("#hh").textContent = m.h;
 }
@@ -765,9 +793,10 @@ addEventListener("keydown", e => {
 function readImage(buf, name) {
  const u = new Uint8Array(buf);
  if (u.length !== SIZE) throw new Error(`${name} is ${u.length.toLocaleString()} bytes; an ME7.5 8N0906018 flash image is exactly 1,048,576.`);
- const sw = String.fromCharCode(...u.slice(SW_AT, SW_AT + 10));
- if (!SWS.includes(sw)) throw new Error(`${name} isn't software 1037362999 or 1037360314, so this page's map addresses would be wrong for it.`);
+ let sw = String.fromCharCode(...u.slice(SW_AT, SW_AT + 10));
+ if (!/^10373\d{5}$/.test(sw)) { const m = String.fromCharCode.apply(null, u.subarray(0x10000, 0x20000)).match(/10373\d{5}/); sw = m ? m[0] : "unknown"; }
  let pn = ""; for (let i = PN_AT; i < PN_AT + 14 && u[i] > 32 && u[i] < 127; i++) pn += String.fromCharCode(u[i]);
+ if (!/^[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}$/.test(pn)) { const m = String.fromCharCode.apply(null, u.subarray(0x10000, 0x20000)).match(/[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}/); pn = m ? m[0] : "part number not found"; }
  return {u, sw, pn};
 }
 async function loadFile(inp, which) {
@@ -780,15 +809,16 @@ async function loadFile(inp, which) {
    setMode("hits"); refresh(); snack(`Log loaded: ${st.log.rows} samples.`); return;
   }
   const {u, sw, pn} = readImage(await f.arrayBuffer(), f.name);
+  snack(`Reading ${f.name}…`);
+  const cat = await catalogFor(u, sw);
   if (which === "A") {
+   if (!cat.maps.length) { st.pending = {name: f.name, bytes: u, sw, pn, cat}; renderSw(); snack(`No maps found in ${f.name}. See the note above the maps.`); return; }
    if (st.undo.length && st.A.full) snack("Previous edits were dropped with the old file.");
-   st.A = {name: f.name, bytes: u, orig: u.slice(), full: true, sw, pn};
-   st.undo = []; st.redo = [];
-   $("#fa").textContent = `${f.name} · ${pn} · ${sw}`;
-   $("#banner").textContent = `Editing ${f.name}. Pink rings show cells that differ from ${st.B.name}. Save when done; Flash checks the checksums before writing.`;
+   openA({name: f.name, bytes: u, sw, pn, cat});
   } else {
-   st.B = {name: f.name, bytes: u, full: true};
+   st.B = {name: f.name, bytes: reg(u, cat.maps), full: true, sw, cat};
    $("#fb").textContent = `${f.name} · ${pn} · ${sw}`;
+   if (cat.kind === "auto" && cat.maps.length < MAPS.length) snack(`Compare file: ${cat.maps.length} of ${DEF.maps.length} maps found in software ${sw}; the others show no compare values.`);
   }
   refresh();
  } catch (err) { snack(err.message); }
@@ -798,6 +828,77 @@ $("#openB").addEventListener("click", () => $("#fB").click());
 $("#fA").addEventListener("change", e => loadFile(e.target, "A"));
 $("#fB").addEventListener("change", e => loadFile(e.target, "B"));
 $("#fL").addEventListener("change", e => loadFile(e.target, "L"));
+$("#fD").addEventListener("change", e => importDefs(e.target));
+
+/* ---------- which maps a file has ---------- */
+// Checked software uses the built-in addresses. Software with a definition you imported uses that.
+// Anything else is searched (me7detect.js): only maps two checks agree on are shown.
+const defKey = sw => "me7defs." + sw;
+function savedDefs(sw) { try { return JSON.parse(localStorage.getItem(defKey(sw)) || "null"); } catch (e) { return null; } }
+async function catalogFor(u, sw) {
+ if (SWS.includes(sw)) return {kind: "verified", maps: DEF.maps, missing: []};
+ const saved = savedDefs(sw);
+ if (saved && saved.maps && saved.maps.length) return {kind: "imported", maps: saved.maps, from: saved.from, skipped: saved.skipped || [], missing: []};
+ let mi = null;
+ if (DSK && DSK.me7 && DSK.me7.info) { try { mi = await DSK.me7.info(u); } catch (e) { mi = null; } }
+ const r = me7Detect(u, DEF.maps, SIGS, {me7info: mi});
+ return {kind: "auto", maps: r.maps, missing: r.missing, third: !!mi};
+}
+function openA(f) {
+ st.pending = null;
+ st.A = {name: f.name, bytes: reg(f.bytes, f.cat.maps), orig: reg(f.bytes.slice(), f.cat.maps), full: true, sw: f.sw, pn: f.pn, cat: f.cat};
+ st.undo = []; st.redo = [];
+ setCatalog(f.cat.maps);
+ if (!BY[st.cur]) st.cur = (BY.LDRXN ? "LDRXN" : MAPS[0].n);
+ $("#fa").textContent = `${f.name} · ${f.pn} · ${f.sw}`;
+ $("#banner").textContent = `Editing ${f.name}. Pink rings show cells that differ from ${st.B.name}. Save when done; Flash checks the checksums before writing.`;
+ renderSw();
+}
+function renderSw() {
+ const box = $("#swalert"), P = st.pending, F = P || st.A, c = F.cat;
+ const imp = '<button class="btn tonal" data-sw="import"><span class="ms" aria-hidden="true">upload_file</span>Import definition…</button>';
+ if (!c || c.kind === "verified" && !P) { box.hidden = true; return; }
+ box.hidden = false;
+ box.className = "swalert" + (c.kind === "imported" ? "" : " warn");
+ const miss = (c.missing || []).map(x => `<li><b>${esc(x.n)}</b> ${esc((BY[x.n] || DEF.maps.find(m => m.n === x.n) || {}).p || "")}: ${esc(x.why)}</li>`).join("");
+ if (P) {
+  box.innerHTML = `<span class="ms" aria-hidden="true">warning</span><div><b>No maps found in ${esc(P.name)} (software ${esc(P.sw)}).</b> ME7 AI has no definition for this software and couldn't confirm any of its maps by two checks, so it won't open the file: guessed addresses could damage an engine. Import a definition for software ${esc(P.sw)} (XDF, WinOLS KP or CSV, A2L, DAMOS) and the file opens with its maps.<div class="row">${imp}<button class="btn text" data-sw="cancel">Cancel</button></div></div>`;
+  return;
+ }
+ if (c.kind === "imported") {
+  box.innerHTML = `<span class="ms" aria-hidden="true">description</span><div><b>Software ${esc(F.sw)}: ${c.maps.length} maps from your definition ${esc(c.from || "")}.</b> ${c.maps.filter(m => !m.imported || DEF.maps.some(d => d.n === m.n)).length} of them are maps ME7 AI explains; the others show your definition's names.${c.skipped && c.skipped.length ? ` ${c.skipped.length} entries couldn't be shown (formulas, 32-bit or floating-point values).` : ""}<div class="row">${imp}<button class="btn text" data-sw="forget">Stop using this definition</button></div></div>`;
+  return;
+ }
+ box.innerHTML = `<span class="ms" aria-hidden="true">warning</span><div><b>Software ${esc(F.sw)} isn't one ME7 AI has checked.</b> It found ${c.maps.length} of its ${DEF.maps.length} maps where two independent checks agree; they're marked <span class="autob">auto</span>. Compare each with stock before you change it. ${c.missing.length} maps are hidden because ME7 AI couldn't confirm where they are${c.third ? "" : " (the desktop app adds a third check and finds more)"}. For all maps, import a definition for software ${esc(F.sw)}.
+  <details><summary>Hidden maps and why</summary><ul>${miss}</ul></details><div class="row">${imp}</div></div>`;
+}
+$("#swalert").addEventListener("click", e => {
+ const b = e.target.closest("[data-sw]");
+ if (!b) return;
+ if (b.dataset.sw === "import") $("#fD").click();
+ else if (b.dataset.sw === "cancel") { st.pending = null; renderSw(); }
+ else if (b.dataset.sw === "forget") { try { localStorage.removeItem(defKey(st.A.sw)); } catch (e) {} snack("Definition removed. Open the file again to search it automatically."); }
+});
+async function importDefs(inp) {
+ const f = inp.files[0]; inp.value = "";
+ if (!f) return;
+ const F = st.pending || (st.A.full ? st.A : null);
+ if (!F) { snack("Open the tune first, then import the definition for its software."); return; }
+ if (!(DSK && DSK.defs && DSK.defs.convert)) { snack("Importing a definition needs the ME7 AI desktop app."); return; }
+ try {
+  snack(`Reading ${f.name}…`);
+  const model = await DSK.defs.convert(new Uint8Array(await f.arrayBuffer()), f.name, F.bytes);
+  const r = me7FromModel(model, DEF.maps);
+  const fits = r.maps.filter(m => m.a >= 0 && m.a + N(m) * m.w <= SIZE && ["x", "y"].every(k => !m[k] || m[k].a == null || m[k].a + (k === "x" ? m.nx : m.ny) * m[k].w <= SIZE));
+  if (!fits.length) throw new Error(`${f.name} has no maps ME7 AI can show inside a 1 MB file.`);
+  const keep = {from: f.name, maps: fits, skipped: r.skipped.concat(r.maps.filter(m => !fits.includes(m)).map(m => ({n: m.n, why: "outside the file"})))};
+  try { localStorage.setItem(defKey(F.sw), JSON.stringify(keep)); } catch (e) { snack("The definition is too big to remember; it's used for this file only."); }
+  const cat = {kind: "imported", maps: keep.maps, from: f.name, skipped: keep.skipped, missing: []};
+  if (st.pending) openA({...st.pending, cat}); else openA({name: st.A.name, bytes: st.A.bytes, sw: st.A.sw, pn: st.A.pn, cat});
+  refresh();
+  snack(`${keep.maps.length} maps from ${f.name}. ME7 AI remembers it for software ${F.sw}.`);
+ } catch (err) { snack(kadoMsg(err)); }
+}
 
 /* ---------- export ---------- */
 const CRC = Array.from({length: 256}, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -854,6 +955,7 @@ function aiText(m) {
  const va = vals(A, m), vb = vals(B, m), d = decs(m.f, Math.max(...va.map(Math.abs)));
  const grid = v => { const out = []; for (let r = 0; r < L.R; r++) { const row = []; for (let c = 0; c < L.C; c++) { const i = L.idx(r, c); if (i >= 0) row.push(Number.isFinite(v[i]) ? fx(v[i], d) : "-"); } out.push((m.ny > 1 && ya ? fx(ya.v[r], 0) + "\t" : "") + row.join("\t")); } return out.join("\n"); };
  const t = [`Bosch ME7.5 map ${m.n} (${m.p}): ${m.t}`, `Category: ${m.c}. Unit: ${m.u || "none"}. Size: ${m.nx} x ${m.ny}. Address 0x${m.a.toString(16).toUpperCase()}.`, `What it does: ${m.d}`, `Engine: ${$("#ctx").value.trim()}`, `File: ${st.A.name} (software ${st.A.sw}). Compare: ${st.B.name}.`];
+ if (m.auto) t.push(`Note: ME7 AI found this map automatically (${m.auto}) in software it hasn't checked; it hasn't been confirmed against a definition.`);
  if (xa) t.push(`X axis (${xa.u}): ${xa.v.map(x => fx(x, 2)).join(", ")}`);
  if (ya) t.push(`Y axis (${ya.u}), first value of each row below: ${ya.v.map(x => fx(x, 2)).join(", ")}`);
  t.push("", "Values in this file:", grid(va));
@@ -864,7 +966,7 @@ function aiText(m) {
 }
 $("#ai").addEventListener("click", async () => {
  const text = aiText(BY[st.cur]);
- try { await navigator.clipboard.writeText(text); snack("Copied. Paste it into Claude and add your question."); }
+ try { await navigator.clipboard.writeText(text); snack("Copied. Paste it into your AI chat and add your question."); }
  catch (e) { showText("Copy this text", text); }
 });
 /* Ask AI floating panel */

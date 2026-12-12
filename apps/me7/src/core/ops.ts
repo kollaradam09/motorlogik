@@ -1,48 +1,81 @@
 // The operations the command line and the MCP server offer, as plain functions that
 // return data. Neither front end touches files or the ECU any other way.
 
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import * as path from "node:path";
-import { allMaps, binInfo, byteDiff, categories, compare, findMap, mapCells, readBin, readMap, writeCells, CellEdit, KNOWN_SW } from "./maps.js";
+import { allMaps, binInfo, builtinCatalog, byteDiff, categories, compare, detectCatalog, importedCatalog, mapCells, mapIn, readBin, readMap, writeCells, BinInfo, Catalog, CellEdit, MapDef, KNOWN_SW } from "./maps.js";
+import { convertDefinition, me7infoHits } from "./tools.js";
 import { readLog, summarize } from "./logs.js";
 import { curveFrom, matching, maxReadable, range, readsAt, routineFound, scalingFor, scalingNow, sensors, writeScaling } from "./sensor.js";
 import { EcuSession } from "../kline/session.js";
 import { listPorts } from "../kline/serial.js";
 import { explain, Op } from "../kline/errors.js";
 
-export function info(file: string) {
+/** The maps of one image: built in for checked software, from `def` (a definition file) when
+ *  given, otherwise found automatically, with me7info's search as a third check when it's installed. */
+export async function catalogFor(b: Uint8Array, i: BinInfo, def?: string): Promise<Catalog> {
+  if (def) return importedCatalog(await convertDefinition(readFileSync(def), path.basename(def), b), path.basename(def));
+  if (i.known) return builtinCatalog();
+  let hits = null;
+  try { hits = await me7infoHits(b); } catch { hits = null; }
+  return detectCatalog(b, hits);
+}
+async function open(file: string, def?: string) {
   const b = readBin(file), i = binInfo(b);
+  return { b, i, cat: await catalogFor(b, i, def) };
+}
+function source(cat: Catalog, i: BinInfo) {
+  if (cat.kind === "verified") return "The built-in maps were checked against this software.";
+  if (cat.kind === "imported") return `Maps from the definition ${cat.from}: ${cat.maps.length} maps.`;
+  return `Software ${i.software || "unknown"} isn't one ME7 AI has checked (${KNOWN_SW.join(", ")}). It found ${cat.maps.length} of ${allMaps().length} maps where independent checks agree (${cat.me7info ? "code, stock bytes and me7info" : "code and stock bytes"}); compare each with stock before changing it. ${cat.missing.length} maps are left out because their place couldn't be confirmed. For all of them, give a definition for this software with --def.`;
+}
+const caution = (m: MapDef) => (m.auto ? { foundBy: m.auto, caution: "Found automatically, not from a checked definition: compare it with a stock file of the same software before changing it." } : {});
+
+export async function info(file: string, def?: string) {
+  const { i, cat } = await open(file, def);
   return {
     file: path.resolve(file), ...i,
-    note: i.known ? "The built-in maps were checked against this software." : `The built-in map addresses were checked against software ${KNOWN_SW.join(" and ")}. On ${i.software || "this file"} they may point at the wrong bytes: compare against a known file before trusting them.`,
+    maps: { source: cat.kind, found: cat.maps.length, auto: cat.maps.filter(m => m.auto).map(m => m.n), missing: cat.missing, ...(cat.from ? { definition: cat.from } : {}), ...(cat.skipped?.length ? { skipped: cat.skipped.length } : {}) },
+    note: source(cat, i),
   };
 }
 
-export function listMaps(category?: string) {
-  const cats = categories();
+/** The maps ME7 AI knows, or with `file` the maps found in that file. */
+export async function listMaps(category?: string, file?: string, def?: string) {
+  const list = file ? (await open(file, def)).cat.maps : allMaps();
+  const cats = [...new Set([...categories(), ...list.map(m => m.c)])];
   if (category && !cats.some(c => c.toLowerCase() === category.toLowerCase())) throw new Error(`No category ${category}. Categories: ${cats.join(", ")}.`);
-  return allMaps().filter(m => !category || m.c.toLowerCase() === category.toLowerCase())
-    .map(m => ({ name: m.n, title: m.p, category: m.c, unit: m.u, size: m.ny > 1 ? `${m.ny}x${m.nx}` : String(m.nx), loggedAs: m.v }));
+  return list.filter(m => !category || m.c.toLowerCase() === category.toLowerCase())
+    .map(m => ({ name: m.n, title: m.p, category: m.c, unit: m.u, size: m.ny > 1 ? `${m.ny}x${m.nx}` : String(m.nx), loggedAs: m.v, ...(m.auto ? { auto: true } : {}) }));
 }
 
-export function getMap(file: string, name: string) {
-  const b = readBin(file);
-  return { software: binInfo(b).software, ...readMap(b, findMap(name)) };
+/** A map's definition in a file (size, scaling), for checking edits before making them. */
+export async function mapFor(file: string, name: string, def?: string): Promise<MapDef> { return mapIn((await open(file, def)).cat, name); }
+
+export async function getMap(file: string, name: string, def?: string) {
+  const { b, i, cat } = await open(file, def), m = mapIn(cat, name);
+  return { software: i.software, source: cat.kind, ...caution(m), ...readMap(b, m) };
 }
 
-export function compareFiles(a: string, b: string) {
-  const A = readBin(a), B = readBin(b);
-  return { a: { file: path.resolve(a), ...binInfo(A) }, b: { file: path.resolve(b), ...binInfo(B) }, maps: compare(A, B), bytes: byteDiff(A, B) };
+export async function compareFiles(a: string, b: string, def?: string) {
+  const A = await open(a, def), B = await open(b, def);
+  return {
+    a: { file: path.resolve(a), ...A.i, source: A.cat.kind }, b: { file: path.resolve(b), ...B.i, source: B.cat.kind },
+    maps: compare(A.b, B.b, A.cat, B.cat), bytes: byteDiff(A.b, B.b, A.cat.maps),
+    ...(A.cat.kind !== "verified" || B.cat.kind !== "verified" ? { note: "Only maps found in both files, with the same size and scaling, are compared." } : {}),
+  };
 }
 
 export type Change = { map: string; cells?: CellEdit[]; scale?: number; add?: number; set?: number };
 /** Applies changes to a copy of `input` and writes it to `output`. The input is never changed. */
-export function editFile(input: string, output: string, changes: Change[]) {
+export async function editFile(input: string, output: string, changes: Change[], def?: string) {
   if (path.resolve(input).toLowerCase() === path.resolve(output).toLowerCase()) throw new Error("Write the edited image to a new file; the input stays as it is.");
-  const b = readBin(input), i = binInfo(b);
+  const { b, i, cat } = await open(input, def);
+  const auto: string[] = [];
   const results = changes.map(ch => {
-    const m = findMap(ch.map);
+    const m = mapIn(cat, ch.map);
+    if (m.auto) auto.push(m.n);
     const edits = ch.cells?.length ? ch.cells
       : ch.scale != null ? mapCells(b, m, v => v * ch.scale!)
       : ch.add != null ? mapCells(b, m, v => v + ch.add!)
@@ -55,7 +88,8 @@ export function editFile(input: string, output: string, changes: Change[]) {
   const clamped = results.flatMap(r => r.changed.filter(c => c.clamped).map(c => `${r.map} row ${c.row} column ${c.col}`));
   return {
     output: path.resolve(output), software: i.software, results, clamped,
-    warning: "Checksums are NOT fixed. Run ME7Sum on this file (or let ME7 AI's Flash screen check it) before flashing." + (i.known ? "" : ` Software ${i.software} isn't one the map addresses were checked against.`),
+    warning: "Checksums are NOT fixed. Run ME7Sum on this file (or let ME7 AI's Flash screen check it) before flashing."
+      + (auto.length ? ` ${auto.join(", ")} ${auto.length > 1 ? "were" : "was"} found automatically in software ${i.software}, not from a checked definition: compare with stock before flashing.` : cat.kind === "imported" ? ` Addresses from ${cat.from}.` : ""),
   };
 }
 

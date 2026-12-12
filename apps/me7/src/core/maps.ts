@@ -13,6 +13,10 @@ export interface AxisDef { u: string; a?: number | null; w: number; f: number; o
 export interface MapDef {
   n: string; p: string; t: string; c: string; u: string; a: number; nx: number; ny: number; w: 1 | 2; f: number; o: number; s: boolean;
   d: string; h: string; v: string | null; x?: AxisDef; y?: AxisDef;
+  /** Set when the map was found automatically: which checks agreed. */
+  auto?: string;
+  /** Set when the map came from a definition file the user gave. */
+  imported?: boolean;
 }
 export interface SensorCode { gain: number; offset: number; max_hPa: number; code: [number, string][] }
 export interface SensorDef { pn: string; p1: number; p2: number; u1: number; u2: number; temp: boolean; src: string }
@@ -35,6 +39,47 @@ export function findMap(name: string): MapDef {
     throw new Error(`No map called ${name}.` + (near.length ? ` Did you mean ${near.slice(0, 6).join(", ")}?` : " List them with: me7ai maps"));
   }
   return m;
+}
+
+/* ---------- which maps a file has ---------- */
+// Checked software uses the built-in addresses; with a definition file (XDF, KP, A2L, DAMOS) its
+// addresses; otherwise ui/parts/me7detect.js searches the file and keeps only maps two independent
+// checks agree on. The page uses the same detector.
+export interface Missing { n: string; why: string }
+export interface Catalog { kind: "verified" | "imported" | "auto"; maps: MapDef[]; missing: Missing[]; from?: string; skipped?: Missing[]; me7info?: boolean }
+type Hits = Record<string, { d: number; x: number | null; y: number | null }>;
+interface Detector {
+  me7Detect(T: Uint8Array, maps: MapDef[], sigs: unknown, opts: { me7info?: Hits | null }): { maps: MapDef[]; missing: Missing[] };
+  me7FromModel(model: unknown, builtins: MapDef[]): { maps: MapDef[]; skipped: Missing[] };
+}
+let detector: Detector | null = null, sigs: unknown = null;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const det = () => (detector ??= require(path.join(__dirname, "me7detect.js")) as Detector);
+
+export const builtinCatalog = (): Catalog => ({ kind: "verified", maps: allMaps(), missing: [] });
+export function detectCatalog(b: Uint8Array, me7info?: Hits | null): Catalog {
+  sigs ??= JSON.parse(readFileSync(path.join(__dirname, "me7sigs.json"), "utf8"));
+  const r = det().me7Detect(b, allMaps(), sigs, { me7info: me7info || null });
+  return { kind: "auto", maps: r.maps, missing: r.missing, me7info: !!me7info };
+}
+const fits = (m: MapDef) => m.a >= 0 && m.a + m.nx * m.ny * m.w <= SIZE
+  && (["x", "y"] as const).every(k => { const ax = m[k]; return !ax || ax.a == null || ax.a + (k === "x" ? m.nx : m.ny) * ax.w <= SIZE; });
+export function importedCatalog(model: unknown, from: string): Catalog {
+  const r = det().me7FromModel(model, allMaps());
+  const ok = r.maps.filter(fits);
+  if (!ok.length) throw new Error(`${from} has no maps ME7 AI can show inside a 1 MB file.`);
+  return { kind: "imported", maps: ok, missing: [], from, skipped: [...r.skipped, ...r.maps.filter(m => !fits(m)).map(m => ({ n: m.n, why: "outside the file" }))] };
+}
+/** A map of this file by name, or why it isn't there. */
+export function mapIn(cat: Catalog, name: string): MapDef {
+  const m = cat.maps.find(x => x.n.toLowerCase() === name.toLowerCase());
+  if (m) return m;
+  const lost = cat.missing.find(x => x.n.toLowerCase() === name.toLowerCase());
+  if (lost) throw new Error(`ME7 AI couldn't confirm where ${lost.n} is in this software (${lost.why}), so it won't read or change it. Give a definition for this software (--def file.xdf / .kp / .a2l) to use it.`);
+  if (cat.kind === "imported" && allMaps().some(x => x.n.toLowerCase() === name.toLowerCase())) throw new Error(`${name.toUpperCase()} isn't in ${cat.from}.`);
+  if (cat.kind === "verified") return findMap(name);
+  const near = cat.maps.filter(x => x.n.toLowerCase().includes(name.toLowerCase())).map(x => x.n);
+  throw new Error(`No map called ${name} in this file.` + (near.length ? ` Did you mean ${near.slice(0, 6).join(", ")}?` : ""));
 }
 
 /** The built-in stock image (8N0906018BH), holding only the bytes of the known maps. */
@@ -147,12 +192,15 @@ export function mapCells(buf: Uint8Array, m: MapDef, fn: (v: number, row: number
 
 export interface MapDiff { name: string; title: string; category: string; cells: number; total: number; maxChange: number; unit: string }
 /** The known maps that differ between two images. */
-export function compare(a: Uint8Array, b: Uint8Array): MapDiff[] {
+export function compare(a: Uint8Array, b: Uint8Array, ca: Catalog = builtinCatalog(), cb: Catalog = ca): MapDiff[] {
   const out: MapDiff[] = [];
-  for (const m of allMaps()) {
+  for (const m of ca.maps) {
+    // The same map in the other file: by name, and only if it has the same size and scaling there.
+    const n = cb.maps.find(x => x.n === m.n);
+    if (!n || n.nx !== m.nx || n.ny !== m.ny || n.w !== m.w || n.f !== m.f || n.o !== m.o || n.s !== m.s) continue;
     let k = 0, mx = 0;
     for (let i = 0; i < m.nx * m.ny; i++) {
-      const x = rawAt(a, m, i), y = rawAt(b, m, i);
+      const x = rawAt(a, m, i), y = rawAt(b, n, i);
       if (x !== y) { k++; mx = Math.max(mx, Math.abs(phys(m, y) - phys(m, x))); }
     }
     if (k) out.push({ name: m.n, title: m.p, category: m.c, cells: k, total: m.nx * m.ny, maxChange: +mx.toFixed(4), unit: m.u });
@@ -160,9 +208,9 @@ export function compare(a: Uint8Array, b: Uint8Array): MapDiff[] {
   return out;
 }
 /** Byte ranges that differ anywhere in the images, and how many fall outside the known maps. */
-export function byteDiff(a: Uint8Array, b: Uint8Array): { bytes: number; ranges: number; outsideMaps: number } {
+export function byteDiff(a: Uint8Array, b: Uint8Array, maps: MapDef[] = allMaps()): { bytes: number; ranges: number; outsideMaps: number } {
   const inMap = new Uint8Array(SIZE);
-  for (const m of allMaps()) {
+  for (const m of maps) {
     inMap.fill(1, m.a, m.a + m.nx * m.ny * m.w);
     for (const ax of [m.x, m.y]) if (ax?.a != null) inMap.fill(1, ax.a, ax.a + (ax === m.x ? m.nx : m.ny) * ax.w);
   }
