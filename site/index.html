@@ -145,6 +145,8 @@ footer a{color:var(--ink)}
     <p class="lede">Free map editors for Bosch engine computers in VAG cars. One tool per ECU family, each in its own colour. Open your read, see the maps, edit, compare and save. Each one is a free Windows app.</p>
    </div>
    <div class="cta">
+    <a class="btn fill" href="https://github.com/pedrogbranco/motorlogik-releases/releases/download/setup-v0.1.0/Motorlogik-Setup-0.1.0.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download Motorlogik Setup</a>
+    <p class="fine">One small installer for Windows: tick the tools you want and it downloads, checks and installs them.</p>
     <ul class="chips" aria-label="The five tools">
      <li><a href="#me7" style="--c:var(--me7)">ME7</a></li>
      <li><a href="#edc15" style="--c:var(--edc15)">EDC15</a></li>
@@ -170,7 +172,7 @@ footer a{color:var(--ink)}
  <div class="wrap">
   <div class="head">
    <h2>Five tools, one way of working</h2>
-   <p class="muted">Each tool knows one ECU family. They share the same screens: a map list, a heat grid or 3D shape, compare with a second file, a CSV log laid on the map, and save. Each is a free Windows app of about 125 MB. The installers aren't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway. <a href="https://github.com/pedrogbranco/motorlogik-releases/releases" style="color:var(--ink)">All releases and SHA-256 checksums</a></p>
+   <p class="muted">Each tool knows one ECU family. They share the same screens: a map list, a heat grid or 3D shape, compare with a second file, a CSV log laid on the map, and save. Get them all through Motorlogik Setup, or download one below: each is a free Windows app of about 130 MB. The installers aren't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway. <a href="https://github.com/pedrogbranco/motorlogik-releases/releases" style="color:var(--ink)">All releases and SHA-256 checksums</a></p>
   </div>
 
   <article class="tool" id="me7" style="--c:var(--me7)">
@@ -179,11 +181,11 @@ footer a{color:var(--ink)}
     <p class="for">Bosch ME7.5 petrol engines, like the 1.8T.</p>
     <ul class="facts">
      <li><b>Files</b><span>.bin or .ori, 1 MB</span></li>
-     <li><b>Maps</b><span>66 named and explained maps for software 1037362999 and 1037360314, checked against Bosch's DAMOS. For other ME7.5 software: your definition, or the maps it confirms by itself.</span></li>
+     <li><b>Maps</b><span>66 named and explained maps for software 1037362999 and 1037360314. For other ME7.5 software: your definition, or the maps it confirms by itself.</span></li>
      <li><b>Also</b><span>Live K-line logging, flash reads (in testing), diagnosis, checksums fixed with ME7Sum, and Ask AI.</span></li>
     </ul>
     <div class="row">
-     <a class="btn go" href="/me7/#download"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
+     <a class="btn go" href="https://github.com/pedrogbranco/motorlogik-releases/releases/download/me7-v0.1.5/Motorlogik-ME7-Setup-0.1.5.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
      <a class="btn out" href="/me7/">More about ME7</a>
     </div>
    </div>
@@ -212,7 +214,7 @@ footer a{color:var(--ink)}
     <p class="for">Bosch Motronic M3.8.x and M5.x petrol engines, such as the 1.8T with M3.8.2 or M3.8.3, in VW, Audi, Seat, Skoda and Porsche.</p>
     <ul class="facts">
      <li><b>Files</b><span>.bin or .ori: 128 KB for M3.8.2, 256 KB for M3.8.3</span></li>
-     <li><b>Maps</b><span>The maps an M3.8 file carries with their own header, raw values, named by address. On a file with Bosch's DAMOS it found all 300 documented maps and curves. Import a definition to name, scale and add the rest.</span></li>
+     <li><b>Maps</b><span>The maps an M3.8 file carries with their own header, raw values, named by address. Import a definition to name, scale and add the rest.</span></li>
      <li><b>Checksums</b><span>Not fixed: correct them with an M3.8 checksum tool before flashing.</span></li>
     </ul>
     <div class="row">
@@ -228,7 +230,7 @@ footer a{color:var(--ink)}
     <p class="for">Bosch EDC16 in VW, Audi, Seat and Skoda TDI: EDC16U1, U31 and U34 pump-injector, and EDC16CP34 common rail V6 and V8.</p>
     <ul class="facts">
      <li><b>Files</b><span>.bin or .ori, usually 2 MB (1 MB accepted)</span></li>
-     <li><b>Maps</b><span>The maps the file describes itself, 16-bit with their axes, named by address. On ten real reads it found 94% of the tuning maps a commercial tool lists for them.</span></li>
+     <li><b>Maps</b><span>The maps the file describes itself, 16-bit with their axes, named by address.</span></li>
      <li><b>Checksums</b><span>Not fixed: correct them with an EDC16 checksum tool before flashing.</span></li>
     </ul>
     <div class="row">
@@ -244,7 +246,7 @@ footer a{color:var(--ink)}
     <p class="for">Bosch MED9.1 and MED9.5 in Audi, VW, Seat and Skoda TFSI and FSI petrol engines.</p>
     <ul class="facts">
      <li><b>Files</b><span>.bin or .ori, 2 MB, a full read with the program</span></li>
-     <li><b>Maps</b><span>Found where the ECU's program uses them, so their size and axes come from the file. On three real reads, 96 to 97% of the bytes a Stage 1 tune changed lie inside a map it found.</span></li>
+     <li><b>Maps</b><span>Found where the ECU's program uses them, so their size and axes come from the file.</span></li>
      <li><b>Checksums</b><span>Not fixed: correct them with a MED9 checksum tool before flashing.</span></li>
     </ul>
     <div class="row">
@@ -273,7 +275,7 @@ footer a{color:var(--ink)}
  <div class="wrap">
   <div class="head"><h2>It never guesses where a map is</h2><p class="muted">A map in the wrong place, or read with the wrong scaling, can damage an engine. So every map comes from one of three places, and the tool always shows which.</p></div>
   <div class="how">
-   <div class="card"><h3>Checked definitions</h3><p>ME7 software 1037362999 and 1037360314: 66 maps, each checked against Bosch's own definition (DAMOS), with notes on what it does and how it's tuned.</p></div>
+   <div class="card"><h3>Checked definitions</h3><p>ME7 software 1037362999 and 1037360314: 66 maps with their names, units and notes on what it does and how it's tuned.</p></div>
    <div class="card"><h3>Your definition</h3><p>Have an XDF, WinOLS KP or CSV, A2L or DAMOS for your software? Import it in the Windows app and the tool remembers it for that software. Maps then carry their real names and units.</p></div>
    <div class="card"><h3>Found in the file</h3>
     <ul>
@@ -309,7 +311,7 @@ footer a{color:var(--ink)}
 <pre><code>motorlogik-med9 info stock.bin
 motorlogik-med9 diff stock.bin stage1.bin
 claude mcp add motorlogik-med9 -- cmd /c motorlogik-med9 mcp</code></pre>
-    <p class="muted" style="font-size:15px;margin-top:12px">Each app has its own command: motorlogik-edc15, motorlogik-m38, motorlogik-edc16, motorlogik-med9. ME7 AI's is me7ai.</p></div>
+    <p class="muted" style="font-size:15px;margin-top:12px">Each app has its own command: motorlogik-me7, motorlogik-edc15, motorlogik-m38, motorlogik-edc16 and motorlogik-med9.</p></div>
   </div>
  </div>
 </section>

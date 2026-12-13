@@ -296,7 +296,7 @@ footer a{color:var(--ink)}
    <div class="card"><span class="num">1</span><h3>Read or open your file</h3><p class="muted">Read the ECU over a KKL cable on the Flash screen, or open a full read you already have (.bin or .ori, 1 MB). ME7 AI reads the part number and software version from it. Nothing leaves your computer.</p></div>
    <div class="card"><span class="num">2</span><h3>It finds the maps</h3>
     <ul class="src">
-     <li><b>Checked software</b><span>1037362999, with every map checked against Bosch's own definition (DAMOS), and 1037360314, which uses the same map layout. All 66 maps show.</span></li>
+     <li><b>Built-in software</b><span>1037362999, and 1037360314, which uses the same map layout. All 66 maps show.</span></li>
      <li><b>Your definition</b> <span class="testpill sm">New</span><span>Have an XDF, WinOLS KP or CSV, A2L or DAMOS for your software? Import it once; ME7 AI remembers it for that software and adds its notes to the maps it knows.</span></li>
      <li><b>Found automatically</b> <span class="testpill sm">New</span><span>For other ME7.5 software ME7 AI searches the file three ways: the code that uses each map, the stock bytes around it, and nyetlabs' me7info. A map shows only where two of them agree, marked <i>auto</i>. The rest are hidden, with the reason, and if nothing can be confirmed the file isn't opened at all.</span></li>
     </ul></div>
@@ -387,7 +387,7 @@ grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
      <li><b>Automatic map search</b> for software without a definition. A map shows only where two independent checks agree, marked <i>auto</i>; the rest are hidden with the reason, and you're told when a file can't be opened safely.</li>
      <li>Mods that need a map ME7 AI couldn't confirm are switched off for that file, with the reason.</li>
      <li>The command line and the MCP server use the same search. <code>me7ai info</code> lists the maps found and the ones left out; <code>--def</code> uses your definition.</li>
-     <li>Built-in maps checked against the Bosch DAMOS for 1037362999: corrected the data size of KFDPVL, KMLTESG, DLDUVES, KISRM, PSSOLNGRD, PSSOLPF and CIDSHKM2, the sign of KFLDRL, KFDLBTS and the PSSOL values, and added the stored axes of TVUB, TLDOBAN, KFPRG and KFURL.</li>
+     <li>Built-in maps for 1037362999: corrected the data size of KFDPVL, KMLTESG, DLDUVES, KISRM, PSSOLNGRD, PSSOLPF and CIDSHKM2, the sign of KFLDRL, KFDLBTS and the PSSOL values, and added the stored axes of TVUB, TLDOBAN, KFPRG and KFURL.</li>
      <li>Engine notes for Ask AI start empty, for you to describe your car.</li>
     </ul></article>
    <article class="panel"><h3>0.1.4 <span class="v">10 December 2026</span></h3>

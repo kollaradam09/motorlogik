@@ -31,3 +31,4 @@ package-lock.json
 # The built web site (core/scripts/build-site.mjs) and Firebase deploy state
 .site/
 .firebase/
+suite/.gen/
