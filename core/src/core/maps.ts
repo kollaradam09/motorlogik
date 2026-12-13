@@ -24,6 +24,10 @@ export interface AxisDef {
   u: string; a?: number | null; w: number; f: number; o: number; l?: string[];
   /** Stored as steps (M3.8): each byte is the gap to the point before, so the points are running sums. */
   steps?: boolean;
+  /** 16-bit values stored most significant byte first (EDC16, MED9: PowerPC). */
+  be?: boolean;
+  /** Signed values. */
+  s?: boolean;
 }
 // @@end@@
 export interface MapDef {
@@ -35,6 +39,8 @@ export interface MapDef {
   // @@end@@
   /** Set when the map came from a definition file the user gave. */
   imported?: boolean;
+  /** 16-bit values stored most significant byte first (EDC16, MED9: PowerPC). */
+  be?: boolean;
 // @@if me7@@
 }
 export interface SensorCode { gain: number; offset: number; max_hPa: number; code: [number, string][] }
@@ -111,7 +117,7 @@ export interface BinInfo {
   /** ECU version and data set, where the file's identification block gives them (M3.8: e.g. "M3.8.3", "DAMOS30P"). */
   ecu?: string; dataset?: string;
   /** What ui/parts/ident.js recognised: a VAG part number, and reads of another ECU family. */
-  vag: boolean; porsche?: boolean; diesel?: boolean; petrol?: boolean; me7?: boolean;
+  vag: boolean; porsche?: boolean; diesel?: boolean; petrol?: boolean; me7?: boolean; edc17?: boolean;
 // @@end@@
 }
 // @@if me7@@
@@ -213,11 +219,16 @@ export function readBin(file: string): Uint8Array {
 /* ---------- decoding ---------- */
 export function rawAt(buf: Uint8Array, m: MapDef, i: number): number {
   const p = m.a + i * m.w;
-  let v = m.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8);
+  let v = m.w === 1 ? buf[p] : m.be ? (buf[p] << 8) | buf[p + 1] : buf[p] | (buf[p + 1] << 8);
   if (m.s) { if (m.w === 1 && v > 127) v -= 256; else if (m.w === 2 && v > 32767) v -= 65536; }
   return v;
 }
-function putRaw(buf: Uint8Array, m: MapDef, i: number, v: number) { const p = m.a + i * m.w; buf[p] = v & 255; if (m.w === 2) buf[p + 1] = (v >> 8) & 255; }
+function putRaw(buf: Uint8Array, m: MapDef, i: number, v: number) {
+  const p = m.a + i * m.w;
+  if (m.w === 1) buf[p] = v & 255;
+  else if (m.be) { buf[p] = (v >> 8) & 255; buf[p + 1] = v & 255; }
+  else { buf[p] = v & 255; buf[p + 1] = (v >> 8) & 255; }
+}
 export const phys = (m: MapDef, r: number) => r * m.f + m.o;
 export function toRaw(m: MapDef, v: number): { raw: number; clamped: boolean } {
   const r = Math.round((v - m.o) / m.f);
@@ -234,7 +245,9 @@ function axis(buf: Uint8Array, m: MapDef, k: "x" | "y"): { unit: string; values:
   // @@else@@
   let sum = 0;
   for (let i = 0; i < n; i++) {
-    const p = ax.a + i * ax.w, r = ax.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8);
+    const p = ax.a + i * ax.w;
+    let r = ax.w === 1 ? buf[p] : ax.be ? (buf[p] << 8) | buf[p + 1] : buf[p] | (buf[p + 1] << 8);
+    if (ax.s) r = ax.w === 1 ? (r << 24) >> 24 : (r << 16) >> 16;
     sum += r;
     v.push((ax.steps ? sum : r) * ax.f + ax.o);
   }

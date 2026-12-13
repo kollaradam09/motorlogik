@@ -395,11 +395,17 @@ function rawAt(buf, m, i) {
  const d = at(buf, m);
  if (!d) return NaN;
  const p = d.a + i * d.w;
- let v = d.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8);
+ let v = d.w === 1 ? buf[p] : d.be ? (buf[p] << 8) | buf[p + 1] : buf[p] | (buf[p + 1] << 8);
  if (d.s) { if (d.w === 1 && v > 127) v -= 256; else if (d.w === 2 && v > 32767) v -= 65536; }
  return v;
 }
-function putRaw(buf, m, i, v) { const d = at(buf, m); if (!d) return; const p = d.a + i * d.w; buf[p] = v & 255; if (d.w === 2) buf[p + 1] = (v >> 8) & 255; }
+function putRaw(buf, m, i, v) {
+ const d = at(buf, m); if (!d) return;
+ const p = d.a + i * d.w;
+ if (d.w === 1) buf[p] = v & 255;
+ else if (d.be) { buf[p] = (v >> 8) & 255; buf[p + 1] = v & 255; }
+ else { buf[p] = v & 255; buf[p + 1] = (v >> 8) & 255; }
+}
 const phys = (m, r) => r * m.f + m.o;
 function toRaw(m, v) {
  const r = Math.round((v - m.o) / m.f);
@@ -418,8 +424,14 @@ function axis(buf, m, k) {
  for (let i = 0; i < n; i++) { const p = ax.a + i * ax.w; v.push((ax.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8)) * ax.f + ax.o); }
  <!-- @@else@@ -->
  // Some ECUs store axes as steps (M3.8): each point is the running sum of the bytes so far.
+ // be: 16-bit values most significant byte first (EDC16, MED9); s: signed.
  let sum = 0;
- for (let i = 0; i < n; i++) { const p = ax.a + i * ax.w, r = ax.w === 1 ? buf[p] : buf[p] | (buf[p + 1] << 8); sum += r; v.push((ax.steps ? sum : r) * ax.f + ax.o); }
+ for (let i = 0; i < n; i++) {
+  const p = ax.a + i * ax.w;
+  let r = ax.w === 1 ? buf[p] : ax.be ? (buf[p] << 8) | buf[p + 1] : buf[p] | (buf[p + 1] << 8);
+  if (ax.s) r = ax.w === 1 ? (r << 24) >> 24 : (r << 16) >> 16;
+  sum += r; v.push((ax.steps ? sum : r) * ax.f + ax.o);
+ }
  <!-- @@end@@ -->
  return {v, u: ax.u, f: ax.f, idx: false};
 }
