@@ -65,6 +65,25 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/med9:
+    dependencies:
+      serialport:
+        specifier: ^13
+        version: 13.0.0
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.12
+      electron:
+        specifier: 45.6.1
+        version: 45.6.1
+      electron-builder:
+        specifier: ^26.18.0
+        version: 26.18.0(electron-builder-squirrel-windows@26.18.0)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   apps/motronic:
     dependencies:
       serialport:

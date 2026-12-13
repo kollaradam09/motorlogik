@@ -117,7 +117,7 @@ export interface BinInfo {
   /** ECU version and data set, where the file's identification block gives them (M3.8: e.g. "M3.8.3", "DAMOS30P"). */
   ecu?: string; dataset?: string;
   /** What ui/parts/ident.js recognised: a VAG part number, and reads of another ECU family. */
-  vag: boolean; porsche?: boolean; diesel?: boolean; petrol?: boolean; me7?: boolean; edc17?: boolean;
+  vag: boolean; porsche?: boolean; diesel?: boolean; petrol?: boolean; me7?: boolean; edc17?: boolean; med9?: boolean;
 // @@end@@
 }
 // @@if me7@@

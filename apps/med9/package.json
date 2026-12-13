@@ -1,0 +1,101 @@
+{
+  "name": "motorlogik-med9",
+  "productName": "Motorlogik MED9",
+  "version": "0.1.0",
+  "description": "Map editor for Bosch MED9 for Audi, VW, Seat and Skoda TFSI, with maps found in the program or from your own definition file",
+  "license": "GPL-3.0-only",
+  "author": "Pedro Branco",
+  "private": true,
+  "main": "build/main/main.js",
+  "scripts": {
+    "icon": "node ../../core/scripts/make-icon.mjs",
+    "build": "node ../../core/scripts/build.mjs && tsc -p .gen/tsconfig.json",
+    "start": "pnpm build && electron .",
+    "test": "pnpm build && node --test \"test/*.test.mjs\" \".gen/test/*.test.mjs\"",
+    "dist": "pnpm build && pnpm tools && electron-builder --win",
+    "tools": "node ../../core/scripts/fetch-tools.mjs"
+  },
+  "build": {
+    "appId": "app.motorlogik.med9",
+    "productName": "Motorlogik MED9",
+    "electronVersion": "45.6.1",
+    "copyright": "Copyright © 2026 Pedro Branco. Licensed under GPL-3.0-only.",
+    "directories": {
+      "buildResources": "resources",
+      "output": "D:/tk-build/motorlogik-med9"
+    },
+    "files": [
+      "build/main/**",
+      "build/kline/**",
+      "build/core/**",
+      "build/cli/**",
+      "build/renderer/**",
+      "package.json",
+      "LICENSE"
+    ],
+    "extraResources": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "resources/bin",
+        "to": "bin"
+      },
+      {
+        "from": "resources/installer",
+        "to": "installer",
+        "filter": [
+          "user-path.ps1"
+        ]
+      },
+      {
+        "from": "resources/tools",
+        "to": "tools"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Motorlogik MED9",
+        "schemes": [
+          "med9ai"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "license": "LICENSE",
+      "include": "resources/installer/installer.nsh",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Motorlogik MED9",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "uninstallDisplayName": "Motorlogik MED9 ${version}",
+      "artifactName": "Motorlogik-MED9-Setup-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "serialport": "^13"
+  }
+}

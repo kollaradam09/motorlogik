@@ -2,13 +2,15 @@
 
 Map editors for Bosch engine computers in VW, Audi, Seat, Skoda and Porsche cars, one desktop app per
 ECU family. Each one is an Electron app with a command line (`motorlogik-me7`, `motorlogik-edc15`,
-`motorlogik-m38`) and an MCP server for Claude.
+`motorlogik-m38`, `motorlogik-edc16`, `motorlogik-med9`) and an MCP server for Claude.
 
 | App | ECUs | Folder |
 |---|---|---|
 | Motorlogik ME7 (red) | ME7.5 petrol | `apps/me7` |
 | Motorlogik EDC15 (blue) | EDC15 TDI | `apps/edc15` |
 | Motorlogik M3.8 (grey) | M3.8.x and M5.x petrol | `apps/motronic` |
+| Motorlogik EDC16 (green) | EDC16 TDI | `apps/edc16` |
+| Motorlogik MED9 (orange) | MED9.1 TFSI petrol | `apps/med9` |
 
 ## Layout
 
