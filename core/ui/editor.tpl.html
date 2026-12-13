@@ -625,11 +625,11 @@ function renderHead(m) {
  $("#mtags").innerHTML = [m.c, m.u ? "unit " + m.u : "no unit", size, "0x" + m.a.toString(16).toUpperCase(), (m.w * 8) + "-bit" + (m.s ? " signed" : "")].map(t => `<span class="tag">${esc(t)}</span>`).join("")
  <!-- @@if me7@@ -->
   + (m.auto ? `<span class="tag warn" title="${esc("Two independent checks agree on where this map is (" + m.auto + "). Compare it with stock before you change anything.")}">Found automatically</span>` : "")
-  + (m.imported ? '<span class="tag">From your definition</span>' : "");
+  + (m.community ? `<span class="tag warn" title="${esc("Source: " + m.community.source + ", " + m.community.confidence + " confidence. " + (m.community.note || ""))}">Community · not checked</span>` : m.imported ? '<span class="tag">From your definition</span>' : "");
  $("#hd").textContent = m.d;
  <!-- @@else@@ -->
-  + (m.imported ? '<span class="tag">From your definition</span>' : m.found ? '<span class="tag warn">Found in the file · raw values</span>' : "");
- $("#hd").textContent = m.found ? `@@FOUND_HD@@` : m.d || "Your definition has no description for this map.";
+  + (m.community ? `<span class="tag warn" title="${esc("Source: " + m.community.source + ", " + m.community.confidence + " confidence. " + (m.community.note || ""))}">Community · not checked</span>` : m.imported ? '<span class="tag">From your definition</span>' : m.found ? '<span class="tag warn">Found in the file · raw values</span>' : "");
+ $("#hd").textContent = m.found ? `@@FOUND_HD@@` : m.d || (m.community ? "The community definition has no description for this map." : "Your definition has no description for this map.");
  <!-- @@end@@ -->
  $("#hh").textContent = m.h;
 }
@@ -730,7 +730,8 @@ function insights(m) {
  if (m.n === "LAMFA") out.push([`Richest target λ ${fx(mn(va), 3)} (compare ${fx(mn(vb), 3)}).`, mn(va) > 0.86 ? "warn" : ""]);
  if (st.log && N(m) > 1) { const ov = overlay(m); if (!ov.err) { const used = ov.hits.filter(Boolean).length; out.push([`The log touches ${used} of ${N(m)} cells${st.filt ? " at full throttle" : ""}.`, ""]); } }
  <!-- @@else@@ -->
- out.push([m.found ? `Found in the file itself, so the values are raw numbers. Check it against a definition for software ${st.A.sw || "of this file"} before changing anything.` : `Address and scaling from your definition ${st.A.cat.from || ""}. Check it is for software ${st.A.sw || "of this file"} before changing anything.`, ""]);
+ if (m.community) out.push([`From ${st.A.cat.from || "a community definition"}: ${m.community.source}, ${m.community.confidence} confidence.${m.community.note ? " " + m.community.note : ""} ${communityLine(st.A.cat.community, st.A.sw)}`, "warn"]);
+ else out.push([m.found ? `Found in the file itself, so the values are raw numbers. Check it against a definition for software ${st.A.sw || "of this file"} before changing anything.` : `Address and scaling from your definition ${st.A.cat.from || ""}. Check it is for software ${st.A.sw || "of this file"} before changing anything.`, ""]);
  if (st.log && N(m) > 1) { const ov = overlay(m); if (!ov.err) { const used = ov.hits.filter(Boolean).length; out.push([`The log touches ${used} of ${N(m)} cells.`, ""]); } }
  <!-- @@end@@ -->
  $("#ins").innerHTML = out.map(([t, c]) => `<li class="${c}">${esc(t)}</li>`).join("");
@@ -1102,6 +1103,33 @@ $("#empty").addEventListener("click", e => { const b = e.target.closest("[data-e
 // number (and file size), and used again when a file with that software is opened.
 <!-- @@end@@ -->
 const defKey = sw => "@@KEY@@defs." + sw;
+/* Community definitions (motorlogik-definition/1, *.mldef.json, shared at github.com/pedrogbranco/motorlogik-definitions).
+   The desktop app unpacks them (core/tools.ts) and hands over the card as model.motorlogik. Nobody has checked them. */
+const ML_FAMILY = "@@NAME@@".replace(/^Motorlogik /, ""), ML_REPO = "pedrogbranco/motorlogik-definitions";
+const ML_ADVICE = "From a community definition that nobody has checked against Bosch data. Compare it with a stock file and a log before changing it, and never trust it more than its confidence says.";
+function communityOf(model, maps) {
+ const ml = model && model.motorlogik;
+ if (!ml) return null;
+ const notes = {};
+ for (const n of ml.maps || []) notes[String(n.name).toLowerCase()] = n;
+ for (const m of maps) { const n = notes[m.n.toLowerCase()] || {}; m.community = {source: n.source || "not given", confidence: n.confidence || "not given", note: n.note || ""}; m.h = ML_ADVICE; }
+ return {software: ml.read.software, partNumber: ml.read.partNumber, author: ml.author || "", made: ml.made || "", sameRead: ml.sameRead};
+}
+function communityLine(c, sw) {
+ if (!c) return "";
+ const base = `A community definition${c.author ? " by " + c.author : ""}: nobody has checked it.`;
+ if (c.sameRead) return base + " It was made on this exact read.";
+ if (c.software && sw && c.software !== sw) return base + ` It was made for software ${c.software}, but this read is ${sw}: the maps are probably in other places. Don't use it on this read.`;
+ return base + ` It was made on another read${c.software ? " of software " + c.software : ""}: compare its maps with this read before trusting them.`;
+}
+async function shareDefinition() {
+ const A = st.A;
+ let sha = "";
+ try { sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", A.orig))].map(b => b.toString(16).padStart(2, "0")).join(""); } catch (e) { sha = ""; }
+ const q = new URLSearchParams({template: "definition.yml", title: `[${ML_FAMILY}] ${A.sw || "software ?"} ${A.pn || ""}`.trim(), family: ML_FAMILY, software: A.sw || "", part_number: A.pn || "", hardware: A.hw || "", read_sha256: sha});
+ window.open(`https://github.com/${ML_REPO}/issues/new?${q}`, "_blank");
+ snack("The form opens in your browser. Attach your definition file there (never the read), and say where its maps came from.");
+}
 <!-- @@if me7@@ -->
 function savedDefs(sw) { try { return JSON.parse(localStorage.getItem(defKey(sw)) || "null"); } catch (e) { return null; } }
 async function catalogFor(u, sw) {
@@ -1113,13 +1141,13 @@ function withFoundPage(maps, u, base) {
  const used = new Uint8Array(u.length);
  for (const m of maps) used.fill(1, m.a, Math.min(u.length, m.a + N(m) * m.w));
  const extra = findMaps(u).filter(m => { for (let i = m.a; i < m.a + N(m) * m.w; i++) if (used[i]) return false; return true; });
- return {kind: "imported", maps: maps.concat(extra), from: base.from, skipped: base.skipped || [], missing: [], found: extra.length};
+ return {kind: "imported", maps: maps.concat(extra), from: base.from, community: base.community || null, skipped: base.skipped || [], missing: [], found: extra.length};
 }
 function catalogFor(u, sw) {
 <!-- @@end@@ -->
  const saved = savedDefs(sw);
  <!-- @@if me7@@ -->
- if (saved && saved.maps && saved.maps.length) return {kind: "imported", maps: saved.maps, from: saved.from, skipped: saved.skipped || [], missing: []};
+ if (saved && saved.maps && saved.maps.length) return {kind: "imported", maps: saved.maps, from: saved.from, community: saved.community || null, skipped: saved.skipped || [], missing: []};
  let mi = null;
  if (DSK && DSK.me7 && DSK.me7.info) { try { mi = await DSK.me7.info(u); } catch (e) { mi = null; } }
  const r = me7Detect(u, DEF.maps, SIGS, {me7info: mi});
@@ -1185,13 +1213,13 @@ function renderSw() {
  <!-- @@else@@ -->
  if (c.kind === "imported") {
   box.className = "swalert";
-  box.innerHTML = `<span class="ms" aria-hidden="true">description</span><div><b>Software ${esc(F.sw || "not found")}: ${c.maps.length - (c.found || 0)} maps from your definition ${esc(c.from || "")}${c.found ? `, plus ${c.found} found in the file` : ""}.</b> Check the definition is for this exact software before you change anything.${c.skipped && c.skipped.length ? ` ${c.skipped.length} entries couldn't be shown (formulas, 32-bit or floating-point values, or outside the file).` : ""}${F.sw ? "" : " The software number wasn't found, so the definition is used for this file only."}<div class="row">${imp}${savedDefs(F.sw) ? '<button class="btn txt" data-sw="forget">Stop using this definition</button>' : ""}</div></div>`;
+  box.innerHTML = `<span class="ms" aria-hidden="true">description</span><div><b>Software ${esc(F.sw || "not found")}: ${c.maps.length - (c.found || 0)} maps from ${c.community ? "the community definition" : "your definition"} ${esc(c.from || "")}${c.found ? `, plus ${c.found} found in the file` : ""}.</b> Check the definition is for this exact software before you change anything.${c.skipped && c.skipped.length ? ` ${c.skipped.length} entries couldn't be shown (formulas, 32-bit or floating-point values, or outside the file).` : ""}${F.sw ? "" : " The software number wasn't found, so the definition is used for this file only."}${c.community ? " <b>" + esc(communityLine(c.community, F.sw)) + "</b>" : ""}<div class="row">${imp}${c.community ? "" : '<button class="btn txt" data-sw="share">Share this definition</button>'}${savedDefs(F.sw) ? '<button class="btn txt" data-sw="forget">Stop using this definition</button>' : ""}</div></div>`;
  <!-- @@end@@ -->
   return;
  }
  <!-- @@if me7@@ -->
  if (c.kind === "imported") {
-  box.innerHTML = `<span class="ms" aria-hidden="true">description</span><div><b>Software ${esc(F.sw)}: ${c.maps.length} maps from your definition ${esc(c.from || "")}.</b> ${c.maps.filter(m => !m.imported || DEF.maps.some(d => d.n === m.n)).length} of them are maps @@NAME@@ explains; the others show your definition's names.${c.skipped && c.skipped.length ? ` ${c.skipped.length} entries couldn't be shown (formulas, 32-bit or floating-point values).` : ""}<div class="row">${imp}<button class="btn text" data-sw="forget">Stop using this definition</button></div></div>`;
+  box.innerHTML = `<span class="ms" aria-hidden="true">description</span><div><b>Software ${esc(F.sw)}: ${c.maps.length} maps from ${c.community ? "the community definition" : "your definition"} ${esc(c.from || "")}.</b> ${c.maps.filter(m => !m.imported || DEF.maps.some(d => d.n === m.n)).length} of them are maps @@NAME@@ explains; the others show your definition's names.${c.skipped && c.skipped.length ? ` ${c.skipped.length} entries couldn't be shown (formulas, 32-bit or floating-point values).` : ""}${c.community ? " <b>" + esc(communityLine(c.community, F.sw)) + "</b>" : ""}<div class="row">${imp}${c.community ? "" : '<button class="btn text" data-sw="share">Share this definition</button>'}<button class="btn text" data-sw="forget">Stop using this definition</button></div></div>`;
   return;
  }
  box.innerHTML = `<span class="ms" aria-hidden="true">warning</span><div><b>Software ${esc(F.sw)} isn't one @@NAME@@ has checked.</b> It found ${c.maps.length} of its ${DEF.maps.length} maps where two independent checks agree; they're marked <span class="autob">auto</span>. Compare each with stock before you change it. ${c.missing.length} maps are hidden because @@NAME@@ couldn't confirm where they are${c.third ? "" : " (the desktop app adds a third check and finds more)"}. For all maps, import a definition for software ${esc(F.sw)}.
@@ -1208,6 +1236,7 @@ $("#swalert").addEventListener("click", e => {
  const b = e.target.closest("[data-sw]");
  if (!b) return;
  if (b.dataset.sw === "import") $("#fD").click();
+ else if (b.dataset.sw === "share") shareDefinition();
  <!-- @@if me7@@ -->
  else if (b.dataset.sw === "cancel") { st.pending = null; renderSw(); }
  else if (b.dataset.sw === "forget") { try { localStorage.removeItem(defKey(st.A.sw)); } catch (e) {} snack("Definition removed. Open the file again to search it automatically."); }
@@ -1231,19 +1260,19 @@ async function importDefs(inp) {
   snack(`Reading ${f.name}…`);
   <!-- @@if me7@@ -->
   const model = await DSK.defs.convert(new Uint8Array(await f.arrayBuffer()), f.name, F.bytes);
-  const r = me7FromModel(model, DEF.maps);
+  const r = me7FromModel(model, DEF.maps), com = communityOf(model, r.maps);
   const fits = r.maps.filter(m => m.a >= 0 && m.a + N(m) * m.w <= SIZE && ["x", "y"].every(k => !m[k] || m[k].a == null || m[k].a + (k === "x" ? m.nx : m.ny) * m[k].w <= SIZE));
   if (!fits.length) throw new Error(`${f.name} has no maps @@NAME@@ can show inside a 1 MB file.`);
-  const keep = {from: f.name, maps: fits, skipped: r.skipped.concat(r.maps.filter(m => !fits.includes(m)).map(m => ({n: m.n, why: "outside the file"})))};
+  const keep = {from: com ? f.name + " (community, not checked)" : f.name, community: com, maps: fits, skipped: r.skipped.concat(r.maps.filter(m => !fits.includes(m)).map(m => ({n: m.n, why: "outside the file"})))};
   try { localStorage.setItem(defKey(F.sw), JSON.stringify(keep)); } catch (e) { snack("The definition is too big to remember; it's used for this file only."); }
-  const cat = {kind: "imported", maps: keep.maps, from: f.name, skipped: keep.skipped, missing: []};
+  const cat = {kind: "imported", maps: keep.maps, from: keep.from, community: com, skipped: keep.skipped, missing: []};
   if (st.pending) openA({...st.pending, cat}); else openA({name: st.A.name, bytes: st.A.bytes, sw: st.A.sw, pn: st.A.pn, cat});
   <!-- @@else@@ -->
   const model = await DSK.defs.convert(new Uint8Array(await f.arrayBuffer()), f.name, F.orig);
-  const r = fromModel(model), size = F.bytes.length;
+  const r = fromModel(model), size = F.bytes.length, com = communityOf(model, r.maps);
   const fits = r.maps.filter(m => m.a >= 0 && m.a + N(m) * m.w <= size && ["x", "y"].every(k => !m[k] || m[k].a == null || m[k].a + (k === "x" ? m.nx : m.ny) * m[k].w <= size));
   if (!fits.length) throw new Error(`${f.name} has no maps @@NAME@@ can show inside this ${Math.round(size / 1024)} KB file.`);
-  const keep = {from: f.name, maps: fits, skipped: r.skipped.concat(r.maps.filter(m => !fits.includes(m)).map(m => ({n: m.n, why: "outside the file"}))), size};
+  const keep = {from: com ? f.name + " (community, not checked)" : f.name, community: com, maps: fits, skipped: r.skipped.concat(r.maps.filter(m => !fits.includes(m)).map(m => ({n: m.n, why: "outside the file"}))), size};
   let kept = false;
   if (F.sw) { try { localStorage.setItem(defKey(F.sw), JSON.stringify(keep)); kept = true; } catch (e) { kept = false; } }
   const cat = withFoundPage(keep.maps, F.bytes, keep);
@@ -1339,9 +1368,10 @@ function aiText(m) {
  <!-- @@if me7@@ -->
  const t = [`Bosch ME7.5 map ${m.n} (${m.p}): ${m.t}`, `Category: ${m.c}. Unit: ${m.u || "none"}. Size: ${m.nx} x ${m.ny}. Address 0x${m.a.toString(16).toUpperCase()}.`, `What it does: ${m.d}`, `Engine: ${$("#ctx").value.trim()}`, `File: ${st.A.name} (software ${st.A.sw}). Compare: ${st.B.name}.`];
  if (m.auto) t.push(`Note: @@NAME@@ found this map automatically (${m.auto}) in software it hasn't checked; it hasn't been confirmed against a definition.`);
+ if (m.community) t.push(`Note: this map comes from a community definition nobody has checked (source ${m.community.source}, ${m.community.confidence} confidence). Treat its place and scaling as unconfirmed.`);
  <!-- @@else@@ -->
  const t = [`@@BOSCH@@ map ${m.n} (${m.p})${m.t && m.t !== m.p ? ": " + m.t : ""}`, `Category: ${m.c}. Unit: ${m.u || "none"}. Size: ${m.nx} x ${m.ny}. Address 0x${m.a.toString(16).toUpperCase()}.`,
-  m.found ? "@@AI_FOUND@@" : `Map definition: ${st.A.cat.from || "?"}, imported by the user (@@NAME@@ has no built-in maps or notes of its own).`, ...(m.d ? [`Description from the definition: ${m.d}`] : []),
+  m.found ? "@@AI_FOUND@@" : m.community ? `Map definition: ${st.A.cat.from || "?"}, a community definition nobody has checked (source ${m.community.source}, ${m.community.confidence} confidence). Treat its names and scaling as unconfirmed.` : `Map definition: ${st.A.cat.from || "?"}, imported by the user (@@NAME@@ has no built-in maps or notes of its own).`, ...(m.d ? [`Description from the definition: ${m.d}`] : []),
   `Engine: ${$("#ctx").value.trim()}`, `File: ${st.A.name} (part number ${st.A.pn || "not found"}, software ${st.A.sw || "not found"}). Compare: ${st.B.self ? "the file as opened" : st.B.name}.`];
  <!-- @@end@@ -->
  if (xa) t.push(`X axis (${xa.u}): ${xa.v.map(x => fx(x, 2)).join(", ")}`);

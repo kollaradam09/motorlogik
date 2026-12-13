@@ -70,6 +70,16 @@ ECU (--port COM3, or --port sim for the simulated ECU).
                                            log variables to CSV
   // @@end@@
 
+Share a definition for other software (community, not checked: github.com/pedrogbranco/motorlogik-definitions)
+  @@CLI@@ prepare-definition <file.bin> --maps <maps.json> --made "how" [--author name] [-o out.mldef.json]
+  @@CLI@@ prepare-definition <file.bin> --def <yours.xdf> --source S --confidence C --made "how" [-o ...]
+                                           a .mldef.json for that read, checked against it, and the link to share it.
+                                           Sources: found-in-file, stock-vs-tuned, code-analysis, own-logging,
+                                           own-definition, other. Confidence: high, medium, low. Never share the read.
+  @@CLI@@ check-definition <x.mldef.json> [file.bin]
+                                           check a community definition, and whether it fits a read
+  Open a .mldef.json like any definition, with --def.
+
   @@CLI@@ mcp                                run as an MCP server (stdio) for Claude Desktop
   Add --json to any command for machine-readable output.`;
 
@@ -77,9 +87,9 @@ interface Args { pos: string[]; flags: Record<string, string | true> }
 function parse(argv: string[]): Args {
   const pos: string[] = [], flags: Record<string, string | true> = {};
   // @@if me7@@
-  const takesValue = new Set(["o", "out", "port", "baud", "seconds", "sps", "ecu", "me7info", "scale", "add", "set", "def", "file"]);
+  const takesValue = new Set(["o", "out", "port", "baud", "seconds", "sps", "ecu", "me7info", "scale", "add", "set", "def", "file", "maps", "source", "confidence", "made", "author"]);
   // @@else@@
-  const takesValue = new Set(["o", "out", "port", "scale", "add", "set", "def", "file"]);
+  const takesValue = new Set(["o", "out", "port", "scale", "add", "set", "def", "file", "maps", "source", "confidence", "made", "author"]);
   // @@end@@
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -127,13 +137,13 @@ async function main(argv: string[]): Promise<number> {
       // @@if me7@@
       const miss = r.maps.missing.map(x => `    ${x.n.padEnd(10)} ${x.why}`);
       out(r, [`${path.basename(r.file)}`, `  Part number  ${r.partNumber || "not found"}`, `  Software     ${r.software || "not found"}`, `  Maps         ${r.maps.found}${r.maps.source === "auto" ? ` found automatically (${r.maps.auto.length})` : r.maps.source === "imported" ? " from " + r.maps.definition : " (checked)"}`,
-        `  ${r.note}`, ...(miss.length ? ["  Left out:", ...miss] : [])].join("\n"));
+        `  ${r.note}`, ...(r.community ? [`  ${r.community}`] : []), ...(miss.length ? ["  Left out:", ...miss] : [])].join("\n"));
       // @@else@@
       out(r, [`${path.basename(r.file)} (${r.sizeKB} KB)`, `  Part number  ${r.partNumber || "not found"}`, `  Hardware     ${r.hardware || "not found"}`,
         `  Software     ${r.software || "not found"}${r.softwareFrom === "next to the hardware number" ? "  (next to the hardware number)" : ""}`,
         ...(r.ecu !== undefined ? [`  ECU          ${r.ecu ? r.ecu + (r.dataset ? "  (" + r.dataset + ")" : "") : "not found"}`] : []),
         `  Maps         ${r.maps.definition ? `${r.maps.named} from ${r.maps.definition}, plus ${r.maps.found} found in the file` : r.maps.found ? `${r.maps.found} found in the file (${r.maps.foundMaps} maps, ${r.maps.foundCurves} curves), raw values` : "none found: give the definition for this software with --def"}`, `  ${r.note}`,
-        ...(r.warning ? [`  Warning: ${r.warning}`] : [])].join("\n"));
+        ...("community" in r && r.community ? [`  ${r.community}`] : []), ...(r.warning ? [`  Warning: ${r.warning}`] : [])].join("\n"));
       // @@end@@
       return 0;
     }
@@ -249,6 +259,27 @@ async function main(argv: string[]): Promise<number> {
       const r = await ops.makeEcuDef(bin, o, str(flags.me7info));
       out(r, `Wrote ${r.output}${r.log ? "\n" + r.log : ""}`);
     // @@end@@
+      return 0;
+    }
+    case "prepare-definition": {
+      const mapsFile = str(flags.maps);
+      let maps: ops.PrepareInput["maps"];
+      if (mapsFile) {
+        try { maps = JSON.parse(readFileSync(mapsFile, "utf8")); } catch (e) { throw new Error(`Couldn't read ${mapsFile} as JSON: ${(e as Error).message}`); }
+        if (!Array.isArray(maps)) maps = (maps as unknown as { maps?: ops.PrepareInput["maps"] }).maps;
+      }
+      const r = await ops.prepareDefinition({ file: need(rest[0], "the .bin file"), output: str(flags.o) ?? str(flags.out), maps, definition: str(flags.def),
+        source: str(flags.source) as ops.PrepareInput["source"], confidence: str(flags.confidence) as ops.PrepareInput["confidence"], made: str(flags.made) ?? "", author: str(flags.author) });
+      out(r, [`Wrote ${r.output}`, `  ${r.family} · software ${r.software || "not found"} · ${r.maps} maps${r.skipped.length ? ` (${r.skipped.length} skipped: ${r.skipped.slice(0, 5).map(x => `${x.n} ${x.why}`).join("; ")})` : ""}`,
+        `  Share it: ${r.share}`, `  ${r.next}`].join("\n"));
+      return 0;
+    }
+    case "check-definition": {
+      const r = await ops.checkDefinition(need(rest[0], "the .mldef.json file"), rest[1]);
+      out(r, [`${path.basename(r.file)}: a ${r.family} community definition, OK`, `  Made on      ${r.read.partNumber || "?"} · software ${r.read.software || "?"} · ${r.read.size} bytes`,
+        `  By           ${r.author || "not given"}`, `  How          ${r.made || "not given"}`, `  Maps         ${r.maps}${r.skipped.length ? ` (${r.skipped.length} skipped)` : ""}`,
+        ...(r.withoutSourceNote.length ? [`  No source given for: ${r.withoutSourceNote.slice(0, 10).join(", ")}`] : []),
+        ...(r.warning ? [`  ${r.warning}`] : []), `  Share it: ${r.share}`].join("\n"));
       return 0;
     }
     case "ports": {

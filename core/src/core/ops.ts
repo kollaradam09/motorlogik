@@ -14,14 +14,15 @@ import { readFileSync, writeFileSync } from "node:fs";
 // @@end@@
 import * as path from "node:path";
 // @@if me7@@
-import { allMaps, binInfo, builtinCatalog, byteDiff, categories, compare, detectCatalog, importedCatalog, mapCells, mapIn, readBin, readMap, writeCells, BinInfo, Catalog, CellEdit, MapDef, KNOWN_SW } from "./maps.js";
+import { allMaps, binInfo, builtinCatalog, byteDiff, categories, communityWarning, compare, detectCatalog, importedCatalog, mapCells, mapIn, readBin, readMap, writeCells, BinInfo, Catalog, CellEdit, MapDef, KNOWN_SW } from "./maps.js";
 import { convertDefinition, me7infoHits } from "./tools.js";
 import { readLog, summarize } from "./logs.js";
 import { curveFrom, matching, maxReadable, range, readsAt, routineFound, scalingFor, scalingNow, sensors, writeScaling } from "./sensor.js";
 // @@else@@
-import { binInfo, identWarnings, byteDiff, compare, foundCatalog, importedCatalog, mapCells, mapIn, readBin, readMap, withFound, writeCells, BinInfo, Catalog, CellEdit, MapDef } from "./maps.js";
+import { binInfo, communityWarning, identWarnings, byteDiff, compare, foundCatalog, importedCatalog, mapCells, mapIn, readBin, readMap, withFound, writeCells, BinInfo, Catalog, CellEdit, MapDef } from "./maps.js";
 import { convertDefinition } from "./tools.js";
 // @@end@@
+import { EXT, FAMILY, STANDARD, fileName, modelFromPlain, parseSubmission, sha256, shareUrl, MapNote, PlainMap, Source, Confidence, SOURCES, CONFIDENCE } from "./community.js";
 import { EcuSession } from "../kline/session.js";
 import { listPorts } from "../kline/serial.js";
 import { explain, Op } from "../kline/errors.js";
@@ -76,6 +77,7 @@ export async function info(file: string, def?: string) {
     file: path.resolve(file), ...i,
     maps: { source: cat.kind, found: cat.maps.length, auto: cat.maps.filter(m => m.auto).map(m => m.n), missing: cat.missing, ...(cat.from ? { definition: cat.from } : {}), ...(cat.skipped?.length ? { skipped: cat.skipped.length } : {}) },
     note: source(cat, i),
+    ...(cat.community ? { community: communityWarning(cat, i.software) } : {}),
   };
   // @@else@@
   const b = readBin(file), i = binInfo(b);
@@ -89,7 +91,8 @@ export async function info(file: string, def?: string) {
   }
   return { ...base, needsDefinition: false,
     maps: { source: "definition", definition: cat.from, named, found: cat.found, foundMaps: two, foundCurves: cat.found - two, skipped: cat.skipped.length },
-    note: `${idNote(i)}. Maps from the definition ${cat.from}: ${named}${cat.skipped.length ? `; ${cat.skipped.length} entries skipped (formulas, 32-bit or floating-point values, or outside the file)` : ""}. Plus ${cat.found} maps found in the file that the definition doesn't list (raw values). Check the definition is for this exact software before editing.` };
+    note: `${idNote(i)}. Maps from the definition ${cat.from}: ${named}${cat.skipped.length ? `; ${cat.skipped.length} entries skipped (formulas, 32-bit or floating-point values, or outside the file)` : ""}. Plus ${cat.found} maps found in the file that the definition doesn't list (raw values). Check the definition is for this exact software before editing.`,
+    ...(cat.community ? { community: communityWarning(cat, i.software) } : {}) };
   // @@end@@
 }
 
@@ -127,10 +130,10 @@ export async function getMap(file: string, name: string, def: string | undefined
 // @@end@@
   const { b, i, cat } = await open(file, def), m = mapIn(cat, name);
   // @@if me7@@
-  return { software: i.software, source: cat.kind, ...caution(m), ...readMap(b, m) };
+  return { software: i.software, source: cat.kind, ...caution(m), ...(m.community ? { community: m.community, communityWarning: communityWarning(cat, i.software) } : {}), ...readMap(b, m) };
   // @@else@@
   const w = identWarnings(i);
-  return { software: i.software, definition: cat.from, ...(m.found ? { found: true, foundNote: FOUND_NOTE } : {}), ...(w.length ? { warning: w.join(" ") } : {}), ...readMap(b, m) };
+  return { software: i.software, definition: cat.from, ...(m.found ? { found: true, foundNote: FOUND_NOTE } : {}), ...(m.community ? { community: m.community, communityWarning: communityWarning(cat, i.software) } : {}), ...(w.length ? { warning: w.join(" ") } : {}), ...readMap(b, m) };
   // @@end@@
 }
 
@@ -282,4 +285,64 @@ export async function withEcu<T>(port: string, op: Op, fn: (s: EcuSession) => Pr
   } finally {
     await s.disconnect().catch(() => {});
   }
+}
+
+/* ---------- community definitions (community.ts) ---------- */
+export interface PrepareInput { file: string; output?: string; maps?: PlainMap[]; definition?: string; source?: Source; confidence?: Confidence; author?: string; made?: string }
+/** A motorlogik-definition/1 file for one read: from plain map descriptions (written by a person or an
+ *  AI) or from a definition file the user has, checked against the read by xdfkit and by @@NAME@@. */
+export async function prepareDefinition(o: PrepareInput) {
+  const b = readBin(o.file), i = binInfo(b), id = i as unknown as Record<string, string>;
+  if (!o.made || o.made.trim().length < 10) throw new Error("Say how the definition was made (made): for example \"maps found by Motorlogik, named by comparing stock with a Stage 1 file\".");
+  let model: Record<string, unknown>, notes: MapNote[];
+  if (o.maps?.length) ({ model, notes } = modelFromPlain(o.maps, b.length));
+  else if (o.definition) {
+    if (!o.source || !SOURCES.includes(o.source)) throw new Error(`With a definition file, say where its maps came from (source: ${SOURCES.join(", ")}).`);
+    if (!o.confidence || !CONFIDENCE.includes(o.confidence)) throw new Error("With a definition file, say how sure you are (confidence: high, medium or low).");
+    model = await convertDefinition(readFileSync(o.definition), path.basename(o.definition), b) as Record<string, unknown>;
+    delete model.stamp; delete model.provenance;
+    notes = (model.objects as { id?: string; key?: string }[]).map(x => ({ name: String(x.id || x.key), source: o.source!, confidence: o.confidence! }));
+  } else throw new Error("Give maps (plain map descriptions) or a definition file.");
+  // xdfkit reads it back against the read: the same check every definition gets when it's opened.
+  const checked = await convertDefinition(new TextEncoder().encode(JSON.stringify(model)), "definition.json", b) as Record<string, unknown>;
+  const sub = {
+    standard: STANDARD, family: FAMILY,
+    read: { partNumber: i.partNumber || "", hardware: id.hardware || "", software: i.software || "", size: b.length, sha256: sha256(b) },
+    author: (o.author || "").trim(), made: o.made.trim(), maps: notes, definition: model,
+  };
+  // @@if me7@@
+  const cat = importedCatalog({ ...checked, motorlogik: { ...sub, sameRead: true } }, "check");
+  // @@else@@
+  const cat = importedCatalog({ ...checked, motorlogik: { ...sub, sameRead: true } }, "check", b.length);
+  // @@end@@
+  const out = path.resolve(o.output || path.join(path.dirname(path.resolve(o.file)), fileName(sub)));
+  if (!out.toLowerCase().endsWith(EXT)) throw new Error(`The output must end in ${EXT}.`);
+  if (path.resolve(o.file) === out) throw new Error("The output can't be the read itself.");
+  writeFileSync(out, JSON.stringify(sub, null, 2) + "\n");
+  return {
+    output: out, family: FAMILY, software: sub.read.software, partNumber: sub.read.partNumber, maps: cat.maps.length, skipped: cat.skipped ?? [],
+    share: shareUrl(sub),
+    next: `Check it with "@@CLI@@ check-definition", then share it: open the share link, paste or attach ${path.basename(out)}, and send. Never attach the read itself.`,
+  };
+}
+
+/** Checks a motorlogik-definition/1 file, and with a read, whether it fits that read. */
+export async function checkDefinition(def: string, file?: string) {
+  const sub = parseSubmission(readFileSync(def), path.basename(def));
+  const b = file ? readBin(file) : undefined;
+  const model = await convertDefinition(readFileSync(def), path.basename(def), b) as Record<string, unknown>;
+  // @@if me7@@
+  const cat = importedCatalog(model, path.basename(def));
+  // @@else@@
+  const cat = importedCatalog(model, path.basename(def), b?.length ?? sub.read.size);
+  // @@end@@
+  const i = b ? binInfo(b) : null;
+  const named = new Set(sub.maps.map(m => m.name.toLowerCase()));
+  const noNote = cat.maps.filter(m => !named.has(m.n.toLowerCase())).map(m => m.n);
+  return {
+    file: path.resolve(def), family: sub.family, read: sub.read, author: sub.author, made: sub.made,
+    maps: cat.maps.length, skipped: cat.skipped ?? [], withoutSourceNote: noNote,
+    ...(i ? { readSoftware: i.software, sameRead: sha256(b!) === sub.read.sha256, warning: communityWarning(cat, i.software) } : {}),
+    share: shareUrl(sub),
+  };
 }

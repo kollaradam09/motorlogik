@@ -15,6 +15,7 @@ import { execFile } from "node:child_process";
 import { existsSync, promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { isSubmissionName, parseSubmission, sha256 } from "./community.js";
 
 // @@if me7@@
 /** Where a bundled tool is: next to the app when installed, in resources/tools when run from the repo. */
@@ -92,6 +93,15 @@ export async function convertDefinition(def: Uint8Array, name: string, image?: U
   const exe = toolPath();
   // @@end@@
   if (!exe) throw new Error("xdfkit isn't installed with @@NAME@@.");
+  // A community definition (motorlogik-definition/1): its card says which read it was made on;
+  // the definition inside is an xdfkit model, checked by xdfkit like any other.
+  if (isSubmissionName(name)) {
+    const sub = parseSubmission(def, name);
+    const { definition, ...card } = sub;
+    const model = await convertDefinition(new TextEncoder().encode(JSON.stringify(definition)), name.replace(/\.mldef\.json$/i, ".json"), image) as Record<string, unknown>;
+    const sameRead = image ? sha256(image) === card.read.sha256 : null;
+    return { ...model, motorlogik: { ...card, sameRead } };
+  }
   const ext = (name.match(DEF_EXT) || [""])[0].toLowerCase();
   if (!ext) throw new Error(`${name} isn't a definition @@NAME@@ can read: use an XDF, WinOLS KP or CSV, A2L or DAMOS file.`);
   return inTemp(async dir => {

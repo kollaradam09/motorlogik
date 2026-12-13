@@ -11,6 +11,7 @@
 
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
+import { COMMUNITY_ADVICE } from "./community.js";
 
 // @@if me7@@
 export const SIZE = 0x100000;
@@ -39,6 +40,8 @@ export interface MapDef {
   // @@end@@
   /** Set when the map came from a definition file the user gave. */
   imported?: boolean;
+  /** Set when that definition is a community one (motorlogik-definition/1): nobody has checked it. */
+  community?: { source: string; confidence: string; note?: string };
   /** 16-bit values stored most significant byte first (EDC16, MED9: PowerPC). */
   be?: boolean;
 // @@if me7@@
@@ -76,7 +79,7 @@ export function findMap(name: string): MapDef {
 // addresses; otherwise ui/parts/me7detect.js searches the file and keeps only maps two independent
 // checks agree on. The page uses the same detector.
 export interface Missing { n: string; why: string }
-export interface Catalog { kind: "verified" | "imported" | "auto"; maps: MapDef[]; missing: Missing[]; from?: string; skipped?: Missing[]; me7info?: boolean }
+export interface Catalog { kind: "verified" | "imported" | "auto"; maps: MapDef[]; missing: Missing[]; from?: string; skipped?: Missing[]; me7info?: boolean; community?: CommunityInfo }
 type Hits = Record<string, { d: number; x: number | null; y: number | null }>;
 interface Detector {
   me7Detect(T: Uint8Array, maps: MapDef[], sigs: unknown, opts: { me7info?: Hits | null }): { maps: MapDef[]; missing: Missing[] };
@@ -127,7 +130,7 @@ export function importedCatalog(model: unknown, from: string): Catalog {
   const r = det().me7FromModel(model, allMaps());
   const ok = r.maps.filter(fits);
   if (!ok.length) throw new Error(`${from} has no maps @@NAME@@ can show inside a 1 MB file.`);
-  return { kind: "imported", maps: ok, missing: [], from, skipped: [...r.skipped, ...r.maps.filter(m => !fits(m)).map(m => ({ n: m.n, why: "outside the file" }))] };
+  return asCommunity(model, { kind: "imported", maps: ok, missing: [], from, skipped: [...r.skipped, ...r.maps.filter(m => !fits(m)).map(m => ({ n: m.n, why: "outside the file" }))] });
 // @@else@@
 export function binInfo(b: Uint8Array): BinInfo {
   return { size: b.length, ...ident().ecuIdent(b) };
@@ -142,7 +145,7 @@ export function readBin(file: string): Uint8Array {
 
 /* ---------- which maps a file has: only from a definition ---------- */
 export interface Missing { n: string; why: string }
-export interface Catalog { kind: "imported" | "found"; maps: MapDef[]; missing: Missing[]; from: string; skipped: Missing[]; found: number }
+export interface Catalog { kind: "imported" | "found"; maps: MapDef[]; missing: Missing[]; from: string; skipped: Missing[]; found: number; community?: CommunityInfo }
 interface DefModel { fromModel(model: unknown): { maps: MapDef[]; skipped: Missing[] } }
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const defModel = () => require(path.join(__dirname, "defmodel.js")) as DefModel;
@@ -170,9 +173,32 @@ export function importedCatalog(model: unknown, from: string, size?: number): Ca
   const r = defModel().fromModel(model);
   const ok = size ? r.maps.filter(m => fits(m, size)) : r.maps;
   if (!ok.length) throw new Error(`${from} has no maps @@NAME@@ can show${size ? ` inside a ${Math.round(size / 1024)} KB file` : ""}.`);
-  return { kind: "imported", maps: ok, missing: [], from, found: 0, skipped: [...r.skipped, ...r.maps.filter(m => !ok.includes(m)).map(m => ({ n: m.n, why: "outside the file" }))] };
+  return asCommunity(model, { kind: "imported", maps: ok, missing: [], from, found: 0, skipped: [...r.skipped, ...r.maps.filter(m => !ok.includes(m)).map(m => ({ n: m.n, why: "outside the file" }))] });
 // @@end@@
 }
+/* ---------- community definitions (community.ts): shown, never trusted as checked ---------- */
+export interface CommunityInfo { software: string; partNumber: string; author: string; made: string; sameRead: boolean | null }
+function asCommunity(model: unknown, cat: Catalog): Catalog {
+  const ml = (model as { motorlogik?: { read: { software: string; partNumber: string }; author: string; made: string; sameRead: boolean | null; maps: { name: string; source: string; confidence: string; note?: string }[] } }).motorlogik;
+  if (!ml) return cat;
+  const notes = new Map(ml.maps.map(n => [n.name.toLowerCase(), n]));
+  for (const m of cat.maps) {
+    const n = notes.get(m.n.toLowerCase());
+    m.community = { source: n?.source || "not given", confidence: n?.confidence || "not given", ...(n?.note ? { note: n.note } : {}) };
+    m.h = COMMUNITY_ADVICE;
+  }
+  return { ...cat, from: `${cat.from} (community, not checked)`, community: { software: ml.read.software, partNumber: ml.read.partNumber, author: ml.author, made: ml.made, sameRead: ml.sameRead } };
+}
+/** What to tell the user about a community definition opened on a read. */
+export function communityWarning(cat: Catalog, software: string): string {
+  const c = cat.community;
+  if (!c) return "";
+  const base = `${cat.from} is a community definition${c.author ? ` by ${c.author}` : ""}: nobody has checked it.`;
+  if (c.sameRead) return `${base} It was made on this exact read.`;
+  if (c.software && software && c.software !== software) return `${base} It was made for software ${c.software}, but this read is ${software}: the maps are probably in other places. Don't use it on this read.`;
+  return `${base} It was made on another read${c.software ? ` of software ${c.software}` : ""}: compare its maps with this read before trusting them.`;
+}
+
 /** A map of this file by name, or why it isn't there. */
 export function mapIn(cat: Catalog, name: string): MapDef {
   const m = cat.maps.find(x => x.n.toLowerCase() === name.toLowerCase());
@@ -265,6 +291,20 @@ export function decimals(f: number, maxabs: number): number {
 export interface MapData {
   name: string; title: string; description: string; advice: string; category: string; unit: string; address: string;
   rows: number; cols: number; x: ReturnType<typeof axis>; y: ReturnType<typeof axis>; values: number[][]; decimals: number;
+  /** How the map and its axes are stored: what a definition for it has to say (community.ts). */
+  storage: Storage;
+}
+interface Stored { address: string; bits: number; endian?: "little" | "big"; signed: boolean; factor: number; offset: number }
+interface Storage extends Stored { x?: Stored; y?: Stored }
+const stored = (a: number, w: number, be: boolean | undefined, s: boolean | undefined, f: number, o: number): Stored =>
+  ({ address: "0x" + a.toString(16).toUpperCase(), bits: w * 8, ...(w === 2 ? { endian: be ? "big" as const : "little" as const } : {}), signed: !!s, factor: f, offset: o });
+function storage(m: MapDef): Storage {
+  const st: Storage = stored(m.a, m.w, m.be, m.s, m.f, m.o);
+  for (const k of ["x", "y"] as const) {
+    const ax = m[k] as (AxisDef & { be?: boolean; s?: boolean; steps?: boolean }) | undefined;
+    if (ax && ax.a != null && !ax.steps) st[k] = stored(ax.a, ax.w, ax.be, ax.s, ax.f, ax.o);
+  }
+  return st;
 }
 export function readMap(buf: Uint8Array, m: MapDef): MapData {
   const values: number[][] = [];
@@ -278,6 +318,7 @@ export function readMap(buf: Uint8Array, m: MapDef): MapData {
   return {
     name: m.n, title: m.p, description: m.d, advice: m.h, category: m.c, unit: m.u, address: "0x" + m.a.toString(16).toUpperCase(),
     rows: m.ny, cols: m.nx, x: axis(buf, m, "x"), y: axis(buf, m, "y"), values: values.map(r => r.map(v => +v.toFixed(d))), decimals: d,
+    storage: storage(m),
   };
 }
 
