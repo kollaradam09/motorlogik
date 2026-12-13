@@ -4,9 +4,23 @@
     "public": ".site",
     "cleanUrls": true,
     "trailingSlash": true,
+    "redirects": [
+      {
+        "regex": "^/app/([a-z0-9]+)(/.*)?$",
+        "destination": "/#:1",
+        "type": 301
+      }
+    ],
     "headers": [
-      { "source": "img/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
-      { "source": "app/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=600" }] }
+      {
+        "source": "img/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=604800"
+          }
+        ]
+      }
     ]
   }
 }

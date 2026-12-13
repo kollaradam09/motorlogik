@@ -8,7 +8,7 @@
     "fonts": "node core/scripts/fetch-fonts.mjs",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "site": "pnpm build && node core/scripts/build-site.mjs",
+    "site": "node core/scripts/build-site.mjs",
     "deploy": "node core/scripts/build-site.mjs && firebase deploy --only hosting:me7-ai"
   }
 }
