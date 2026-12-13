@@ -215,7 +215,7 @@ footer a{color:var(--ink)}
     <div class="row">
      <a class="btn fill" href="#download"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
     </div>
-    <p class="fine">Version 0.1.5, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0).</p>
+    <p class="fine">Version 0.1.6, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0).</p>
     <p class="testnote"><b>Still being tested.</b> Reading the ECU and the files you flash are not proven yet. Use them at your own risk, on a bench ECU first. <a href="#download">Read before you download</a></p>
     <a class="kbadge" href="#ai"><span>AI through</span><img src="/img/kado-mark.png" width="160" height="150" alt=""><img src="/img/kado-wordmark.png" width="300" height="68" alt="KADO"><span class="kfree">free with Gemini</span></a>
    </div>
@@ -380,6 +380,13 @@ grok mcp add motorlogik-me7 -- cmd /c motorlogik-me7 mcp</code></pre>
  <div class="wrap">
   <h2>Release notes</h2>
   <div class="notes">
+   <article class="panel"><h3>0.1.6 <span class="v">13 December 2026</span></h3>
+    <p class="muted">Test version: community definitions.</p>
+    <ul>
+     <li><b>Community definitions.</b> Open a shared <code>.mldef.json</code> like any definition. Its maps are marked <i>Community · not checked</i>, with where each came from and how sure its maker was, and the app warns when it was made for other software.</li>
+     <li><b>Share your own.</b> After importing a definition, <i>Share this definition</i> opens a GitHub form with your read's numbers filled in. With an AI, the <code>prepare_definition</code> MCP tool writes the file and checks every map against your read. <a href="https://github.com/pedrogbranco/motorlogik-definitions">Community definitions</a></li>
+    </ul>
+   </article>
    <article class="panel"><h3>0.1.5 <span class="v">12 December 2026</span></h3>
     <p class="muted">Test version: more ME7.5 software.</p>
     <ul>
@@ -408,13 +415,13 @@ grok mcp add motorlogik-me7 -- cmd /c motorlogik-me7 mcp</code></pre>
 <section class="band dl" id="download">
  <div class="wrap">
   <div>
-   <h2>Download Motorlogik ME7 0.1.5 <span class="testpill inv">Test version</span></h2>
+   <h2>Download Motorlogik ME7 0.1.6 <span class="testpill inv">Test version</span></h2>
    <p>ME7 AI is now Motorlogik ME7: the same app, as part of the <a href="/">Motorlogik</a> suite.</p>
    <p class="risk"><b>Use at your own risk.</b> ME7 AI is still being tested, especially reading the ECU and preparing files to flash. A wrong read or a wrong file can leave a car that won't start or damage an engine. Keep a full backup of your ECU made with a proven tool, try ME7 AI on a bench ECU first, and check every file before you flash it. It comes with no warranty.</p>
    <p>Free for Windows 10 and 11, 64-bit. About 130 MB. The installer isn't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway.</p>
-   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/motorlogik-releases/releases">all releases</a> · SHA-256 <code>b34ff8c8b673965844910b3030e34840fadc8152a7c3542a0d9f154755b3a0e7</code></p>
+   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/motorlogik-releases/releases">all releases</a> · SHA-256 <code>23a608117defae9ad4cc40a07a424399795f86697a6a5595a7f7f3c5af8ae4bd</code></p>
   </div>
-  <a class="btn" href="https://github.com/pedrogbranco/motorlogik-releases/releases/download/me7-v0.1.5/Motorlogik-ME7-Setup-0.1.5.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
+  <a class="btn" href="https://github.com/pedrogbranco/motorlogik-releases/releases/download/me7-v0.1.6/Motorlogik-ME7-Setup-0.1.6.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
  </div>
 </section>
 
