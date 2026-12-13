@@ -317,9 +317,9 @@ footer a{color:var(--ink)}
     <div><svg aria-hidden="true"><use href="#i-send"/></svg><p><b>Or any AI you like</b><span>Copy the map as text and paste it into Claude, ChatGPT or anything else.</span></p></div>
     <div><svg aria-hidden="true"><use href="#i-term"/></svg><p><b>Claude Desktop and the command line</b><span>ME7 AI runs as an MCP server, so Claude can read maps, compare files, write edited copies, summarise logs and talk to the ECU. The same tools work from a terminal:</span></p></div>
    </div>
-<pre><code>me7ai map tune.bin KFZW
-me7ai diff stock.ori tune.bin
-me7ai ecu dtc --port COM3</code></pre>
+<pre><code>motorlogik-me7 map tune.bin KFZW
+motorlogik-me7 diff stock.ori tune.bin
+motorlogik-me7 ecu dtc --port COM3</code></pre>
   </div>
   <div class="frame"><img src="/img/ask-ai.webp" width="746" height="1350" loading="lazy" alt="The Ask AI panel: engine notes, the question 'Can I add timing above 4000 rpm?' and a formatted answer with steps to follow."></div>
  </div>
@@ -335,18 +335,18 @@ me7ai ecu dtc --port COM3</code></pre>
 <pre><code>Using me7-ai, compare C:\Tunes\stock.bin with C:\Tunes\stage1.bin
 and explain what the boost changes do.</code></pre></div>
    <div class="panel"><h3>AI agents in a terminal</h3>
-    <p class="muted">Claude Code, Gemini CLI, Codex, Grok Build and other agents that run commands can use the <code>me7ai</code> command the installer adds. Open the agent in the folder with your files and tell it:</p>
-<pre><code>Run "me7ai help" to see what it does, then run
-"me7ai info stage1.bin" and "me7ai diff stock.bin stage1.bin"
+    <p class="muted">Claude Code, Gemini CLI, Codex, Grok Build and other agents that run commands can use the <code>motorlogik-me7</code> command the installer adds. Open the agent in the folder with your files and tell it:</p>
+<pre><code>Run "motorlogik-me7 help" to see what it does, then run
+"motorlogik-me7 info stage1.bin" and "motorlogik-me7 diff stock.bin stage1.bin"
 and tell me what changed. Never flash anything.</code></pre>
-    <p class="muted">Or add ME7 AI as a local (stdio) MCP server: the command is <code>cmd</code> with the arguments <code>/c me7ai mcp</code>. For example:</p>
-<pre><code>claude mcp add me7-ai -- cmd /c me7ai mcp
-grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
+    <p class="muted">Or add ME7 AI as a local (stdio) MCP server: the command is <code>cmd</code> with the arguments <code>/c motorlogik-me7 mcp</code>. For example:</p>
+<pre><code>claude mcp add motorlogik-me7 -- cmd /c motorlogik-me7 mcp
+grok mcp add motorlogik-me7 -- cmd /c motorlogik-me7 mcp</code></pre>
     <p class="muted" style="font-size:15px">Gemini CLI and the ChatGPT desktop app add local servers in their own MCP settings, with the same command and arguments. Check your tool's MCP documentation: these change often.</p></div>
    <div class="panel"><h3>Grok, ChatGPT, Gemini or any chat</h3>
     <p class="muted">Chat apps on the web can't open files on your computer, so give them the map as text.</p>
     <ol><li>In ME7 AI pick the map and press <b>Copy map for AI</b>: you get the map with its axes and units, what it does, the compare values, your logged samples on it and your engine notes, as text.</li><li>Paste it into the chat with your question and your car's details.</li></ol>
-    <p class="muted">From a terminal, <code>me7ai map stage1.bin KFZW</code> prints the same table.</p>
+    <p class="muted">From a terminal, <code>motorlogik-me7 map stage1.bin KFZW</code> prints the same table.</p>
     <p class="muted">Inside ME7 AI, Ask AI does this for you through KADO, free with Gemini.</p></div>
   </div>
   <p class="warn" style="margin-top:16px">An AI can be wrong with great confidence. Treat its answer as a second opinion: check it against your logs, change one thing at a time, and never flash a file you haven't compared with your original.</p>
@@ -358,7 +358,7 @@ grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
   <div class="panel">
    <h3>What you need</h3>
    <ul class="need">
-    <li><b>Computer</b><span>Windows 10 or 11, 64-bit. The installer adds Start-menu and desktop shortcuts and the <code>me7ai</code> command.</span></li>
+    <li><b>Computer</b><span>Windows 10 or 11, 64-bit. The installer adds Start-menu and desktop shortcuts and the <code>motorlogik-me7</code> command.</span></li>
     <li><b>Cable</b><span>A KKL (K-line) USB cable with an FTDI FT232R chip.</span></li>
     <li><b>ECU</b><span>Bosch ME7.5. Software 1037362999 and 1037360314 (8N0906018BH and 8N0906018J, 1.8T) are fully checked. Other ME7.5 software works with your own definition file, or with the maps ME7 AI can confirm by itself. Logging and diagnosis work on any ME7.5 with an .ecu file.</span></li>
     <li><b>Internet</b><span>Only for Ask AI, through KADO (free with Gemini). Everything else works offline, in the garage.</span></li>
@@ -386,7 +386,7 @@ grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
      <li><b>More ME7.5 software.</b> Import a definition (XDF, WinOLS KP or CSV, A2L, DAMOS), read by the bundled xdfkit 0.1.7. ME7 AI remembers it for that software version.</li>
      <li><b>Automatic map search</b> for software without a definition. A map shows only where two independent checks agree, marked <i>auto</i>; the rest are hidden with the reason, and you're told when a file can't be opened safely.</li>
      <li>Mods that need a map ME7 AI couldn't confirm are switched off for that file, with the reason.</li>
-     <li>The command line and the MCP server use the same search. <code>me7ai info</code> lists the maps found and the ones left out; <code>--def</code> uses your definition.</li>
+     <li>The command line and the MCP server use the same search. <code>motorlogik-me7 info</code> lists the maps found and the ones left out; <code>--def</code> uses your definition.</li>
      <li>Built-in maps for 1037362999: corrected the data size of KFDPVL, KMLTESG, DLDUVES, KISRM, PSSOLNGRD, PSSOLPF and CIDSHKM2, the sign of KFLDRL, KFDLBTS and the PSSOL values, and added the stored axes of TVUB, TLDOBAN, KFPRG and KFURL.</li>
      <li>Engine notes for Ask AI start empty, for you to describe your car.</li>
     </ul></article>
@@ -398,7 +398,7 @@ grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
      <li><b>Flash:</b> full reads over the K-line, ported from NefMoto's ME7 ECU Flasher; checksums with ME7Sum. In testing.</li>
      <li><b>Diagnose:</b> identification, fault codes and measuring blocks, plus a simulated ECU to try things safely.</li>
      <li><b>Ask AI</b> through KADO, free with Gemini.</li>
-     <li><b>Command line and MCP server</b> (<code>me7ai</code>) for Claude Desktop and other AI tools.</li>
+     <li><b>Command line and MCP server</b> (<code>motorlogik-me7</code>) for Claude Desktop and other AI tools.</li>
      <li>Ships ME7Sum, me7info and me7logger, so nothing needs setting up.</li>
     </ul></article>
   </div>
@@ -408,12 +408,13 @@ grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
 <section class="band dl" id="download">
  <div class="wrap">
   <div>
-   <h2>Download ME7 AI 0.1.5 <span class="testpill inv">Test version</span></h2>
+   <h2>Download Motorlogik ME7 0.1.5 <span class="testpill inv">Test version</span></h2>
+   <p>ME7 AI is now Motorlogik ME7: the same app, as part of the <a href="/">Motorlogik</a> suite.</p>
    <p class="risk"><b>Use at your own risk.</b> ME7 AI is still being tested, especially reading the ECU and preparing files to flash. A wrong read or a wrong file can leave a car that won't start or damage an engine. Keep a full backup of your ECU made with a proven tool, try ME7 AI on a bench ECU first, and check every file before you flash it. It comes with no warranty.</p>
    <p>Free for Windows 10 and 11, 64-bit. About 130 MB. The installer isn't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway.</p>
-   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/me7-ai-releases/releases">all releases</a> · SHA-256 <code>71e28a49a7a72b3ebcea7bf9f1a62bf4c66cebd7493421925bb527c397a43b16</code></p>
+   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/motorlogik-releases/releases">all releases</a> · SHA-256 <code>b34ff8c8b673965844910b3030e34840fadc8152a7c3542a0d9f154755b3a0e7</code></p>
   </div>
-  <a class="btn" href="https://github.com/pedrogbranco/me7-ai-releases/releases/download/v0.1.5/ME7-AI-Setup-0.1.5.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
+  <a class="btn" href="https://github.com/pedrogbranco/motorlogik-releases/releases/download/me7-v0.1.5/Motorlogik-ME7-Setup-0.1.5.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
  </div>
 </section>
 
