@@ -3,6 +3,6 @@
 /resources/bin/
 /resources/installer/
 
-# Firebase deploys of the site
-.firebase/
-site/*.exe
+
+
+

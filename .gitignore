@@ -27,3 +27,7 @@ __pycache__/
 
 # pnpm owns the lockfile (pnpm-lock.yaml at the top); npm must not add its own.
 package-lock.json
+
+# The built web site (core/scripts/build-site.mjs) and Firebase deploy state
+.site/
+.firebase/

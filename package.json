@@ -1,12 +1,14 @@
 {
   "name": "motorlogik",
   "private": true,
-  "description": "Motorlogik: map editors for Bosch engine computers in VAG and Porsche cars, one app per ECU family (ME7, EDC15, M3.8 and M5)",
+  "description": "Motorlogik: map editors for Bosch engine computers in VAG and Porsche cars, one app per ECU family (ME7, EDC15, M3.8 and M5, EDC16, MED9)",
   "license": "GPL-3.0-only",
   "author": "Pedro Branco",
   "scripts": {
     "fonts": "node core/scripts/fetch-fonts.mjs",
     "build": "pnpm -r build",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "site": "pnpm build && node core/scripts/build-site.mjs",
+    "deploy": "node core/scripts/build-site.mjs && firebase deploy --only hosting:me7-ai"
   }
 }

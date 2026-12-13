@@ -9,10 +9,10 @@
 <meta property="og:title" content="ME7 AI: tune Bosch ME7.5 on one screen">
 <meta property="og:description" content="Map editor, live logger, flash reader and diagnostics for Bosch ME7.5. Free for Windows.">
 <meta property="og:image" content="https://me7ai.pedrobranco.pt/img/tune.webp">
-<meta property="og:url" content="https://me7ai.pedrobranco.pt/">
-<link rel="canonical" href="https://me7ai.pedrobranco.pt/">
-<link rel="icon" href="img/favicon.png">
-<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta property="og:url" content="https://me7ai.pedrobranco.pt/me7/">
+<link rel="canonical" href="https://me7ai.pedrobranco.pt/me7/">
+<link rel="icon" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;1,700;1,900&family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap" rel="stylesheet">
@@ -47,6 +47,8 @@ nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,t
 nav .wrap{display:flex;align-items:center;gap:20px;min-height:64px;padding:0 max(5vw,16px);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;font-size:26px;text-decoration:none}
 .brand em{color:var(--red)}
+.suite{padding:6px 12px;border-radius:999px;box-shadow:inset 0 0 0 1.5px #4a4a52;text-decoration:none;color:var(--ink2);font:700 14px/1.2 "Titillium Web",sans-serif}.suite:hover{color:var(--ink)}
+@media(max-width:760px){.suite{display:none}}
 .links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .links a{padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--ink2);font-weight:600}
 .links a:hover{color:var(--ink);background:var(--s2)}
@@ -173,7 +175,7 @@ footer a{color:var(--ink)}
 
 <nav aria-label="Main">
  <div class="wrap">
-  <a class="brand" href="#top"><svg width="38" height="38" aria-hidden="true"><use href="#i-logo"/></svg><span>ME7 <em>AI</em></span></a>
+  <a class="suite" href="/" title="All Motorlogik tools">Motorlogik</a><a class="brand" href="#top"><svg width="38" height="38" aria-hidden="true"><use href="#i-logo"/></svg><span>ME7 <em>AI</em></span></a>
   <div class="links"><a href="#screens">Features</a><a href="#how">How it works</a><a href="#ai">AI</a><a href="#needs">What you need</a><a href="#notes">Release notes</a></div>
   <a class="btn fill nav-dl" href="#download"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download</a>
   <details class="mmenu" id="mmenu">
@@ -212,14 +214,14 @@ footer a{color:var(--ink)}
    <div class="cta">
     <div class="row">
      <a class="btn fill" href="#download"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
-     <a class="btn out" href="#screens">See what it does</a>
+     <a class="btn out" href="/app/me7/">Open in your browser</a>
     </div>
-    <p class="fine">Version 0.1.5, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0)</p>
+    <p class="fine">Version 0.1.5, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0). In a browser it edits the files you open and saves them as downloads; logging, flashing and diagnosis need the Windows app.</p>
     <p class="testnote"><b>Still being tested.</b> Reading the ECU and the files you flash are not proven yet. Use them at your own risk, on a bench ECU first. <a href="#download">Read before you download</a></p>
-    <a class="kbadge" href="#ai"><span>AI through</span><img src="img/kado-mark.png" width="160" height="150" alt=""><img src="img/kado-wordmark.png" width="300" height="68" alt="KADO"><span class="kfree">free with Gemini</span></a>
+    <a class="kbadge" href="#ai"><span>AI through</span><img src="/img/kado-mark.png" width="160" height="150" alt=""><img src="/img/kado-wordmark.png" width="300" height="68" alt="KADO"><span class="kfree">free with Gemini</span></a>
    </div>
   </div>
-  <figure class="shot" style="margin-bottom:0"><img src="img/tune.webp" width="2160" height="1350" alt="ME7 AI showing the KFZW ignition timing map as a red heat grid, with the map list on the left and notes on what the map does on the right."></figure>
+  <figure class="shot" style="margin-bottom:0"><img src="/img/tune.webp" width="2160" height="1350" alt="ME7 AI showing the KFZW ignition timing map as a red heat grid, with the map list on the left and notes on what the map does on the right."></figure>
  </div>
 </header>
 <div class="stripe" aria-hidden="true"></div>
@@ -275,7 +277,7 @@ footer a{color:var(--ink)}
 
 <section class="band" id="maps">
  <div class="wrap mapband">
-  <div class="frame"><img src="img/grid.webp" width="1048" height="851" loading="lazy" alt="Close-up of the KFZW grid: rpm down the side, load across the top, each cell coloured by its ignition angle."></div>
+  <div class="frame"><img src="/img/grid.webp" width="1048" height="851" loading="lazy" alt="Close-up of the KFZW grid: rpm down the side, load across the top, each cell coloured by its ignition angle."></div>
   <div>
    <h2>Every map, with what it does</h2>
    <p class="muted" style="margin-top:14px">Open your read (.bin or .ori, 1 MB) and the maps are already there, grouped the way a tuner thinks about them. Each one carries a short note on what it controls and how to change it safely. <a href="#how">How ME7 AI finds them</a></p>
@@ -308,11 +310,11 @@ footer a{color:var(--ink)}
 <section class="band ai" id="ai">
  <div class="wrap aigrid">
   <div>
-   <a class="kbadge" href="https://kado.bound.pt" style="margin-bottom:18px"><span>Powered by</span><img src="img/kado-mark.png" width="160" height="150" alt=""><img src="img/kado-wordmark.png" width="300" height="68" alt="KADO"></a>
+   <a class="kbadge" href="https://kado.bound.pt" style="margin-bottom:18px"><span>Powered by</span><img src="/img/kado-mark.png" width="160" height="150" alt=""><img src="/img/kado-wordmark.png" width="300" height="68" alt="KADO"></a>
    <h2>Ask about the map in front of you</h2>
    <p class="muted" style="margin-top:14px;font-size:19px">Press Ask AI on any map. ME7 AI sends the map, its axes, the compare values, your logged samples on it and your engine notes, so the answer is about your file rather than a generic forum reply.</p>
    <div class="points">
-    <div><img class="kmark" src="img/kado-mark.png" width="160" height="150" alt=""><p><b>Your own AI through KADO, free with Gemini</b><span>Sign in with KADO and ME7 AI asks your own Google Gemini account. Gemini's free tier covers questions like these, so it costs you nothing. You choose which models ME7 AI may use and can remove it at any time; ME7 AI never sees your API key.</span></p></div>
+    <div><img class="kmark" src="/img/kado-mark.png" width="160" height="150" alt=""><p><b>Your own AI through KADO, free with Gemini</b><span>Sign in with KADO and ME7 AI asks your own Google Gemini account. Gemini's free tier covers questions like these, so it costs you nothing. You choose which models ME7 AI may use and can remove it at any time; ME7 AI never sees your API key.</span></p></div>
     <div><svg aria-hidden="true"><use href="#i-send"/></svg><p><b>Or any AI you like</b><span>Copy the map as text and paste it into Claude, ChatGPT or anything else.</span></p></div>
     <div><svg aria-hidden="true"><use href="#i-term"/></svg><p><b>Claude Desktop and the command line</b><span>ME7 AI runs as an MCP server, so Claude can read maps, compare files, write edited copies, summarise logs and talk to the ECU. The same tools work from a terminal:</span></p></div>
    </div>
@@ -320,7 +322,7 @@ footer a{color:var(--ink)}
 me7ai diff stock.ori tune.bin
 me7ai ecu dtc --port COM3</code></pre>
   </div>
-  <div class="frame"><img src="img/ask-ai.webp" width="746" height="1350" loading="lazy" alt="The Ask AI panel: engine notes, the question 'Can I add timing above 4000 rpm?' and a formatted answer with steps to follow."></div>
+  <div class="frame"><img src="/img/ask-ai.webp" width="746" height="1350" loading="lazy" alt="The Ask AI panel: engine notes, the question 'Can I add timing above 4000 rpm?' and a formatted answer with steps to follow."></div>
  </div>
 </section>
 
@@ -370,7 +372,7 @@ grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
    <div class="tool"><b>ME7Sum</b><span class="v">1.3.2 · BSD</span><p>Checks and corrects ME7 checksums. By nyetlabs. <a href="https://github.com/nyetlabs/ME7Sum">Source</a></p></div>
    <div class="tool"><b>me7info and me7logger</b><span class="v">0.1.3 · GPL-3.0</span><p>Finds the variables in a bin and logs over the K-line. By nyetlabs. <a href="https://github.com/nyetlabs/me7-logger">Source</a></p></div>
    <div class="tool"><b>xdfkit</b><span class="v">0.1.7 · LGPL-3.0</span><p>Reads XDF, WinOLS KP and CSV, A2L and DAMOS definitions. By nyetlabs. <a href="https://github.com/nyetlabs/xdfkit">Source</a></p></div>
-   <div class="tool"><b class="kname"><img src="img/kado-mark.png" width="160" height="150" alt="">KADO</b><span class="v">optional · free with Gemini</span><p>Lets apps use your own AI account, with per-app permission you can revoke. <a href="https://kado.bound.pt">kado.bound.pt</a></p></div>
+   <div class="tool"><b class="kname"><img src="/img/kado-mark.png" width="160" height="150" alt="">KADO</b><span class="v">optional · free with Gemini</span><p>Lets apps use your own AI account, with per-app permission you can revoke. <a href="https://kado.bound.pt">kado.bound.pt</a></p></div>
   </div>
  </div>
 </section>
@@ -418,7 +420,7 @@ grok mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
 
 <footer>
  <div class="wrap">
-  <span>ME7 AI · made by Pedro Branco · <a href="https://bound.pt">bound.pt</a></span>
+  <span>ME7 AI, part of <a href="/">Motorlogik</a> · made by Pedro Branco · <a href="https://bound.pt">bound.pt</a></span>
   <span>Free software under the GNU GPL 3.0. Not affiliated with Bosch, Audi or Volkswagen.</span>
  </div>
 </footer>

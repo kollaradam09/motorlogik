@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motorlogik</title>
+<meta name="description" content="Motorlogik: free map editors for Bosch engine computers in VAG cars, one tool per ECU family: ME7, EDC15, M3.8, EDC16 and MED9. Use them in your browser or on Windows.">
+<meta property="og:title" content="Motorlogik: map editors for Bosch ECUs">
+<meta property="og:description" content="ME7, EDC15, M3.8, EDC16 and MED9. Open your read, see the maps, edit, compare and save. Free, in your browser or on Windows.">
+<meta property="og:image" content="https://me7ai.pedrobranco.pt/img/og-motorlogik.jpg">
+<meta property="og:url" content="https://me7ai.pedrobranco.pt/">
+<link rel="canonical" href="https://me7ai.pedrobranco.pt/">
+<link rel="icon" href="/img/mk-favicon.png">
+<link rel="apple-touch-icon" href="/img/mk-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;1,700;1,900&family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap" rel="stylesheet">
+<style>
+/* One page for the five tools. Same livery as the ME7 AI page (black bodywork, race stripe, Titillium italic),
+   but each tool keeps the colour it has in its own app: red ME7, blue EDC15, graphite M3.8, green EDC16, orange MED9. */
+:root{color-scheme:dark;--bg:#0a0a0b;--s1:#141416;--s2:#1b1b1e;--s3:#26262b;--ink:#f4f4f5;--ink2:#b4b4bb;--line:#2e2e34;
+ --me7:#ff2d20;--edc15:#4c8dff;--m38:#aeb6c2;--edc16:#6dd58c;--med9:#ffb870}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Roboto Flex",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3,.brand{font-family:"Titillium Web",system-ui,sans-serif;font-style:italic;font-weight:900;letter-spacing:-.02em;line-height:1.05;margin:0}
+h2{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
+h3{font-size:24px;font-weight:700}
+p{margin:0 0 12px}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--s3);padding:1px 6px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+.muted{color:var(--ink2)}
+.stripe{display:flex;height:10px}
+.stripe i{flex:1}
+.stripe i:nth-child(1){background:var(--me7)}.stripe i:nth-child(2){background:var(--edc15)}.stripe i:nth-child(3){background:var(--m38)}.stripe i:nth-child(4){background:var(--edc16)}.stripe i:nth-child(5){background:var(--med9)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font:700 16px/1 "Titillium Web",sans-serif;text-decoration:none;white-space:nowrap;transition:border-radius .18s,filter .18s}
+.btn:hover{filter:brightness(1.1)}.btn:active{border-radius:14px}
+.btn:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.fill{background:#fff;color:#0a0a0b}
+.out{box-shadow:inset 0 0 0 1.5px #4a4a52;color:var(--ink)}
+.off{box-shadow:inset 0 0 0 1.5px #34343a;color:#8a8a92;cursor:default;filter:none!important;border-radius:999px!important}
+.ico{width:20px;height:20px;flex:none}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;min-height:64px;padding:0 max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:12px;font-size:26px;text-decoration:none}
+.brand img{width:38px;height:38px;border-radius:10px}
+.links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.links a{padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--ink2);font-weight:600}
+.links a:hover{color:var(--ink);background:var(--s2)}
+.nav-cta{min-height:42px;padding:0 18px;font-size:15px}
+/* hero */
+.hero .top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.hero h1{font-size:clamp(56px,9vw,112px)}
+.lede{font-size:clamp(19px,2vw,22px);margin:16px 0 0;max-width:31em}
+.cta{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.cta .row{display:flex;gap:12px;flex-wrap:wrap}
+.fine{font-size:14px;color:var(--ink2);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chips a{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;background:var(--s2);font-weight:600;font-size:15px;text-decoration:none}
+.chips a:hover{background:var(--s3)}
+.chips a::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--c)}
+.mosaic{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:10px;margin-top:clamp(28px,4vw,48px)}
+.mosaic figure{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--s1);position:relative}
+.mosaic figure:first-child{grid-row:1/3}
+.mosaic img{width:100%;height:100%;object-fit:cover;object-position:top left;aspect-ratio:16/10}
+.mosaic figure:first-child img{aspect-ratio:auto}
+.mosaic figcaption{position:absolute;left:10px;bottom:10px;padding:3px 10px;border-radius:999px;background:rgb(10 10 11/.85);font:700 13px/1.5 "Titillium Web",sans-serif;display:flex;align-items:center;gap:6px}
+.mosaic figcaption::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+/* tools */
+.tools{background:var(--s1)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end;margin-bottom:36px}
+.head p{font-size:19px;margin:0}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px 40px;align-items:center;background:var(--s2);border-radius:28px;padding:clamp(20px,3vw,32px);margin-top:16px;border-top:6px solid var(--c)}
+.tool .name{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tool .name h3{font-size:clamp(28px,3.4vw,38px);font-weight:900}
+.tool .name h3 em{color:var(--c)}
+.tag{display:inline-block;padding:3px 11px;border-radius:999px;font:700 12px/1.5 "Roboto Flex",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.tag.test{background:#3a2a00;color:#ffd166;box-shadow:inset 0 0 0 1px #6b5000}
+.tag.new{background:var(--s3);color:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.tool .for{font-size:18px;margin:10px 0 14px}
+.facts{display:grid;gap:8px;margin:0 0 18px;padding:0;list-style:none;font-size:16px}
+.facts li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.facts li:last-child{border-bottom:0;padding-bottom:0}
+.facts b{font-weight:600;color:var(--ink2)}
+.tool .row{display:flex;gap:10px;flex-wrap:wrap}
+.tool .go{background:var(--c);color:#0a0a0b}
+.tool .pic{border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.tool .pic img{aspect-ratio:16/10;object-fit:cover;object-position:top left;width:100%}
+/* which one */
+.which{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.which div{background:var(--s1);border-radius:20px;padding:18px;border-left:5px solid var(--c)}
+.which b{display:block;font:900 italic 22px/1.1 "Titillium Web",sans-serif;margin-bottom:6px}
+.which span{color:var(--ink2);font-size:15px}
+/* how */
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--s1);border-radius:24px;padding:clamp(20px,2.6vw,28px)}
+.card h3{margin-bottom:10px}
+.card p{font-size:16px;color:var(--ink2)}
+.card ul{margin:0;padding-left:18px;color:var(--ink2);font-size:16px}
+.card li{margin:6px 0}.card li b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:1px}
+/* browser vs windows */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.yes{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:16px}
+.yes li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;color:var(--ink2)}
+.yes li::before{content:"✓";color:var(--edc16);font-weight:700}
+.yes li b{color:var(--ink);font-weight:600}
+pre{background:var(--s2);border-radius:12px;padding:14px 16px;overflow-x:auto;font:14px/1.5 ui-monospace,Consolas,monospace;margin:10px 0 0;color:#e8e8ec}
+.warn{padding:16px 18px;border-radius:16px;background:#2a0f0d;color:#ffd9d5;font-size:16px;margin:0}
+.warn b{color:#fff}
+.safe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+footer{padding:28px max(5vw,16px) 40px;color:var(--ink2);font-size:15px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:var(--ink)}
+@media(max-width:1080px){.which{grid-template-columns:repeat(3,minmax(0,1fr))}.how,.safe{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.hero .top,.head,.tool,.two{grid-template-columns:minmax(0,1fr)}.links{display:none}nav .nav-cta{margin-left:auto}
+ .mosaic{grid-template-columns:repeat(2,minmax(0,1fr))}.mosaic figure:first-child{grid-row:auto;grid-column:1/-1}.mosaic figure:first-child img{aspect-ratio:16/10}.which{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){body{font-size:16px}.facts li{grid-template-columns:minmax(0,1fr);gap:2px}.which{grid-template-columns:minmax(0,1fr)}.brand{font-size:22px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-web" viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2m0 5v9h16V9zm1-3.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2m3 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"/></symbol>
+ <symbol id="i-dl" viewBox="0 0 24 24"><path fill="currentColor" d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z"/></symbol>
+ <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></symbol>
+</svg>
+
+<nav aria-label="Main">
+ <div class="wrap">
+  <a class="brand" href="#top"><img src="/img/mk-icon-180.png" width="180" height="180" alt=""><span>Motorlogik</span></a>
+  <div class="links"><a href="#tools">Tools</a><a href="#which">Which one</a><a href="#how">How it finds maps</a><a href="#where">Browser or Windows</a><a href="#safety">Safety</a></div>
+  <a class="btn fill nav-cta" href="#tools">Pick your ECU</a>
+ </div>
+</nav>
+
+<header class="band hero" id="top">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Motorlogik</h1>
+    <p class="lede">Free map editors for Bosch engine computers in VAG cars. One tool per ECU family, each in its own colour. Open your read, see the maps, edit, compare and save, in your browser or on Windows.</p>
+   </div>
+   <div class="cta">
+    <ul class="chips" aria-label="The five tools">
+     <li><a href="#me7" style="--c:var(--me7)">ME7</a></li>
+     <li><a href="#edc15" style="--c:var(--edc15)">EDC15</a></li>
+     <li><a href="#m38" style="--c:var(--m38)">M3.8</a></li>
+     <li><a href="#edc16" style="--c:var(--edc16)">EDC16</a></li>
+     <li><a href="#med9" style="--c:var(--med9)">MED9</a></li>
+    </ul>
+    <p class="fine">Test versions · free software (GPL-3.0) · your files never leave your computer</p>
+   </div>
+  </div>
+  <div class="mosaic">
+   <figure style="--c:var(--me7)"><img src="/img/tune.webp" width="2160" height="1350" alt="Motorlogik ME7 showing the KFZW ignition map as a red heat grid."><figcaption>ME7</figcaption></figure>
+   <figure style="--c:var(--med9)"><img src="/img/shot-med9.webp" width="1600" height="930" loading="lazy" alt="Motorlogik MED9 with a 12 by 16 map it found in the program, shown as an orange heat grid."><figcaption>MED9</figcaption></figure>
+   <figure style="--c:var(--edc16)"><img src="/img/shot-edc16.webp" width="1600" height="930" loading="lazy" alt="Motorlogik EDC16 with a 12 by 16 map found in the file, shown as a green heat grid."><figcaption>EDC16</figcaption></figure>
+   <figure style="--c:var(--m38)"><img src="/img/shot-m38.webp" width="1600" height="930" loading="lazy" alt="Motorlogik M3.8 with a 12 by 16 map found in the file, shown as a grey heat grid."><figcaption>M3.8</figcaption></figure>
+   <figure style="--c:var(--edc15)"><img src="/img/shot-edc15.webp" width="1600" height="930" loading="lazy" alt="Motorlogik EDC15's start screen in blue, asking for an EDC15 read."><figcaption>EDC15</figcaption></figure>
+  </div>
+ </div>
+</header>
+<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<section class="band tools" id="tools">
+ <div class="wrap">
+  <div class="head">
+   <h2>Five tools, one way of working</h2>
+   <p class="muted">Each tool knows one ECU family. They share the same screens: a map list, a heat grid or 3D shape, compare with a second file, a CSV log laid on the map, and save.</p>
+  </div>
+
+  <article class="tool" id="me7" style="--c:var(--me7)">
+   <div>
+    <div class="name"><h3>Motorlogik <em>ME7</em></h3><span class="tag test">Test version 0.1.5</span></div>
+    <p class="for">Bosch ME7.5 petrol engines, like the 1.8T.</p>
+    <ul class="facts">
+     <li><b>Files</b><span>.bin or .ori, 1 MB</span></li>
+     <li><b>Maps</b><span>66 named and explained maps for software 1037362999 and 1037360314, checked against Bosch's DAMOS. For other ME7.5 software: your definition, or the maps it confirms by itself.</span></li>
+     <li><b>Windows app</b><span>Adds live K-line logging, flash reads (in testing), diagnosis, checksums fixed with ME7Sum, and Ask AI.</span></li>
+    </ul>
+    <div class="row">
+     <a class="btn go" href="/app/me7/"><svg class="ico" aria-hidden="true"><use href="#i-web"/></svg>Open in browser</a>
+     <a class="btn out" href="/me7/#download"><svg class="ico" aria-hidden="true"><use href="#i-win"/></svg>Windows app</a>
+     <a class="btn out" href="/me7/">More about ME7</a>
+    </div>
+   </div>
+   <div class="pic"><img src="/img/grid.webp" width="1048" height="851" loading="lazy" alt="The KFZW grid in Motorlogik ME7: rpm down the side, load across the top."></div>
+  </article>
+
+  <article class="tool" id="edc15" style="--c:var(--edc15)">
+   <div>
+    <div class="name"><h3>Motorlogik <em>EDC15</em></h3><span class="tag new">New · 0.1.0</span></div>
+    <p class="for">Bosch EDC15 in VW, Audi, Seat and Skoda TDI: EDC15P/P+ pump-injector and EDC15V/VM with VP37 or VP44 pumps.</p>
+    <ul class="facts">
+     <li><b>Files</b><span>.bin or .ori, usually 512 KB (256 KB and 1 MB accepted)</span></li>
+     <li><b>Maps</b><span>The maps the file describes itself, with raw values, named by address. Import a definition to name and scale them.</span></li>
+     <li><b>Checksums</b><span>Not fixed: correct them with an EDC15 checksum tool before flashing.</span></li>
+    </ul>
+    <div class="row">
+     <a class="btn go" href="/app/edc15/"><svg class="ico" aria-hidden="true"><use href="#i-web"/></svg>Open in browser</a>
+     <span class="btn off" aria-disabled="true"><svg class="ico" aria-hidden="true"><use href="#i-win"/></svg>Windows app soon</span>
+    </div>
+   </div>
+   <div class="pic"><img src="/img/shot-edc15.webp" width="1600" height="930" loading="lazy" alt="Motorlogik EDC15's start screen."></div>
+  </article>
+
+  <article class="tool" id="m38" style="--c:var(--m38)">
+   <div>
+    <div class="name"><h3>Motorlogik <em>M3.8</em></h3><span class="tag new">New · 0.1.0</span></div>
+    <p class="for">Bosch Motronic M3.8.x and M5.x petrol engines, such as the 1.8T with M3.8.2 or M3.8.3, in VW, Audi, Seat, Skoda and Porsche.</p>
+    <ul class="facts">
+     <li><b>Files</b><span>.bin or .ori: 128 KB for M3.8.2, 256 KB for M3.8.3</span></li>
+     <li><b>Maps</b><span>The maps an M3.8 file carries with their own header, raw values, named by address. On a file with Bosch's DAMOS it found all 300 documented maps and curves. Import a definition to name, scale and add the rest.</span></li>
+     <li><b>Checksums</b><span>Not fixed: correct them with an M3.8 checksum tool before flashing.</span></li>
+    </ul>
+    <div class="row">
+     <a class="btn go" href="/app/m38/"><svg class="ico" aria-hidden="true"><use href="#i-web"/></svg>Open in browser</a>
+     <span class="btn off" aria-disabled="true"><svg class="ico" aria-hidden="true"><use href="#i-win"/></svg>Windows app soon</span>
+    </div>
+   </div>
+   <div class="pic"><img src="/img/shot-m38.webp" width="1600" height="930" loading="lazy" alt="A 12 by 16 map found in an M3.8.2 file, with its axes."></div>
+  </article>
+
+  <article class="tool" id="edc16" style="--c:var(--edc16)">
+   <div>
+    <div class="name"><h3>Motorlogik <em>EDC16</em></h3><span class="tag new">New · 0.1.0</span></div>
+    <p class="for">Bosch EDC16 in VW, Audi, Seat and Skoda TDI: EDC16U1, U31 and U34 pump-injector, and EDC16CP34 common rail V6 and V8.</p>
+    <ul class="facts">
+     <li><b>Files</b><span>.bin or .ori, usually 2 MB (1 MB accepted)</span></li>
+     <li><b>Maps</b><span>The maps the file describes itself, 16-bit with their axes, named by address. On ten real reads it found 94% of the tuning maps a commercial tool lists for them.</span></li>
+     <li><b>Checksums</b><span>Not fixed: correct them with an EDC16 checksum tool before flashing.</span></li>
+    </ul>
+    <div class="row">
+     <a class="btn go" href="/app/edc16/"><svg class="ico" aria-hidden="true"><use href="#i-web"/></svg>Open in browser</a>
+     <span class="btn off" aria-disabled="true"><svg class="ico" aria-hidden="true"><use href="#i-win"/></svg>Windows app soon</span>
+    </div>
+   </div>
+   <div class="pic"><img src="/img/shot-edc16.webp" width="1600" height="930" loading="lazy" alt="A 12 by 16 map found in an EDC16 file, in green."></div>
+  </article>
+
+  <article class="tool" id="med9" style="--c:var(--med9)">
+   <div>
+    <div class="name"><h3>Motorlogik <em>MED9</em></h3><span class="tag new">New · 0.1.0</span></div>
+    <p class="for">Bosch MED9.1 and MED9.5 in Audi, VW, Seat and Skoda TFSI and FSI petrol engines.</p>
+    <ul class="facts">
+     <li><b>Files</b><span>.bin or .ori, 2 MB, a full read with the program</span></li>
+     <li><b>Maps</b><span>Found where the ECU's program uses them, so their size and axes come from the file. On three real reads, 96 to 97% of the bytes a Stage 1 tune changed lie inside a map it found.</span></li>
+     <li><b>Checksums</b><span>Not fixed: correct them with a MED9 checksum tool before flashing.</span></li>
+    </ul>
+    <div class="row">
+     <a class="btn go" href="/app/med9/"><svg class="ico" aria-hidden="true"><use href="#i-web"/></svg>Open in browser</a>
+     <span class="btn off" aria-disabled="true"><svg class="ico" aria-hidden="true"><use href="#i-win"/></svg>Windows app soon</span>
+    </div>
+   </div>
+   <div class="pic"><img src="/img/shot-med9.webp" width="1600" height="930" loading="lazy" alt="A 12 by 16 map Motorlogik MED9 found in the program, in orange."></div>
+  </article>
+ </div>
+</section>
+
+<section class="band" id="which">
+ <div class="wrap">
+  <div class="head"><h2>Which one is mine?</h2><p class="muted">Go by the engine, then let the tool check the file. Each one reads the part, hardware and software numbers from your read, refuses files of the wrong size, and warns when a file doesn't look like a read it's made for.</p></div>
+  <div class="which">
+   <div style="--c:var(--me7)"><b>ME7</b><span>Petrol, Bosch ME7.5. The 1.8T 20V and other ME7.5 engines.</span></div>
+   <div style="--c:var(--m38)"><b>M3.8</b><span>Petrol, Bosch M3.8.x and M5.x: earlier 1.8T and Porsche engines.</span></div>
+   <div style="--c:var(--med9)"><b>MED9</b><span>Petrol with direct injection: 2.0 TFSI and FSI engines with MED9.1 or MED9.5.</span></div>
+   <div style="--c:var(--edc15)"><b>EDC15</b><span>Diesel TDI with EDC15: pump-injector or VP37 and VP44 pumps.</span></div>
+   <div style="--c:var(--edc16)"><b>EDC16</b><span>Diesel TDI with EDC16: pump-injector, and the common rail V6 and V8.</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="how" style="padding-top:0">
+ <div class="wrap">
+  <div class="head"><h2>It never guesses where a map is</h2><p class="muted">A map in the wrong place, or read with the wrong scaling, can damage an engine. So every map comes from one of three places, and the tool always shows which.</p></div>
+  <div class="how">
+   <div class="card"><h3>Checked definitions</h3><p>ME7 software 1037362999 and 1037360314: 66 maps, each checked against Bosch's own definition (DAMOS), with notes on what it does and how it's tuned.</p></div>
+   <div class="card"><h3>Your definition</h3><p>Have an XDF, WinOLS KP or CSV, A2L or DAMOS for your software? Import it in the Windows app and the tool remembers it for that software. Maps then carry their real names and units.</p></div>
+   <div class="card"><h3>Found in the file</h3>
+    <ul>
+     <li><span class="dot" style="--c:var(--m38)"></span><b>M3.8, EDC15, EDC16:</b> the maps the file describes itself, with their own axes.</li>
+     <li><span class="dot" style="--c:var(--med9)"></span><b>MED9:</b> followed through the ECU's program to the tables it reads.</li>
+     <li><span class="dot" style="--c:var(--me7)"></span><b>ME7:</b> shown only where two independent checks agree, marked <i>auto</i>.</li>
+    </ul>
+    <p style="margin-top:10px">Found maps are named by address with raw values. Compare them with a stock file before you change them.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band tools" id="where">
+ <div class="wrap">
+  <div class="head"><h2>In your browser, or on Windows</h2><p class="muted">The browser version is the same editor with nothing to install. Your read is opened on your computer and never uploaded.</p></div>
+  <div class="two">
+   <div class="card" style="background:var(--s2)"><h3>In your browser</h3>
+    <ul class="yes">
+     <li><span><b>Open a read</b> and see the maps it finds</span></li>
+     <li><span><b>Edit</b> cells in a heat grid or a 3D shape, with undo</span></li>
+     <li><span><b>Compare</b> with a second file, cell by cell</span></li>
+     <li><span><b>Lay a CSV log</b> on the map: which cells the engine used</span></li>
+     <li><span><b>Copy a map for AI</b> as text, for any chat</span></li>
+     <li><span><b>Save</b> the edited file as a download</span></li>
+    </ul></div>
+   <div class="card" style="background:var(--s2)"><h3>The Windows app adds</h3>
+    <ul class="yes">
+     <li><span><b>Import definitions</b> (XDF, KP, A2L, DAMOS) through xdfkit</span></li>
+     <li><span><b>The ECU over a K-line cable:</b> identification, fault codes, measuring blocks; on ME7 also logging and flash reads</span></li>
+     <li><span><b>ME7 checksums</b> fixed with ME7Sum</span></li>
+     <li><span><b>Ask AI</b> through KADO, free with Gemini</span></li>
+     <li><span><b>A command line and MCP server</b> for Claude Desktop and AI agents</span></li>
+    </ul>
+<pre><code>me7ai info stock.bin
+me7ai diff stock.bin stage1.bin
+claude mcp add me7-ai -- cmd /c me7ai mcp</code></pre>
+    <p class="muted" style="font-size:15px;margin-top:12px">The ME7 Windows app is out now as ME7 AI 0.1.5. The other four follow once they've been tested.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="safety">
+ <div class="wrap">
+  <div class="head"><h2>Before you flash</h2><p class="muted">These are test versions. They help you read and change maps; they don't make a file safe to flash on their own.</p></div>
+  <div class="safe">
+   <div class="card"><h3>Keep your original</h3><p>Make a full read with a proven tool before changing anything, try on a bench ECU first, and change one thing at a time while you log.</p></div>
+   <div class="card"><h3>Fix the checksums</h3><p>Only the ME7 Windows app fixes checksums. Everywhere else the saved file keeps the old checksums, and the ECU won't run it until a checksum tool for that ECU corrects them.</p></div>
+   <div class="card"><h3>Stay road legal</h3><p>There are no one-click EGR, DPF or fault-code delete presets. Such maps can be edited like any other once they're identified, but emissions changes can make a car illegal on public roads.</p></div>
+  </div>
+  <p class="warn" style="margin-top:16px"><b>Tuning can damage an engine.</b> A wrong map or a wrong file can leave a car that won't start. Check every file in a second tool before you flash it. Motorlogik comes with no warranty, and you drive at your own risk.</p>
+ </div>
+</section>
+
+<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<footer>
+ <div class="wrap">
+  <span>Motorlogik · made by Pedro Branco · <a href="https://bound.pt">bound.pt</a></span>
+  <span>Free software under the GNU GPL 3.0. Not affiliated with Bosch, Audi, Volkswagen or Porsche.</span>
+ </div>
+</footer>
+</body>
+</html>

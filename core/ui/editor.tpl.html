@@ -730,7 +730,7 @@ function insights(m) {
  if (m.n === "LAMFA") out.push([`Richest target λ ${fx(mn(va), 3)} (compare ${fx(mn(vb), 3)}).`, mn(va) > 0.86 ? "warn" : ""]);
  if (st.log && N(m) > 1) { const ov = overlay(m); if (!ov.err) { const used = ov.hits.filter(Boolean).length; out.push([`The log touches ${used} of ${N(m)} cells${st.filt ? " at full throttle" : ""}.`, ""]); } }
  <!-- @@else@@ -->
- out.push([`Address and scaling from your definition ${st.A.cat.from || ""}. Check it is for software ${st.A.sw || "of this file"} before changing anything.`, ""]);
+ out.push([m.found ? `Found in the file itself, so the values are raw numbers. Check it against a definition for software ${st.A.sw || "of this file"} before changing anything.` : `Address and scaling from your definition ${st.A.cat.from || ""}. Check it is for software ${st.A.sw || "of this file"} before changing anything.`, ""]);
  if (st.log && N(m) > 1) { const ov = overlay(m); if (!ov.err) { const used = ov.hits.filter(Boolean).length; out.push([`The log touches ${used} of ${N(m)} cells.`, ""]); } }
  <!-- @@end@@ -->
  $("#ins").innerHTML = out.map(([t, c]) => `<li class="${c}">${esc(t)}</li>`).join("");

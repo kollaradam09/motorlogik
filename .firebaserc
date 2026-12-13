@@ -1,0 +1,13 @@
+{
+  "projects": {},
+  "targets": {
+    "pedro-branco-site": {
+      "hosting": {
+        "me7-ai": [
+          "me7-ai"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
