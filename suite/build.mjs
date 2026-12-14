@@ -47,7 +47,7 @@ const gen = join(here, ".gen");
 mkdirSync(gen, { recursive: true });
 writeFileSync(join(gen, "build.nsh"), `!define SUITE_VERSION "${cfg.version}"
 !define OUT_FILE "${outFile.replace(/\//g, "\\")}"
-!define SITE_URL "https://me7ai.pedrobranco.pt"
+!define SITE_URL "https://motorlogik.pedrobranco.pt"
 !addplugindir /x86-unicode "${plugins.replace(/\//g, "\\")}"
 `);
 writeFileSync(join(gen, "tools.nsh"), sections.join("\n\n") + `
