@@ -333,6 +333,19 @@ const DEF = /*DEFS*/null;
 const SIGS = /*SIGS*/null;
 /*#include me7detect.js*/
 const SIZE = 1048576, SW_AT = 0x183c8, PN_AT = 0x111e7, SWS = ["1037362999", "1037360314"];
+/** Full flash reads: 512 KB (29F400: early 1.8T, S4 B5 2.7T, 1.4 16V) and 1 MB (29F800). */
+const SIZES = [524288, 1048576];
+/** Software and part number: at the 8N0906018BH offsets, else the first match anywhere in the file. */
+function me7Id(u) {
+ let text = null;
+ const txt = () => text ??= new TextDecoder("latin1").decode(u);
+ let sw = String.fromCharCode(...u.slice(SW_AT, SW_AT + 10));
+ if (!/^10373\d{5}$/.test(sw)) { const m = txt().match(/10373\d{5}/); sw = m ? m[0] : ""; }
+ let pn = ""; for (let i = PN_AT; i < PN_AT + 14 && u[i] > 32 && u[i] < 127; i++) pn += String.fromCharCode(u[i]);
+ if (!/^[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}$/.test(pn)) { const m = txt().match(/[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}/); pn = m ? m[0] : ""; }
+ return {sw, pn};
+}
+const sizeProblem = (n, name) => SIZES.includes(n) ? "" : `${name} is ${n.toLocaleString()} bytes. ME7 flash reads are 512 KB (524,288 bytes) or 1 MB (1,048,576 bytes): use a full read of the flash, not an EEPROM read or part of one.`;
 <!-- @@else@@ -->
 const DEF = /*DEFS*/null; // empty: @@NAME@@ ships no built-in maps
 /*#include ident.js*/
@@ -1012,12 +1025,10 @@ addEventListener("keydown", e => {
 function readImage(buf, name) {
  const u = new Uint8Array(buf);
  <!-- @@if me7@@ -->
- if (u.length !== SIZE) throw new Error(`${name} is ${u.length.toLocaleString()} bytes; an ME7.5 8N0906018 flash image is exactly 1,048,576.`);
- let sw = String.fromCharCode(...u.slice(SW_AT, SW_AT + 10));
- if (!/^10373\d{5}$/.test(sw)) { const m = String.fromCharCode.apply(null, u.subarray(0x10000, 0x20000)).match(/10373\d{5}/); sw = m ? m[0] : "unknown"; }
- let pn = ""; for (let i = PN_AT; i < PN_AT + 14 && u[i] > 32 && u[i] < 127; i++) pn += String.fromCharCode(u[i]);
- if (!/^[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}$/.test(pn)) { const m = String.fromCharCode.apply(null, u.subarray(0x10000, 0x20000)).match(/[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}/); pn = m ? m[0] : "part number not found"; }
- return {u, sw, pn};
+ const why = sizeProblem(u.length, name);
+ if (why) throw new Error(why);
+ const id = me7Id(u);
+ return {u, sw: id.sw || "unknown", pn: id.pn || "part number not found"};
  <!-- @@else@@ -->
  const why = sizeProblem(u.length, name);
  if (why) throw new Error(why);
@@ -1261,8 +1272,9 @@ async function importDefs(inp) {
   <!-- @@if me7@@ -->
   const model = await DSK.defs.convert(new Uint8Array(await f.arrayBuffer()), f.name, F.bytes);
   const r = me7FromModel(model, DEF.maps), com = communityOf(model, r.maps);
-  const fits = r.maps.filter(m => m.a >= 0 && m.a + N(m) * m.w <= SIZE && ["x", "y"].every(k => !m[k] || m[k].a == null || m[k].a + (k === "x" ? m.nx : m.ny) * m[k].w <= SIZE));
-  if (!fits.length) throw new Error(`${f.name} has no maps @@NAME@@ can show inside a 1 MB file.`);
+  const size = F.bytes.length;
+  const fits = r.maps.filter(m => m.a >= 0 && m.a + N(m) * m.w <= size && ["x", "y"].every(k => !m[k] || m[k].a == null || m[k].a + (k === "x" ? m.nx : m.ny) * m[k].w <= size));
+  if (!fits.length) throw new Error(`${f.name} has no maps @@NAME@@ can show inside this ${size / 1024} KB file.${size === 524288 ? " Its addresses may be for a 1 MB read." : ""}`);
   const keep = {from: com ? f.name + " (community, not checked)" : f.name, community: com, maps: fits, skipped: r.skipped.concat(r.maps.filter(m => !fits.includes(m)).map(m => ({n: m.n, why: "outside the file"})))};
   try { localStorage.setItem(defKey(F.sw), JSON.stringify(keep)); } catch (e) { snack("The definition is too big to remember; it's used for this file only."); }
   const cat = {kind: "imported", maps: keep.maps, from: keep.from, community: com, skipped: keep.skipped, missing: []};

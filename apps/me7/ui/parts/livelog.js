@@ -26,7 +26,7 @@ $("#lgEcuBtn").addEventListener("click", () => $("#fEcu").click());
 /* Makes the .ecu for the open tune with me7info (nyetlabs/me7-logger, shipped with the app). */
 $("#lgMake").addEventListener("click", async () => {
  if (!(DSK && DSK.fs && DSK.childProcess)) { snack("Making .ecu files needs the @@NAME@@ desktop app.", "bad"); return; }
- if (!st.A.full) { snack("Open a full 1 MB read of this ECU in Tune first: the .ecu is made from its software.", "bad"); return; }
+ if (!st.A.full) { snack("Open a full read of this ECU in Tune first: the .ecu is made from its software.", "bad"); return; }
  if (!tool("me7info")) { snack("Set the path of me7info.exe first (Settings, the ⚙ at the top right). It comes with the open-source me7-logger tools.", "bad"); return; }
  const btn = $("#lgMake"); btn.disabled = true;
  try {

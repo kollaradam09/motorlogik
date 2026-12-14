@@ -2,11 +2,11 @@
 // st.F = {name, bytes, sw, pn, known, sum: "unknown" | "ok" | "fixed" | "failed", src}
 st.F = null;
 const READS_DEFAULT = "~/Documents/@@NAME@@/Reads";
-/** Part number and software of any 1 MB ME7.5 image; unlike readImage it accepts unknown software. */
+/** Part number and software of any full ME7 read (512 KB or 1 MB); unlike readImage it accepts unknown software. */
 function identify(u, name) {
- if (u.length !== SIZE) throw new Error(`${name} is ${u.length.toLocaleString()} bytes; an ME7.5 flash image is exactly 1,048,576.`);
- let sw = ""; for (let i = SW_AT; i < SW_AT + 10; i++) sw += u[i] > 32 && u[i] < 127 ? String.fromCharCode(u[i]) : "";
- let pn = ""; for (let i = PN_AT; i < PN_AT + 14 && u[i] > 32 && u[i] < 127; i++) pn += String.fromCharCode(u[i]);
+ const why = sizeProblem(u.length, name);
+ if (why) throw new Error(why);
+ const {sw, pn} = me7Id(u);
  return {sw: sw || "unknown", pn: pn || "unknown", known: SWS.includes(sw)};
 }
 function setFlashFile(bytes, name, src) {

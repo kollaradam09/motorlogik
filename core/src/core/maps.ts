@@ -15,6 +15,9 @@ import { COMMUNITY_ADVICE } from "./community.js";
 
 // @@if me7@@
 export const SIZE = 0x100000;
+/** Full flash reads: 512 KB (29F400: early 1.8T, S4 B5 2.7T, 1.4 16V) and 1 MB (29F800). */
+export const ME7_SIZES = [0x80000, 0x100000];
+export const sizeName = (n: number) => n === 0x80000 ? "512 KB" : n === 0x100000 ? "1 MB" : `${n.toLocaleString("en")} bytes`;
 const SW_AT = 0x183c8, PN_AT = 0x111e7;
 /** Software the built-in map addresses were checked against. */
 export const KNOWN_SW = ["1037362999", "1037360314"];
@@ -124,13 +127,14 @@ export interface BinInfo {
 // @@end@@
 }
 // @@if me7@@
-const fits = (m: MapDef) => m.a >= 0 && m.a + m.nx * m.ny * m.w <= SIZE
-  && (["x", "y"] as const).every(k => { const ax = m[k]; return !ax || ax.a == null || ax.a + (k === "x" ? m.nx : m.ny) * ax.w <= SIZE; });
-export function importedCatalog(model: unknown, from: string): Catalog {
+const fits = (m: MapDef, size: number) => m.a >= 0 && m.a + m.nx * m.ny * m.w <= size
+  && (["x", "y"] as const).every(k => { const ax = m[k]; return !ax || ax.a == null || ax.a + (k === "x" ? m.nx : m.ny) * ax.w <= size; });
+/** A definition's maps that lie inside an image of `size` bytes. */
+export function importedCatalog(model: unknown, from: string, size: number = SIZE): Catalog {
   const r = det().me7FromModel(model, allMaps());
-  const ok = r.maps.filter(fits);
-  if (!ok.length) throw new Error(`${from} has no maps @@NAME@@ can show inside a 1 MB file.`);
-  return asCommunity(model, { kind: "imported", maps: ok, missing: [], from, skipped: [...r.skipped, ...r.maps.filter(m => !fits(m)).map(m => ({ n: m.n, why: "outside the file" }))] });
+  const ok = r.maps.filter(m => fits(m, size));
+  if (!ok.length) throw new Error(`${from} has no maps @@NAME@@ can show inside a ${sizeName(size)} file.${size === 0x80000 ? " Its addresses may be for a 1 MB read." : ""}`);
+  return asCommunity(model, { kind: "imported", maps: ok, missing: [], from, skipped: [...r.skipped, ...r.maps.filter(m => !fits(m, size)).map(m => ({ n: m.n, why: "outside the file" }))] });
 // @@else@@
 export function binInfo(b: Uint8Array): BinInfo {
   return { size: b.length, ...ident().ecuIdent(b) };
@@ -230,12 +234,12 @@ export function binInfo(b: Uint8Array): BinInfo {
   let sw = ascii(b, SW_AT, 10), pn = ascii(b, PN_AT, 12).trim();
   if (!/^10373\d{5}$/.test(sw)) sw = (ascii(b, 0, b.length).match(/10373\d{5}/) || [""])[0];
   if (!/^[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}$/.test(pn)) pn = (ascii(b, 0, b.length).match(/[0-9][A-Z0-9]{2}906\d{3}[A-Z]{0,2}/) || [""])[0];
-  return { size: b.length, full: b.length === SIZE, partNumber: pn, software: sw, known: KNOWN_SW.includes(sw) };
+  return { size: b.length, full: ME7_SIZES.includes(b.length), partNumber: pn, software: sw, known: KNOWN_SW.includes(sw) };
 }
 
 export function readBin(file: string): Uint8Array {
   const b = new Uint8Array(readFileSync(file));
-  if (b.length !== SIZE) throw new Error(`${path.basename(file)} is ${b.length} bytes. ME7.5 flash images are 1,048,576 bytes (1 MB); use a full read.`);
+  if (!ME7_SIZES.includes(b.length)) throw new Error(`${path.basename(file)} is ${b.length.toLocaleString("en")} bytes. ME7 flash reads are 512 KB (524,288 bytes) or 1 MB (1,048,576 bytes): use a full read of the flash, not an EEPROM read or part of one.`);
   return b;
 // @@else@@
   throw new Error(`No map called ${name} in ${cat.from}.` + (near.length ? ` Did you mean ${near.slice(0, 6).join(", ")}?` : ""));
@@ -384,7 +388,7 @@ export function compare(a: Uint8Array, b: Uint8Array, ca: Catalog, cb: Catalog =
 // @@if me7@@
 /** Byte ranges that differ anywhere in the images, and how many fall outside the known maps. */
 export function byteDiff(a: Uint8Array, b: Uint8Array, maps: MapDef[] = allMaps()): { bytes: number; ranges: number; outsideMaps: number } {
-  const inMap = new Uint8Array(SIZE);
+  const inMap = new Uint8Array(Math.max(a.length, b.length));
 // @@else@@
 /** Byte ranges that differ anywhere in the images, and how many fall outside the defined maps. */
 export function byteDiff(a: Uint8Array, b: Uint8Array, maps: MapDef[]): { bytes: number; ranges: number; outsideMaps: number; sizesDiffer: boolean } {

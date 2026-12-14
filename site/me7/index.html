@@ -215,7 +215,7 @@ footer a{color:var(--ink)}
     <div class="row">
      <a class="btn fill" href="#download"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download for Windows</a>
     </div>
-    <p class="fine">Version 0.1.6, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0).</p>
+    <p class="fine">Version 0.1.7, test version · Windows 10 and 11, 64-bit · free and open source (GPL-3.0).</p>
     <p class="testnote"><b>Still being tested.</b> Reading the ECU and the files you flash are not proven yet. Use them at your own risk, on a bench ECU first. <a href="#download">Read before you download</a></p>
     <a class="kbadge" href="#ai"><span>AI through</span><img src="/img/kado-mark.png" width="160" height="150" alt=""><img src="/img/kado-wordmark.png" width="300" height="68" alt="KADO"><span class="kfree">free with Gemini</span></a>
    </div>
@@ -279,7 +279,7 @@ footer a{color:var(--ink)}
   <div class="frame"><img src="/img/grid.webp" width="1048" height="851" loading="lazy" alt="Close-up of the KFZW grid: rpm down the side, load across the top, each cell coloured by its ignition angle."></div>
   <div>
    <h2>Every map, with what it does</h2>
-   <p class="muted" style="margin-top:14px">Open your read (.bin or .ori, 1 MB) and the maps are already there, grouped the way a tuner thinks about them. Each one carries a short note on what it controls and how to change it safely. <a href="#how">How ME7 AI finds them</a></p>
+   <p class="muted" style="margin-top:14px">Open your read (.bin or .ori, 512 KB or 1 MB) and the maps are already there, grouped the way a tuner thinks about them. Each one carries a short note on what it controls and how to change it safely. <a href="#how">How ME7 AI finds them</a></p>
    <ul class="cats"><li>Boost</li><li>Fuel</li><li>Air model</li><li>Ignition</li><li>Torque</li><li>Protection</li><li>Limits</li><li>Idle</li><li>Diagnostics</li></ul>
    <div class="mods">
     <div><h3>Mods ready to use</h3><ul><li>Injectors and engine size</li><li>MAP sensor (bigger sensor)</li><li>Rev limiter and boost limits</li><li>MAF-less, speed-density</li><li>Component protection</li><li>Rear O2 checks off</li></ul></div>
@@ -293,7 +293,7 @@ footer a{color:var(--ink)}
  <div class="wrap">
   <div class="head"><h2>How it works</h2><p class="muted">ME7 AI never guesses where a map is. A map in the wrong place, read with the wrong scaling, can damage an engine, so every map comes from one of three places, and you always see which.</p></div>
   <div class="steps">
-   <div class="card"><span class="num">1</span><h3>Read or open your file</h3><p class="muted">Read the ECU over a KKL cable on the Flash screen, or open a full read you already have (.bin or .ori, 1 MB). ME7 AI reads the part number and software version from it. Nothing leaves your computer.</p></div>
+   <div class="card"><span class="num">1</span><h3>Read or open your file</h3><p class="muted">Read the ECU over a KKL cable on the Flash screen, or open a full read you already have (.bin or .ori, 512 KB or 1 MB). ME7 AI reads the part number and software version from it. Nothing leaves your computer.</p></div>
    <div class="card"><span class="num">2</span><h3>It finds the maps</h3>
     <ul class="src">
      <li><b>Built-in software</b><span>1037362999, and 1037360314, which uses the same map layout. All 66 maps show.</span></li>
@@ -380,6 +380,14 @@ grok mcp add motorlogik-me7 -- cmd /c motorlogik-me7 mcp</code></pre>
  <div class="wrap">
   <h2>Release notes</h2>
   <div class="notes">
+   <article class="panel"><h3>0.1.7 <span class="v">14 December 2026</span></h3>
+    <p class="muted">Test version: 512 KB reads.</p>
+    <ul>
+     <li><b>512 KB reads open,</b> as well as 1 MB: the early 1.8T (06A906032AF and AC, the early APY S3, the TT 8N0906018AC), the S4 B5 2.7T and the 1.4 16V. Maps show only where independent checks agree, or from a definition for that software, and ME7Sum checks their checksums.</li>
+     <li><b>Clearer size check.</b> A file that isn't a full 512 KB or 1 MB read is refused with a message that says so.</li>
+     <li>Reading a 512 KB ECU over the cable isn't supported yet.</li>
+    </ul>
+   </article>
    <article class="panel"><h3>0.1.6 <span class="v">13 December 2026</span></h3>
     <p class="muted">Test version: community definitions.</p>
     <ul>
@@ -415,13 +423,13 @@ grok mcp add motorlogik-me7 -- cmd /c motorlogik-me7 mcp</code></pre>
 <section class="band dl" id="download">
  <div class="wrap">
   <div>
-   <h2>Download Motorlogik ME7 0.1.6 <span class="testpill inv">Test version</span></h2>
+   <h2>Download Motorlogik ME7 0.1.7 <span class="testpill inv">Test version</span></h2>
    <p>ME7 AI is now Motorlogik ME7: the same app, as part of the <a href="/">Motorlogik</a> suite.</p>
    <p class="risk"><b>Use at your own risk.</b> ME7 AI is still being tested, especially reading the ECU and preparing files to flash. A wrong read or a wrong file can leave a car that won't start or damage an engine. Keep a full backup of your ECU made with a proven tool, try ME7 AI on a bench ECU first, and check every file before you flash it. It comes with no warranty.</p>
    <p>Free for Windows 10 and 11, 64-bit. About 130 MB. The installer isn't code-signed yet, so Windows SmartScreen asks once: choose More info, then Run anyway.</p>
-   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/motorlogik-releases/releases">all releases</a> · SHA-256 <code>23a608117defae9ad4cc40a07a424399795f86697a6a5595a7f7f3c5af8ae4bd</code></p>
+   <p class="sha">Hosted on GitHub: <a href="https://github.com/pedrogbranco/motorlogik-releases/releases">all releases</a> · SHA-256 <code>805ade9d76e2d29a233cc73d87ecfad788374f15bbcba6311d0944213dce53c7</code></p>
   </div>
-  <a class="btn" href="https://github.com/pedrogbranco/motorlogik-releases/releases/download/me7-v0.1.6/Motorlogik-ME7-Setup-0.1.6.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
+  <a class="btn" href="https://github.com/pedrogbranco/motorlogik-releases/releases/download/me7-v0.1.7/Motorlogik-ME7-Setup-0.1.7.exe"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>I understand, download</a>
  </div>
 </section>
 

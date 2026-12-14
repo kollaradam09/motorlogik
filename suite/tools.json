@@ -1,9 +1,9 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "repo": "pedrogbranco/motorlogik-releases",
   "tools": [
     {
-      "id": "ME7", "name": "Motorlogik ME7", "tag": "me7-v0.1.6", "file": "Motorlogik-ME7-Setup-0.1.6.exe", "build": "motorlogik-me7",
+      "id": "ME7", "name": "Motorlogik ME7", "tag": "me7-v0.1.7", "file": "Motorlogik-ME7-Setup-0.1.7.exe", "build": "motorlogik-me7",
       "about": "Bosch ME7.5 petrol engines, like the 1.8T 20V. Map editor with 66 named maps for software 1037362999 and 1037360314, K-line logging, flash reads (in testing), diagnosis, and checksums fixed with ME7Sum."
     },
     {

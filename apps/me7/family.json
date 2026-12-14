@@ -9,7 +9,7 @@
  "GLOBAL": "ME7",
  "COLOR": "#d10a0a",
  "MCP_DEF": "Optional: a definition for this software (XDF, WinOLS KP or CSV, A2L or DAMOS). Without it, software @@NAME@@ hasn't checked gets only the maps it could find automatically.",
- "MCP_BIN_INFO": "Part number and software version of a 1 MB ME7.5 flash image, and which maps @@NAME@@ found in it: checked built-in maps, maps from a definition, or maps found automatically (with the ones left out and why). Call this first for any file, and tell the user when maps were found automatically.",
+ "MCP_BIN_INFO": "Part number and software version of a full ME7 flash read (512 KB or 1 MB), and which maps @@NAME@@ found in it: checked built-in maps, maps from a definition, or maps found automatically (with the ones left out and why). Call this first for any file, and tell the user when maps were found automatically.",
  "OUTSIDE": "checksums, code, or maps @@NAME@@ doesn't list",
  "KADO_ABOUT": "a Bosch ME7.5 engine computer (VW/Audi 1.8T)",
  "COLOUR_NOTE": "racing red on white by day, red on black by night",

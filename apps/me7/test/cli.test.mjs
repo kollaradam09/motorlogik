@@ -47,10 +47,39 @@ test("edits go to a new file and only change what was asked", async () => {
   assert.equal(big.clamped.length, 16);
 });
 
-test("files that aren't 1 MB are refused", async () => {
-  const small = join(dir, "small.bin");
-  writeFileSync(small, new Uint8Array(512 * 1024));
-  await assert.rejects(ops.info(small), /1,048,576 bytes/);
+test("files that aren't a full 512 KB or 1 MB read are refused", async () => {
+  for (const n of [512, 256 * 1024, 768 * 1024, 2 * 1024 * 1024]) {
+    const f = join(dir, `size${n}.bin`);
+    writeFileSync(f, new Uint8Array(n));
+    await assert.rejects(ops.info(f), /512 KB \(524,288 bytes\) or 1 MB \(1,048,576 bytes\)/);
+  }
+});
+
+test("512 KB reads open: identified by their text, maps only where checks agree", async () => {
+  // A made-up 29F400 image: the numbers sit elsewhere than in the 1 MB 8N0906018BH, as in real early 1.8T reads.
+  const img = new Uint8Array(0x80000).fill(0xff);
+  const put = (at, s) => img.set(Buffer.from(s, "latin1"), at);
+  put(0x1447f, "0261206580"); put(0x14489, "1037352756"); put(0x156c6, "06A906032AC");
+  const f = join(dir, "small512.bin");
+  writeFileSync(f, img);
+  const i = maps.binInfo(img);
+  assert.equal(i.full, true);
+  assert.equal(i.software, "1037352756");
+  assert.equal(i.partNumber, "06A906032AC");
+  assert.equal(i.known, false);
+  const r = await ops.info(f);
+  assert.equal(r.maps.source, "auto");
+  assert.equal(r.maps.found, 0, "no code to confirm anything, so no map is shown");
+  // A definition's map past 512 KB is left out of a 512 KB read, and one inside it is kept.
+  const model = { schema: "xdfkit-model/1", categories: [], objects: [
+    { id: "INSIDE", key: "INSIDE", address: "0x7FF00", shape: "value", data: { bits: 8, endian: "little", signed: false }, value: { conversion: { factor: 1, offset: 0 }, units: "" } },
+    { id: "PAST", key: "PAST", address: "0x9C000", shape: "value", data: { bits: 8, endian: "little", signed: false }, value: { conversion: { factor: 1, offset: 0 }, units: "" } },
+  ] };
+  const cat = maps.importedCatalog(model, "t.json", img.length);
+  assert.deepEqual(cat.maps.map(m => m.n), ["INSIDE"]);
+  assert.deepEqual(cat.skipped.map(m => m.n), ["PAST"]);
+  assert.equal(maps.importedCatalog(model, "t.json").maps.length, 2, "a 1 MB read keeps both");
+  assert.throws(() => maps.importedCatalog({ ...model, objects: model.objects.slice(1) }, "t.json", img.length), /inside a 512 KB file/);
 });
 
 test("software Motorlogik ME7 hasn't checked: only confirmed maps, the rest refused with a reason", async () => {

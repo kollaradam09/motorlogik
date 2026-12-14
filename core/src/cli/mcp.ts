@@ -149,7 +149,7 @@ const TOOLS: Tool[] = [
       }));
       return { ...r, summary: ops.logSummary(r.file) };
     } },
-  { name: "ecu_read_flash", title: "Read the whole flash", description: "Reads the ECU's full 1 MB flash to a .bin in the folder (named part number, software, date). Takes about 2 minutes at 124800 baud, over 10 minutes at 10400. Engine off, ignition on, battery charger recommended. Nothing is written to the ECU.",
+  { name: "ecu_read_flash", title: "Read the whole flash", description: "Reads the ECU's 1 MB flash (29F800 ECUs; 512 KB ECUs aren't supported for reading yet) to a .bin in the folder (named part number, software, date). Takes about 2 minutes at 124800 baud, over 10 minutes at 10400. Engine off, ignition on, battery charger recommended. Nothing is written to the ECU.",
     inputSchema: obj({ port: PORT, folder: FILE("the folder to save the read in"), baud: { type: "integer", enum: [124800, 52800, 38400, 10400] } }, ["port", "folder"]),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: async (a, progress) => ops.withEcu(str(a, "port"), "read", s => s.readFlash(abs(a, "folder"), (a.baud as number) || 124800, p => progress(p.done, p.total, `${Math.floor(p.done / 1024)} KB`))) },
@@ -157,7 +157,7 @@ const TOOLS: Tool[] = [
 ];
 
 // @@if me7@@
-const INSTRUCTIONS = `@@NAME@@ tools for Bosch ME7.5 engine computers (VW/Audi 1.8T and similar). Files are 1 MB flash images (.bin) and ME7Logger-style CSV logs; give absolute paths.
+const INSTRUCTIONS = `@@NAME@@ tools for Bosch ME7.5 engine computers (VW/Audi 1.8T and similar). Files are full flash reads (.bin, 512 KB or 1 MB) and ME7Logger-style CSV logs; give absolute paths.
 Start with bin_info for each file: it says which maps @@NAME@@ found. Software it hasn't checked gets only maps found automatically (two independent checks agree); say so to the user and suggest comparing with stock. If the user has a definition for the software (XDF, WinOLS KP or CSV, A2L, DAMOS), pass it as definition. Never guess a map's address or scaling.
 Edits always go to a new file and never fix checksums: tell the user to fix them (ME7Sum, or @@NAME@@'s Flash screen) before flashing, and to keep the original read. Flashing is done in the @@NAME@@ app, not here.
 ECU tools use a KKL cable on a COM port, or "sim" for the simulated ECU. Ask before clearing fault codes. Explain changes in terms of what the engine will do, and recommend logging after each change.`;

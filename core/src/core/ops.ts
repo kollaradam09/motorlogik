@@ -31,7 +31,7 @@ import { explain, Op } from "../kline/errors.js";
 /** The maps of one image: built in for checked software, from `def` (a definition file) when
  *  given, otherwise found automatically, with me7info's search as a third check when it's installed. */
 export async function catalogFor(b: Uint8Array, i: BinInfo, def?: string): Promise<Catalog> {
-  if (def) return importedCatalog(await convertDefinition(readFileSync(def), path.basename(def), b), path.basename(def));
+  if (def) return importedCatalog(await convertDefinition(readFileSync(def), path.basename(def), b), path.basename(def), b.length);
   if (i.known) return builtinCatalog();
   let hits = null;
   try { hits = await me7infoHits(b); } catch { hits = null; }
@@ -310,11 +310,7 @@ export async function prepareDefinition(o: PrepareInput) {
     read: { partNumber: i.partNumber || "", hardware: id.hardware || "", software: i.software || "", size: b.length, sha256: sha256(b) },
     author: (o.author || "").trim(), made: o.made.trim(), maps: notes, definition: model,
   };
-  // @@if me7@@
-  const cat = importedCatalog({ ...checked, motorlogik: { ...sub, sameRead: true } }, "check");
-  // @@else@@
   const cat = importedCatalog({ ...checked, motorlogik: { ...sub, sameRead: true } }, "check", b.length);
-  // @@end@@
   const out = path.resolve(o.output || path.join(path.dirname(path.resolve(o.file)), fileName(sub)));
   if (!out.toLowerCase().endsWith(EXT)) throw new Error(`The output must end in ${EXT}.`);
   if (path.resolve(o.file) === out) throw new Error("The output can't be the read itself.");
@@ -331,11 +327,7 @@ export async function checkDefinition(def: string, file?: string) {
   const sub = parseSubmission(readFileSync(def), path.basename(def));
   const b = file ? readBin(file) : undefined;
   const model = await convertDefinition(readFileSync(def), path.basename(def), b) as Record<string, unknown>;
-  // @@if me7@@
-  const cat = importedCatalog(model, path.basename(def));
-  // @@else@@
   const cat = importedCatalog(model, path.basename(def), b?.length ?? sub.read.size);
-  // @@end@@
   const i = b ? binInfo(b) : null;
   const named = new Set(sub.maps.map(m => m.name.toLowerCase()));
   const noNote = cat.maps.filter(m => !named.has(m.n.toLowerCase())).map(m => m.n);
